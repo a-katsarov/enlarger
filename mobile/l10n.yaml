@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
+#
+# gen-l10n: the app's strings. English (app_en.arb) is the template; Bulgarian (app_bg.arb) a translation.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false

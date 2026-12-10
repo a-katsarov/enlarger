@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
+//
+// NativeDarkroomEngine (lib/engine/native_engine.dart) on the host build of the shared core
+// (../core, the same library the desktop app develops with): the Dart FFI side must give the
+// same bytes as the mfdev tool.
+//
+//   tools/test_engine_host.sh            (builds core/build/host/libmfdev.so + mfdev, then runs this)
+//
+// Needs a real CR2: MFDEV_TEST_RAW (default: the first card's IMG_8893.CR2). Skipped without it.
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mfilm_enlarger/engine/engine.dart';
+import 'package:mfilm_enlarger/engine/native_engine.dart';
+
+final root = Directory.current.path;
+final raw = Platform.environment['MFDEV_TEST_RAW'] ?? '${Platform.environment['HOME']}/Photos/M-Film/001-2026-12-05/RAW/IMG_8893.CR2';
+final cli = Platform.environment['MFDEV_CLI'] ?? '$root/../core/build/host/mfdev';
+final data = '$root/../core/data';
+
+Future<List<int>> cliOut(List<String> args, String out) async {
+  final r = await Process.run(cli, [...args, '--data', data]);
+  if (r.exitCode != 0) throw Exception('mfdev: ${r.stderr}');
+  return File(out).readAsBytes();
+}
+
+/// The width in a JPEG's frame header (SOF0..SOF15, not DHT/JPG/DAC).
+int jpegWidth(List<int> b) {
+  var i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] != 0xFF) return -1;
+    final m = b[i + 1];
+    final len = (b[i + 2] << 8) | b[i + 3];
+    if (m >= 0xC0 && m <= 0xCF && m != 0xC4 && m != 0xC8 && m != 0xCC) return (b[i + 7] << 8) | b[i + 8];
+    i += 2 + len;
+  }
+  return -1;
+}
+
+Future<List<DevelopProgress>> run(NativeDarkroomEngine e, String rawPath, String out, DevelopOptions o) =>
+    e.develop(rawPath, out, o).toList();
+
+void main() {
+  final missing = <String>[
+    if (Platform.environment['MFDEV_LIB'] == null) 'MFDEV_LIB not set',
+    if (!File(raw).existsSync()) 'no RAW at $raw',
+    if (!File(cli).existsSync()) 'no $cli (core/tools/build_host.sh)',
+  ];
+  final skip = missing.isEmpty ? null : missing.join(', ');
+  late Directory tmp;
+  late NativeDarkroomEngine engine;
+
+  setUpAll(() async {
+    if (skip != null) return;
+    tmp = await Directory.systemTemp.createTemp('mfdev_test_');
+    engine = NativeDarkroomEngine();
+    await engine.init(data);
+  });
+  tearDownAll(() async {
+    if (skip == null) await tmp.delete(recursive: true);
+  });
+
+  test('develop (--half) gives the mfdev bytes, with progress', () async {
+    final want = await cliOut(['develop', raw, '${tmp.path}/cli.jpg', '--film', 'portra400', '--half'], '${tmp.path}/cli.jpg');
+    final out = '${tmp.path}/dart.jpg';
+    final ps = await run(engine, raw, out, const DevelopOptions(filmKey: 'portra400', half: true));
+    expect(ps.last.stage, 'done', reason: '${ps.last.error}');
+    expect(ps.last.outPath, out);
+    for (var i = 1; i < ps.length; i++) {
+      expect(ps[i].fraction, greaterThanOrEqualTo(ps[i - 1].fraction));
+    }
+    expect(ps.map((p) => p.stage).toSet().length, greaterThan(3));
+    expect(await File(out).readAsBytes(), want);
+    // half the RAW's width, whichever camera the test RAW is from (the CLI's JPEG says it)
+    expect(engine.lastInfo?['w'], jpegWidth(want));
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('a staged copy under another name keeps the grain with frameName', () async {
+    final staged = '${tmp.path}/3f9a0c1d2e4b.CR2';
+    await Link(staged).create(raw);
+    final ref = await File('${tmp.path}/dart.jpg').readAsBytes();
+    final a = '${tmp.path}/named.jpg', b = '${tmp.path}/unnamed.jpg';
+    final o = DevelopOptions(filmKey: 'portra400', half: true, frameName: raw.split('/').last);
+    expect((await run(engine, staged, a, o)).last.stage, 'done');
+    expect(await File(a).readAsBytes(), ref);
+    expect((await run(engine, staged, b, const DevelopOptions(filmKey: 'portra400', half: true))).last.stage, 'done');
+    expect(await File(b).readAsBytes(), isNot(ref));
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('preview gives the mfdev bytes; again from the cache', () async {
+    final want = await cliOut(['preview', raw, '${tmp.path}/pv.jpg', '--film', 'trix400', '--long-edge', '1296'], '${tmp.path}/pv.jpg');
+    final pv = await engine.preview(raw, 'trix400', 0, longEdge: 1296);
+    expect(pv, want);
+    final pv2 = await engine.preview(raw, 'trix400', 0.5, longEdge: 1296);
+    expect(pv2.sublist(0, 2), [0xff, 0xd8]);
+    expect(pv2, isNot(want));
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('embedded JPEG', () async {
+    final j = await engine.embeddedJpeg(raw);
+    expect(j, isNotNull);
+    expect(j!.sublist(0, 2), [0xff, 0xd8]);
+    expect(j.length, greaterThan(100000));
+  }, skip: skip);
+
+  test('cancel leaves no print', () async {
+    final out = '${tmp.path}/cancelled.jpg';
+    final first = Completer<void>();
+    final sub = engine.develop(raw, out, const DevelopOptions(filmKey: 'portra400')).listen((p) {
+      if (!first.isCompleted) first.complete();
+    });
+    await first.future;
+    await sub.cancel();
+    // the worker stops at its next check; give it time, then nothing may be left
+    await Future<void>.delayed(const Duration(seconds: 8));
+    expect(File(out).existsSync(), isFalse);
+    expect(File('$out.part').existsSync(), isFalse);
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 2)));
+}

@@ -1,0 +1,40 @@
+[
+ {
+  "key": "ultra100",
+  "url": "https://live.staticflickr.com/2475/3686073577_50a4b6006e_o.jpg",
+  "page": "https://www.flickr.com/photos/frozen_yoda/3686073577/",
+  "width": 4568,
+  "height": 2969,
+  "format": "35mm",
+  "scanner": "scanned by nikon super coolscan 5000 ed",
+  "roll": "frozen_yoda-ultra100",
+  "evidence": "Flickr title/description/tags: 2004 - 12 - Smena symbol - Agfa ULTRA 100 | 2004, December, Asagaya, Tokyo, Japan Smena symbol, T-43 40mm, 35mm @ Agfa ULTRA 100 scanned by Nikon Super Coolscan 5000 ED | japan, tokyo, lomo, t43, 40mm, asagaya, smena, smenasymbol",
+  "note": "size key o; canDownload=true; owner nsid 39545088@N06",
+  "file": "3686073577_50a4b6006e_o.jpg",
+  "id": "3686073577",
+  "downloaded": "original (browser)",
+  "got": [
+   4568,
+   2969
+  ]
+ },
+ {
+  "key": "ultra100",
+  "url": "https://live.staticflickr.com/65535/50567501788_e986708a61_o.jpg",
+  "page": "https://www.flickr.com/photos/flipflik/50567501788/",
+  "width": 4589,
+  "height": 2687,
+  "format": "unknown",
+  "scanner": "",
+  "roll": "flipflik-ultra100",
+  "evidence": "Flickr title/description/tags: Warm night, long ago | This was the summer of 2004, negatives from which I am scanning now.  I think this was the night before the annual St John's Regatta, an evening which is much more pleasant to my sensibilities than the following day. ",
+  "note": "size key o; canDownload=true; owner nsid 72041338@N00",
+  "file": "50567501788_e986708a61_o.jpg",
+  "id": "50567501788",
+  "downloaded": "original (browser)",
+  "got": [
+   4589,
+   2687
+  ]
+ }
+]

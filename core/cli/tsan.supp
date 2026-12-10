@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
+#
+# libgomp (GCC's OpenMP runtime) is not built with ThreadSanitizer: its barriers look like races.
+called_from_lib:libgomp.so.1
+race:libgomp.so

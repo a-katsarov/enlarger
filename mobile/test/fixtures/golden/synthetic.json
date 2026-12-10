@@ -1,0 +1,542 @@
+{
+ "scan": [
+  {
+   "number": 6,
+   "film": "portra400",
+   "known": true,
+   "exposures": 12,
+   "loaded": "2026-10-01 09:00:00",
+   "rewound": true,
+   "broken": false,
+   "note": "rewound 2026-10-01 09:30:00 after 1 of 12 frames",
+   "dir": "<root>/lib/006-2026-10-01",
+   "bytes": 0,
+   "on_card": true,
+   "src": "<root>/card",
+   "kept_roll": false,
+   "frames": [
+    {
+     "no": 1,
+     "name": "IMG_0601",
+     "cr2": "<root>/card/DCIM/100CANON/IMG_0601.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_0601.CR2",
+     "when": "2026-10-01 09:07:13",
+     "fstop": "2.8",
+     "state": "jpeg",
+     "jpg": "<root>/lib/006-2026-10-01/IMG_0601.jpg",
+     "developed": false,
+     "kept": false
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "film": "notafilm",
+   "known": false,
+   "exposures": 12,
+   "loaded": "2026-10-02 09:00:00",
+   "rewound": true,
+   "broken": false,
+   "note": "rewound 2026-10-02 10:00:00 after 2 of 12 frames",
+   "dir": "<root>/lib/007-2026-10-02",
+   "bytes": 7100,
+   "on_card": true,
+   "src": "<root>/card",
+   "kept_roll": false,
+   "frames": [
+    {
+     "no": 1,
+     "name": "_MG_0701",
+     "cr2": "<root>/card/DCIM/100CANON/_MG_0701.CR2",
+     "card": "<root>/card/DCIM/100CANON/_MG_0701.CR2",
+     "when": "2026-10-02 09:07:13",
+     "fstop": "2.8",
+     "state": "ok",
+     "jpg": "<root>/lib/007-2026-10-02/_MG_0701.jpg",
+     "developed": false,
+     "kept": false
+    },
+    {
+     "no": 2,
+     "name": "IMG_0702",
+     "cr2": "<root>/card/DCIM/100CANON/IMG_0702.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_0702.CR2",
+     "when": "2026-10-02 09:14:26",
+     "fstop": "2.8",
+     "state": "missing",
+     "jpg": "<root>/lib/007-2026-10-02/IMG_0702.jpg",
+     "developed": false,
+     "kept": false
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "film": "gold200",
+   "known": true,
+   "exposures": 12,
+   "loaded": "2026-10-03 09:00:00",
+   "rewound": true,
+   "broken": false,
+   "note": "rewound 2026-10-03 11:00:00 after 4 of 12 frames",
+   "dir": "<root>/lib/008-2026-10-03",
+   "bytes": 20000,
+   "on_card": true,
+   "src": "<root>/card",
+   "kept_roll": false,
+   "frames": [
+    {
+     "no": 1,
+     "name": "IMG_9998",
+     "cr2": "<root>/card/DCIM/100CANON/IMG_9998.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_9998.CR2",
+     "when": "2026-10-03 10:01:00",
+     "fstop": "2.8",
+     "state": "ok",
+     "jpg": "<root>/lib/008-2026-10-03/IMG_9998.jpg",
+     "developed": false,
+     "kept": false
+    },
+    {
+     "no": 2,
+     "name": "IMG_9999",
+     "cr2": "<root>/card/DCIM/100CANON/IMG_9999.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_9999.CR2",
+     "when": "2026-10-03 10:02:00",
+     "fstop": "2.8",
+     "state": "ok",
+     "jpg": "<root>/lib/008-2026-10-03/IMG_9999.jpg",
+     "developed": false,
+     "kept": false
+    },
+    {
+     "no": 3,
+     "name": "IMG_0001",
+     "cr2": "<root>/card/DCIM/101CANON/IMG_0001.CR2",
+     "card": "<root>/card/DCIM/101CANON/IMG_0001.CR2",
+     "when": "2026-10-03 10:03:00",
+     "fstop": "2.8",
+     "state": "ok",
+     "jpg": "<root>/lib/008-2026-10-03/IMG_0001.jpg",
+     "developed": false,
+     "kept": false
+    },
+    {
+     "no": 4,
+     "name": "IMG_0002",
+     "cr2": "<root>/card/DCIM/101CANON/IMG_0002.CR2",
+     "card": "<root>/card/DCIM/101CANON/IMG_0002.CR2",
+     "when": "2026-10-03 10:04:00",
+     "fstop": "2.8",
+     "state": "ok",
+     "jpg": "<root>/lib/008-2026-10-03/IMG_0002.jpg",
+     "developed": false,
+     "kept": false
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "film": "ektar100",
+   "known": true,
+   "exposures": 12,
+   "loaded": "2026-10-12 08:30:00",
+   "rewound": true,
+   "broken": false,
+   "note": "rewound 2026-10-12 08:30:00 after 3 of 12 frames",
+   "dir": "<root>/lib/009-2026-10-12",
+   "bytes": 6600,
+   "on_card": true,
+   "src": "<root>/card",
+   "kept_roll": true,
+   "frames": [
+    {
+     "no": 1,
+     "name": "IMG_0901",
+     "cr2": "<root>/card/DCIM/100CANON/IMG_0901.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_0901.CR2",
+     "when": "2026-10-12 09:07:13",
+     "fstop": "2.8",
+     "state": "ok",
+     "jpg": "<root>/lib/009-2026-10-12/IMG_0901.jpg",
+     "developed": true,
+     "kept": false
+    },
+    {
+     "no": 2,
+     "name": "IMG_0902",
+     "cr2": "<root>/lib/009-2026-10-12/RAW/IMG_0902.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_0902.CR2",
+     "when": "2026-10-12 09:14:26",
+     "fstop": "2.8",
+     "state": "ok",
+     "jpg": "<root>/lib/009-2026-10-12/IMG_0902.jpg",
+     "developed": false,
+     "kept": true
+    },
+    {
+     "no": 3,
+     "name": "IMG_0903",
+     "cr2": "<root>/card/DCIM/100CANON/IMG_0903.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_0903.CR2",
+     "when": "2026-10-12 09:21:39",
+     "fstop": "5.6",
+     "state": "ok",
+     "jpg": "<root>/lib/009-2026-10-12/IMG_0903.jpg",
+     "developed": false,
+     "kept": false
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "film": "cinestill800t",
+   "known": true,
+   "exposures": 36,
+   "loaded": "2026-10-21 18:02:00",
+   "rewound": false,
+   "broken": false,
+   "note": "",
+   "dir": "<root>/lib/010-2026-10-21",
+   "bytes": 6300,
+   "on_card": true,
+   "src": "<root>/card",
+   "kept_roll": false,
+   "frames": [
+    {
+     "no": 1,
+     "name": "IMG_1001",
+     "cr2": "<root>/card/DCIM/100CANON/IMG_1001.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_1001.CR2",
+     "when": "2026-10-21 18:10:00",
+     "fstop": "2.8",
+     "state": "ok",
+     "jpg": "<root>/lib/010-2026-10-21/IMG_1001.jpg",
+     "developed": false,
+     "kept": false
+    },
+    {
+     "no": 2,
+     "name": "IMG_1002",
+     "cr2": "<root>/card/DCIM/100CANON/IMG_1002.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_1002.CR2",
+     "when": "2026-10-21 18:11:00",
+     "fstop": "",
+     "state": "ok",
+     "jpg": "<root>/lib/010-2026-10-21/IMG_1002.jpg",
+     "developed": false,
+     "kept": false
+    }
+   ]
+  },
+  {
+   "number": 11,
+   "film": "",
+   "known": false,
+   "exposures": 0,
+   "loaded": "",
+   "rewound": true,
+   "broken": true,
+   "note": "rewound 2026-10-20 19:40:00 after 5 of 12 frames",
+   "dir": "<root>/lib/011-0000-00-00",
+   "bytes": 0,
+   "on_card": true,
+   "src": "<root>/card",
+   "kept_roll": false,
+   "frames": []
+  },
+  {
+   "number": 12,
+   "film": "portra400",
+   "known": true,
+   "exposures": 24,
+   "loaded": "2026-11-01 10:00:00",
+   "rewound": true,
+   "broken": false,
+   "note": "rewound 2026-11-01 12:00:00 after 2 of 24 frames",
+   "dir": "<root>/lib/012-2026-11-01",
+   "bytes": 24300,
+   "on_card": true,
+   "src": "<root>/card",
+   "kept_roll": false,
+   "frames": [
+    {
+     "no": 1,
+     "name": "IMG_1201",
+     "cr2": "<root>/card/DCIM/100CANON/IMG_1201.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_1201.CR2",
+     "when": "2026-11-01 10:01:00",
+     "fstop": "4",
+     "state": "ok",
+     "jpg": "<root>/lib/012-2026-11-01/IMG_1201.jpg",
+     "developed": true,
+     "kept": false
+    },
+    {
+     "no": 2,
+     "name": "IMG_0001",
+     "cr2": "<root>/card/DCIM/100CANON/IMG_0001.CR2",
+     "card": "<root>/card/DCIM/100CANON/IMG_0001.CR2",
+     "when": "2026-11-01 10:02:00",
+     "fstop": "4",
+     "state": "ok",
+     "jpg": "<root>/lib/012-2026-11-01/IMG_0001.jpg",
+     "developed": false,
+     "kept": false
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "film": "portra400",
+   "known": true,
+   "exposures": 12,
+   "loaded": "2026-09-30 09:00:00",
+   "rewound": true,
+   "broken": false,
+   "note": "rewound 2026-09-30 10:00:00 after 2 of 12 frames",
+   "dir": "<root>/lib/005-2026-09-30",
+   "bytes": 5100,
+   "on_card": false,
+   "src": "<root>/lib",
+   "kept_roll": true,
+   "frames": [
+    {
+     "no": 1,
+     "name": "IMG_0501",
+     "cr2": "<root>/lib/005-2026-09-30/RAW/IMG_0501.CR2",
+     "card": "<root>/lib/005-2026-09-30/RAW/IMG_0501.CR2",
+     "when": "2026-09-30 09:07:13",
+     "fstop": "2.8",
+     "state": "ok",
+     "jpg": "<root>/lib/005-2026-09-30/IMG_0501.jpg",
+     "developed": true,
+     "kept": true
+    },
+    {
+     "no": 2,
+     "name": "IMG_0502",
+     "cr2": "<root>/lib/005-2026-09-30/RAW/IMG_0502.CR2",
+     "card": "<root>/lib/005-2026-09-30/RAW/IMG_0502.CR2",
+     "when": "2026-09-30 09:14:26",
+     "fstop": "2.8",
+     "state": "missing",
+     "jpg": "<root>/lib/005-2026-09-30/IMG_0502.jpg",
+     "developed": true,
+     "kept": false
+    }
+   ]
+  }
+ ],
+ "scan_library": [
+  {
+   "number": 5,
+   "film": "portra400",
+   "known": true,
+   "exposures": 12,
+   "loaded": "2026-09-30 09:00:00",
+   "rewound": true,
+   "broken": false,
+   "note": "rewound 2026-09-30 10:00:00 after 2 of 12 frames",
+   "dir": "<root>/lib/005-2026-09-30",
+   "bytes": 5100,
+   "on_card": false,
+   "src": "<root>/lib",
+   "kept_roll": true,
+   "frames": [
+    {
+     "no": 1,
+     "name": "IMG_0501",
+     "cr2": "<root>/lib/005-2026-09-30/RAW/IMG_0501.CR2",
+     "card": "<root>/lib/005-2026-09-30/RAW/IMG_0501.CR2",
+     "when": "2026-09-30 09:07:13",
+     "fstop": "2.8",
+     "state": "ok",
+     "jpg": "<root>/lib/005-2026-09-30/IMG_0501.jpg",
+     "developed": true,
+     "kept": true
+    },
+    {
+     "no": 2,
+     "name": "IMG_0502",
+     "cr2": "<root>/lib/005-2026-09-30/RAW/IMG_0502.CR2",
+     "card": "<root>/lib/005-2026-09-30/RAW/IMG_0502.CR2",
+     "when": "2026-09-30 09:14:26",
+     "fstop": "2.8",
+     "state": "missing",
+     "jpg": "<root>/lib/005-2026-09-30/IMG_0502.jpg",
+     "developed": true,
+     "kept": false
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "film": "ektar100",
+   "known": true,
+   "exposures": 12,
+   "loaded": "2026-10-12 08:30:00",
+   "rewound": false,
+   "broken": false,
+   "note": "",
+   "dir": "<root>/lib/009-2026-10-12",
+   "bytes": 0,
+   "on_card": false,
+   "src": "<root>/lib",
+   "kept_roll": true,
+   "frames": []
+  }
+ ],
+ "delete_plan": [
+  {
+   "number": 6,
+   "files": [
+    "<root>/card/DCIM/100CANON/ROLL_006.TXT",
+    "<root>/card/DCIM/100CANON/IMG_0601.JPG",
+    "<root>/card/DCIM/Nov1105 Portra400/IMG_0601.JPG",
+    "<root>/card/DCIM/Nov1105 Portra400/ROLL006.TXT"
+   ],
+   "bytes": 1463,
+   "raw": 0,
+   "raw_bytes": 0,
+   "jpegs": 1,
+   "prints": 1,
+   "logs": 2,
+   "undeveloped": 0,
+   "kept": 0
+  },
+  {
+   "number": 7,
+   "files": [
+    "<root>/card/DCIM/100CANON/ROLL_007.TXT",
+    "<root>/card/DCIM/100CANON/_MG_0701.CR2",
+    "<root>/card/DCIM/NOV1105B/_MG_0701.JPG",
+    "<root>/card/DCIM/NOV1105B/ROLL007.TXT"
+   ],
+   "bytes": 8102,
+   "raw": 1,
+   "raw_bytes": 7100,
+   "jpegs": 0,
+   "prints": 1,
+   "logs": 2,
+   "undeveloped": 1,
+   "kept": 0
+  },
+  {
+   "number": 8,
+   "files": [
+    "<root>/card/DCIM/100CANON/ROLL_008.TXT",
+    "<root>/card/DCIM/101CANON/ROLL_008.TXT",
+    "<root>/card/DCIM/100CANON/IMG_9998.CR2",
+    "<root>/card/DCIM/100CANON/IMG_9999.CR2",
+    "<root>/card/DCIM/101CANON/IMG_0001.CR2",
+    "<root>/card/DCIM/101CANON/IMG_0002.CR2",
+    "<root>/card/DCIM/DEC1103/ROLL008.TXT"
+   ],
+   "bytes": 20522,
+   "raw": 4,
+   "raw_bytes": 20000,
+   "jpegs": 0,
+   "prints": 0,
+   "logs": 3,
+   "undeveloped": 4,
+   "kept": 0
+  },
+  {
+   "number": 9,
+   "files": [
+    "<root>/card/DCIM/100CANON/ROLL_009.TXT",
+    "<root>/card/DCIM/100CANON/IMG_0901.CR2",
+    "<root>/card/DCIM/100CANON/IMG_0902.CR2",
+    "<root>/card/DCIM/100CANON/IMG_0903.CR2",
+    "<root>/card/DCIM/DEC1012/IMG_0901.JPG",
+    "<root>/card/DCIM/DEC1012/IMG_0902.JPG",
+    "<root>/card/DCIM/DEC1012/ROLL009.TXT",
+    "<root>/card/DCIM/Sep0906 Portra400 2/IMG_0903.JPG",
+    "<root>/card/DCIM/Sep0906 Portra400 2/ROLL009.TXT"
+   ],
+   "bytes": 9697,
+   "raw": 3,
+   "raw_bytes": 6600,
+   "jpegs": 0,
+   "prints": 3,
+   "logs": 3,
+   "undeveloped": 1,
+   "kept": 1
+  },
+  {
+   "number": 10,
+   "files": [],
+   "bytes": 0,
+   "raw": 0,
+   "raw_bytes": 0,
+   "jpegs": 0,
+   "prints": 0,
+   "logs": 0,
+   "undeveloped": 0,
+   "kept": 0,
+   "error": "in_camera"
+  },
+  {
+   "number": 11,
+   "files": [
+    "<root>/card/DCIM/100CANON/ROLL_011.TXT"
+   ],
+   "bytes": 52,
+   "raw": 0,
+   "raw_bytes": 0,
+   "jpegs": 0,
+   "prints": 0,
+   "logs": 1,
+   "undeveloped": 0,
+   "kept": 0
+  },
+  {
+   "number": 12,
+   "files": [
+    "<root>/card/DCIM/100CANON/ROLL_012.TXT",
+    "<root>/card/DCIM/100CANON/IMG_1201.CR2",
+    "<root>/card/DCIM/100CANON/IMG_1201.JPG",
+    "<root>/card/DCIM/100CANON/IMG_0001.CR2",
+    "<root>/card/DCIM/DEC1103/IMG_1201.JPG",
+    "<root>/card/DCIM/DEC1103/ROLL012.TXT"
+   ],
+   "bytes": 27003,
+   "raw": 2,
+   "raw_bytes": 24300,
+   "jpegs": 1,
+   "prints": 1,
+   "logs": 2,
+   "undeveloped": 1,
+   "kept": 0
+  }
+ ],
+ "rewind_plan": {
+  "6": {
+   "error": "already"
+  },
+  "7": {
+   "error": "already"
+  },
+  "8": {
+   "error": "already"
+  },
+  "9": {
+   "error": "already"
+  },
+  "10": {
+   "roll": 10,
+   "shot": 2,
+   "exposures": 36,
+   "log": "<root>/card/DCIM/100CANON/ROLL_010.TXT",
+   "cfg": "<root>/card/ML/SETTINGS/FILMOS.CFG",
+   "rewound": false
+  },
+  "11": {
+   "error": "already"
+  },
+  "12": {
+   "error": "already"
+  }
+ }
+}

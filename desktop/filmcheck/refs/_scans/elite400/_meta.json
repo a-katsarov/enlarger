@@ -1,0 +1,40 @@
+[
+ {
+  "key": "elite400",
+  "url": "https://live.staticflickr.com/3675/10809524916_e6b97bd387_o.jpg",
+  "page": "https://www.flickr.com/photos/erikcampo/10809524916/",
+  "width": 3264,
+  "height": 4896,
+  "format": "unknown",
+  "scanner": "",
+  "roll": "erikcampo-elite400",
+  "evidence": "Flickr title/description/tags: Tree | This is a tree that stands in the park in front of my backyard. It has lost all of its leaves just now, meaning winter is near. Fall in Madrid always comes a bit later.  I remember that some months ago, we spent some time viewing old",
+  "note": "size key o; canDownload=true; owner nsid 25321748@N06",
+  "file": "10809524916_e6b97bd387_o.jpg",
+  "id": "10809524916",
+  "downloaded": "original (browser)",
+  "got": [
+   3264,
+   4896
+  ]
+ },
+ {
+  "key": "elite400",
+  "url": "https://live.staticflickr.com/3834/11666606424_2ff8c51749_o.jpg",
+  "page": "https://www.flickr.com/photos/erikcampo/11666606424/",
+  "width": 3264,
+  "height": 4896,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "erikcampo-elite400",
+  "evidence": "Flickr title/description/tags: San Silvestre 2013-Ready For The Runners | Shot from one of the stadium's gates. Everybody ready, awaiting for the runners to finish.  Processed under #DxO #Filmpack 4.5 with Kodak Elite Color 400 film simulation. Micro-contrast: 100. Graii",
+  "note": "size key o; canDownload=true; owner nsid 25321748@N06",
+  "file": "11666606424_2ff8c51749_o.jpg",
+  "id": "11666606424",
+  "downloaded": "original (browser)",
+  "got": [
+   3264,
+   4896
+  ]
+ }
+]

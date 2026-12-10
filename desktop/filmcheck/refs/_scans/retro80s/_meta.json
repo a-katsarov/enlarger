@@ -1,0 +1,65 @@
+[
+ {
+  "key": "retro80s",
+  "url": "https://live.staticflickr.com/65535/52006913384_12892fbc98_o.jpg",
+  "page": "https://www.flickr.com/photos/191944531@N07/52006913384/",
+  "width": 5136,
+  "height": 3467,
+  "format": "35mm",
+  "scanner": "not stated",
+  "developer": "Rodinal",
+  "push": "",
+  "roll": "191944531@N07",
+  "evidence": "title: AKArette 35mm Staeble-Lineogon | desc: Rollei Retro 80s; Rodinal 1:50 / Explore 16.04.22 | tags: ",
+  "note": "original (_o)",
+  "file": "52006913384_12892fbc98_o.jpg",
+  "id": "52006913384",
+  "downloaded": "original (browser)",
+  "got": [
+   5136,
+   3467
+  ]
+ },
+ {
+  "key": "retro80s",
+  "url": "https://live.staticflickr.com/65535/52934715694_490602ac62_o.jpg",
+  "page": "https://www.flickr.com/photos/191944531@N07/52934715694/",
+  "width": 4985,
+  "height": 3381,
+  "format": "unstated",
+  "scanner": "not stated",
+  "developer": "Rodinal",
+  "push": "Rodinal 1:50 (underexposed)",
+  "roll": "191944531@N07",
+  "evidence": "title: Cinema | desc: Olympus 35RC / Rollei Retro 80S / Rodinal 1:50 (underexposed) /  / Thank you for your nice comments and congratulations. | tags: ",
+  "note": "original size; from earlier search; format not stated, 3:2 or large enough for the long side",
+  "file": "52934715694_490602ac62_o.jpg",
+  "id": "52934715694",
+  "downloaded": "original (browser)",
+  "got": [
+   4985,
+   3381
+  ]
+ },
+ {
+  "key": "retro80s",
+  "url": "https://live.staticflickr.com/65535/55542216818_df8c1426cc_o.jpg",
+  "page": "https://www.flickr.com/photos/193461696@N02/55542216818/",
+  "width": 11344,
+  "height": 7425,
+  "format": "unstated",
+  "scanner": "Flextight X5 (8000d",
+  "developer": "not stated",
+  "push": "",
+  "roll": "193461696@N02",
+  "evidence": "title: \u753b\u50cf 001 | desc: SIGMA 70mm F2.8  Art / ROLLEI RETRO 80S EI100 / SPUR UFG-1 / Flextight X5 (8000dpi) | tags: ",
+  "note": "original (_o); format inferred from 3:2 aspect, not stated; stated EI/ISO: EI100",
+  "file": "55542216818_df8c1426cc_o.jpg",
+  "id": "55542216818",
+  "downloaded": "original (browser)",
+  "got": [
+   11344,
+   7425
+  ]
+ }
+]

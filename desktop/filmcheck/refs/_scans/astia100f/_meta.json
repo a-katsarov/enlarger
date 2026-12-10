@@ -1,0 +1,40 @@
+[
+ {
+  "key": "astia100f",
+  "url": "https://live.staticflickr.com/3167/2564784650_93ef8c6918_o.jpg",
+  "page": "https://www.flickr.com/photos/gullevek/2564784650/",
+  "width": 2000,
+  "height": 12000,
+  "format": "unknown",
+  "scanner": "",
+  "roll": "gullevek-astia100f",
+  "evidence": "Flickr title/description/tags: Fuji Provia 100 vs Fuji Astia 100 | *** [2011/9/7] Fuji Film has discontinued Fuji Astia in all its formats. A very sad day to see such an awesome film to disappear. I need to test some Kodak films to find a proper replacement for this awes",
+  "note": "size key o; canDownload=true; owner nsid 80072069@N00",
+  "file": "2564784650_93ef8c6918_o.jpg",
+  "id": "2564784650",
+  "downloaded": "original (browser)",
+  "got": [
+   2000,
+   12000
+  ]
+ },
+ {
+  "key": "astia100f",
+  "url": "https://live.staticflickr.com/8421/28398842841_675341b532_o.jpg",
+  "page": "https://www.flickr.com/photos/samagnew/28398842841/",
+  "width": 8507,
+  "height": 6380,
+  "format": "645",
+  "scanner": "coolscan9000ed",
+  "roll": "samagnew-astia100f",
+  "evidence": "Flickr title/description/tags: On A Sandy Ridge | Mamiya M645 Pro. Fuji Astia 100F  Another classic Fuji Astia shot for me. I love the subtlety of the rendering of light and colour. Can't put my finger on it but this is one of my favourite desert dune shots. | 100, after",
+  "note": "size key o; canDownload=true; owner nsid 46575101@N00",
+  "file": "28398842841_675341b532_o.jpg",
+  "id": "28398842841",
+  "downloaded": "original (browser)",
+  "got": [
+   8507,
+   6380
+  ]
+ }
+]

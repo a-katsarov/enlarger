@@ -1,0 +1,53 @@
+[
+ {
+  "key": "reala100",
+  "url": "https://live.staticflickr.com/1616/26376116652_dd009d9ce4_o.jpg",
+  "page": "https://www.flickr.com/photos/amelien/26376116652/",
+  "width": 6645,
+  "height": 6666,
+  "format": "6x6",
+  "scanner": "scanned on epson v550 | film",
+  "roll": "amelien-reala100",
+  "evidence": "Flickr title/description/tags: Peugeot 404 plateau | Bronica SQ-A w/ 40mmf4 / Fuji Reala 100 Development by Labo-Argentique Home-scanned on Epson V550 | film, analog, mediumformat, fuji, ps, 66, bronica, fujifilm, mf, 100, 40mm, reala, argentique, 2016, c41, pellicule, a",
+  "note": "from scans_colour.json",
+  "file": "26376116652_dd009d9ce4_o.jpg",
+  "id": "26376116652",
+  "downloaded": "original (browser)",
+  "got": [
+   6645,
+   6666
+  ]
+ },
+ {
+  "key": "reala100",
+  "url": "https://live.staticflickr.com/1528/26432102185_c8f1e658c7_o.jpg",
+  "page": "https://www.flickr.com/photos/amelien/26432102185/",
+  "width": 6593,
+  "height": 6625,
+  "format": "6x6",
+  "scanner": "scanned on epson v550 | film",
+  "roll": "amelien-reala100",
+  "evidence": "Flickr title/description/tags: Red Door | Bronica SQ-A w/ 40mmf4 / Fuji Reala 100 Development by Labo-Argentique Home-scanned on Epson V550 | film, analog, mediumformat, fuji, ps, 66, bronica, fujifilm, mf, 100, 40mm, reala, argentique, 2016, c41, pellicule, akw, bronica",
+  "note": "from scans_colour.json",
+  "file": "26432102185_c8f1e658c7_o.jpg",
+  "id": "26432102185",
+  "downloaded": "original (browser)",
+  "got": [
+   6593,
+   6625
+  ]
+ },
+ {
+  "key": "reala100",
+  "url": "https://live.staticflickr.com/8399/29232732333_ef7259af1e_o.jpg",
+  "page": "https://www.flickr.com/photos/127269674@N04/29232732333/",
+  "width": 4570,
+  "height": 3060,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "127269674@N04-reala100",
+  "evidence": "Flickr title/description/tags: Untitled | Canon FTb Fuji Reala 100 (expired 1993) | canon, ftb, 35mm, fuji, reala100, expiredfilm, analog, leh, ladakh, india, travel, summer, mountains, clouds",
+  "note": "from scans_colour.json",
+  "file": "29232732333_ef7259af1e_o.jpg"
+ }
+]

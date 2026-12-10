@@ -1,0 +1,81 @@
+[
+ {
+  "key": "redscale100",
+  "url": "https://live.staticflickr.com/65535/50341900196_39a65f1c0a_o.jpg",
+  "page": "https://www.flickr.com/photos/60348236@N07/50341900196/",
+  "width": 5184,
+  "height": 3456,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "60348236@N07-redscale100",
+  "evidence": "Flickr title/description/tags: 1940's Chevrolet Truck | RedScale photo of an abandoned 1940's Chevrolet pickup truck in the Palouse of Washington state.  The film is Fujifilm Velvia 100 shot RedScale.  The camera is a Pentax Spotmatic with an Auto Tamron f/4.5 21mm lens.",
+  "note": "size key o; canDownload=true; owner nsid 60348236@N07",
+  "file": "50341900196_39a65f1c0a_o.jpg"
+ },
+ {
+  "key": "redscale100",
+  "url": "https://live.staticflickr.com/65535/50341918396_8cdf4accb8_o.jpg",
+  "page": "https://www.flickr.com/photos/60348236@N07/50341918396/",
+  "width": 5112,
+  "height": 3408,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "60348236@N07-redscale100",
+  "evidence": "Flickr title/description/tags: Palouse Road and Tree | RedScale photo of a quiet gravel road in the Palouse of Washington state.  The film is Fujifilm Velvia 100 shot RedScale.  The camera is a Pentax Spotmatic with an Auto Tamron f/4.5 21mm lens.  | redscale, fujifilm, ",
+  "note": "size key o; canDownload=true; owner nsid 60348236@N07",
+  "file": "50341918396_8cdf4accb8_o.jpg"
+ },
+ {
+  "key": "redscale100",
+  "url": "https://live.staticflickr.com/65535/54412974426_cf49296ae7_o.jpg",
+  "page": "https://www.flickr.com/photos/goforlaunch/54412974426/",
+  "width": 5184,
+  "height": 3456,
+  "format": "unknown",
+  "scanner": "",
+  "roll": "goforlaunch-redscale100",
+  "evidence": "Flickr title/description/tags: Harman Red 125 | I tried Harman Phoenix 200 last year and found it lacking - the unpleasant orange-y hue, the excessive graininess for an film rated at an alleged ISO 200, very tight latitude and the overall inability to produce results tha",
+  "note": "size key o; canDownload=true; owner nsid 131916927@N03",
+  "file": "54412974426_cf49296ae7_o.jpg"
+ },
+ {
+  "key": "redscale100",
+  "url": "https://live.staticflickr.com/65535/55208070036_d318ca861d_o.jpg",
+  "page": "https://www.flickr.com/photos/97423979@N00/55208070036/",
+  "width": 3666,
+  "height": 1112,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "97423979@N00-redscale100",
+  "evidence": "Flickr title/description/tags: Adjacent Pinhole Frames | Reality So Subtle 35R camera shoots both normal color and redscale on the same 35mm roll.   Santacolor 100 film.  Hampton, Georgia | realitysosubtle35r, pinholecamera, santacolor100film, hamptongeorgia, diptych",
+  "note": "size key o; canDownload=true; owner nsid 97423979@N00",
+  "file": "55208070036_d318ca861d_o.jpg"
+ },
+ {
+  "key": "redscale100",
+  "url": "https://live.staticflickr.com/2837/9219399844_91f13184db_o.jpg",
+  "page": "https://www.flickr.com/photos/tony_kemplen/9219399844/",
+  "width": 10732,
+  "height": 1593,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "tony_kemplen-redscale100",
+  "evidence": "Flickr title/description/tags: redscale exposure test | Six consecutive frames, each with a different ISO setting, taken with the Olympus XA4 camera which I previously used in week 131 of my 52 film cameras in 52 weeks project: <a href=\"http://52cameras.blogspot.com/\" re",
+  "note": "size key o; canDownload=true; owner nsid 12728194@N06",
+  "file": "9219399844_91f13184db_o.jpg"
+ },
+ {
+  "key": "redscale100",
+  "url": "https://images.unsplash.com/photo-1745564827840-21e7899c5988?ixid=NHwxMjA3fDA&ixlib=rb-4.1.0",
+  "page": "https://unsplash.com/photos/a-brick-house-sits-among-the-trees-F_gz-qg2XRs",
+  "source": "Unsplash",
+  "width": 4826,
+  "height": 3337,
+  "format": "unstated",
+  "scanner": "Plustek Plustek, OpticFilm 8300i",
+  "roll": "chrisvomradio",
+  "evidence": "This is a reversed Lomography Redscale film. Redscale stocks are wound backwards, so light enters through the base and hits the red-sensitive layer first, causing the strong red tint. To bypass this, ",
+  "note": "original upload dims from Unsplash API; raw URL verified full-size; exif: Plustek Plustek, OpticFilm 8300i",
+  "file": "photo-1745564827840-21e7899c5988.jpg"
+ }
+]

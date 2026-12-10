@@ -1,0 +1,40 @@
+[
+ {
+  "key": "portra400uc",
+  "url": "https://live.staticflickr.com/5504/11912807703_a9d6dedb63_o.jpg",
+  "page": "https://www.flickr.com/photos/fxtc/11912807703/",
+  "width": 15074,
+  "height": 3827,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "fxtc-portra400uc",
+  "evidence": "Flickr title/description/tags: Bonn Sundown Panorama | Bonn Sundown Panorama  Sony A7 | Zeiss Sonnar T* FE 35mm F2.8 ZA @ f11 | VSCO Film Kodak Portra 400UC | panorama, film, zeiss, 35mm, t, bonn, sundown, kodak, sony, 400uc, fe, za, portra, f28, a7, sonnar, vsco",
+  "note": "size key o; canDownload=true; owner nsid 46672954@N08",
+  "file": "11912807703_a9d6dedb63_o.jpg",
+  "id": "11912807703",
+  "downloaded": "original (browser)",
+  "got": [
+   15074,
+   3827
+  ]
+ },
+ {
+  "key": "portra400uc",
+  "url": "https://live.staticflickr.com/65535/51392491765_aa654463ae_o.jpg",
+  "page": "https://www.flickr.com/photos/manuthchek/51392491765/",
+  "width": 5444,
+  "height": 3649,
+  "format": "unstated",
+  "scanner": "",
+  "roll": "manuthchek-portra400uc",
+  "evidence": "Flickr title/description/tags: Simple portrait | Shot on Kodak Portra 400 | portrait, woman, cambodia, film, filmphotography, portra, portra400, kodakportra400, ngc, portra400uc",
+  "note": "from scans_colour.json; format inferred from 3:2 aspect (unstated)",
+  "file": "51392491765_aa654463ae_o.jpg",
+  "id": "51392491765",
+  "downloaded": "original (browser)",
+  "got": [
+   5444,
+   3649
+  ]
+ }
+]

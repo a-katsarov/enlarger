@@ -1,0 +1,40 @@
+[
+ {
+  "key": "kodachrome200",
+  "url": "https://live.staticflickr.com/4809/45684717155_264481e6ff_o.jpg",
+  "page": "https://www.flickr.com/photos/mhbs/45684717155/",
+  "width": 4954,
+  "height": 3302,
+  "format": "unknown",
+  "scanner": "",
+  "roll": "mhbs-kodachrome200",
+  "evidence": "Flickr title/description/tags: Stockholm | Stockholm Gamla Stan, Sweden About 1992 taken with Olympus IS-1000. Scan of Kodak Kodachrome 200 slide. | gamlastan, tree, see, wasser, water, lake, river, steg, olympus, is1000, l1000, licht, scan, kodak, kodachrome, film, roll",
+  "note": "size key o; canDownload=true; owner nsid 59984755@N04",
+  "file": "45684717155_264481e6ff_o.jpg",
+  "id": "45684717155",
+  "downloaded": "original (browser)",
+  "got": [
+   4954,
+   3302
+  ]
+ },
+ {
+  "key": "kodachrome200",
+  "url": "https://live.staticflickr.com/65535/52985815646_79a04daa20_o.jpg",
+  "page": "https://www.flickr.com/photos/29342184@N06/52985815646/",
+  "width": 4248,
+  "height": 2816,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "29342184@N06-kodachrome200",
+  "evidence": "Flickr title/description/tags: Herne Bay, Kent; blue paint, peeling | Paint on a beach hut at Herne Bay, Kent. I prefer digital to film, by a distance, but I wish this film was still available. Kodachrome 200, which reproduces easily and requires next to no help; this wa",
+  "note": "size key o; canDownload=true; owner nsid 29342184@N06",
+  "file": "52985815646_79a04daa20_o.jpg",
+  "id": "52985815646",
+  "downloaded": "original (browser)",
+  "got": [
+   4248,
+   2816
+  ]
+ }
+]

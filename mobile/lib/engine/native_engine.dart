@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
+//
+// DarkroomEngine on the shared core (../core, libmfdev.so through dart:ffi).
+//
+// Each frame is worked in a short-lived worker isolate (Isolate.run): the native call blocks
+// until the print is written, using several threads of its own. The calling isolate polls the
+// job's progress (a few times a second) and can cancel it.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:isolate';
+import 'dart:typed_data';
+
+import 'engine.dart';
+import 'mfdev_ffi.dart';
+
+class NativeDarkroomEngine implements DarkroomEngine {
+  NativeDarkroomEngine({this.pollInterval = const Duration(milliseconds: 150)});
+
+  final Duration pollInterval;
+  String? _dataDir;
+
+  /// What the last finished develop found (develop.py develop_frame's dict: w, h, ev, clip, secs, ...).
+  Map<String, dynamic>? lastInfo;
+
+  MfdevLib get _lib => MfdevLib.instance;
+
+  /// The native library's version line (LibRaw's version included).
+  String get version => _lib.version;
+
+  @override
+  Future<void> init(String dataDir) async {
+    _dataDir = dataDir;
+    _lib.init(dataDir);
+  }
+
+  String get _dir {
+    final d = _dataDir;
+    if (d == null) throw StateError('NativeDarkroomEngine.init() was not called');
+    return d;
+  }
+
+  @override
+  Future<Uint8List?> embeddedJpeg(String rawPath) async {
+    final r = await _runJob(_Req(_Kind.embedded, rawPath));
+    if (r.status != 0 || r.result.isEmpty) return null;
+    return r.result;
+  }
+
+  @override
+  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200}) async {
+    final dir = _dir;
+    final r = await _runJob(_Req(_Kind.preview, rawPath, film: filmKey, ev: ev, longEdge: longEdge, dataDir: dir));
+    if (r.status != 0) throw Exception('preview failed: ${r.error}');
+    return r.result;
+  }
+
+  @override
+  Stream<DevelopProgress> develop(String rawPath, String outPath, DevelopOptions options) {
+    final opts = jsonEncode({
+      'film': options.filmKey,
+      'ev': options.ev,
+      'half': options.half,
+      'quality': options.quality,
+      'dust': options.dust,
+      'border': options.border,
+      'date': options.date,
+      'demosaic': options.demosaic,
+      'film_note': options.filmNote,
+      'when': ?options.when,
+      'frame_name': ?options.frameName,
+      'data_dir': _dir,
+    });
+    late StreamController<DevelopProgress> ctl;
+    Pointer<Void>? job;
+    Timer? timer;
+    var lastStage = '';
+    var lastFrac = -1.0;
+
+    void poll() {
+      final j = job;
+      if (j == null || ctl.isClosed) return;
+      final f = _lib.jobFraction(j);
+      final st = _lib.jobStage(j);
+      if (st != lastStage || (f - lastFrac).abs() >= 0.005) {
+        lastStage = st;
+        lastFrac = f;
+        if (st != 'done' && st != 'failed' && st != 'cancelled') ctl.add(DevelopProgress(f, st));
+      }
+    }
+
+    Future<void> start() async {
+      final j = _lib.jobNew();
+      job = j;
+      final addr = j.address;
+      timer = Timer.periodic(pollInterval, (_) => poll());
+      int status;
+      try {
+        status = await _developInIsolate(addr, rawPath, outPath, opts);
+      } catch (e) {
+        status = -1;
+      }
+      timer?.cancel();
+      final err = _lib.jobError(j);
+      final info = _lib.jobInfo(j);
+      if (status == 0 && info.isNotEmpty) {
+        try {
+          lastInfo = jsonDecode(info) as Map<String, dynamic>;
+        } on FormatException {
+          lastInfo = null;
+        }
+      }
+      job = null;
+      _lib.jobFree(j);
+      if (ctl.isClosed) return;
+      if (status == 0) {
+        ctl.add(DevelopProgress(1.0, 'done', outPath: outPath));
+      } else {
+        ctl.add(DevelopProgress(lastFrac.clamp(0, 1).toDouble(), status == -2 ? 'cancelled' : 'failed',
+            error: err.isEmpty ? 'develop failed' : err));
+      }
+      await ctl.close();
+    }
+
+    ctl = StreamController<DevelopProgress>(
+      onListen: () => start(),
+      onCancel: () {
+        final j = job;
+        if (j != null) _lib.jobCancel(j);
+        // the worker finishes (cancelled) on its own; start() frees the job then
+      },
+    );
+    return ctl.stream;
+  }
+
+  /// What the native develop found for the last frame (w, h, ev, clip, secs, ...), as a map;
+  /// develop_frame's dict in develop.py. Use [developWithInfo] to get it.
+  Future<({int status, String error, Map<String, dynamic> info})> developWithInfo(
+      String rawPath, String outPath, DevelopOptions options) async {
+    final dir = _dir;
+    final opts = jsonEncode({
+      'film': options.filmKey, 'ev': options.ev, 'half': options.half, 'quality': options.quality,
+      'dust': options.dust, 'border': options.border, 'date': options.date, 'demosaic': options.demosaic,
+      'film_note': options.filmNote, 'when': ?options.when, 'frame_name': ?options.frameName, 'data_dir': dir,
+    });
+    final r = await _runJob(_Req(_Kind.develop, rawPath, out: outPath, opts: opts));
+    Map<String, dynamic> info = {};
+    if (r.info.isNotEmpty) info = jsonDecode(r.info) as Map<String, dynamic>;
+    return (status: r.status, error: r.error, info: info);
+  }
+
+  Future<_JobResult> _runJob(_Req req) => _runInIsolate(req);
+}
+
+// The isolate entries are top-level so that their closures hold nothing but sendable values.
+
+Future<int> _developInIsolate(int addr, String raw, String out, String opts) =>
+    Isolate.run(() => MfdevLib.instance.develop(Pointer<Void>.fromAddress(addr), raw, out, opts));
+
+enum _Kind { develop, preview, embedded }
+
+class _Req {
+  _Req(this.kind, this.raw, {this.out = '', this.opts = '', this.film = '', this.ev = 0, this.longEdge = 0,
+      this.dataDir = ''});
+  final _Kind kind;
+  final String raw, out, opts, film, dataDir;
+  final double ev;
+  final int longEdge;
+}
+
+Future<_JobResult> _runInIsolate(_Req req) => Isolate.run(() => _work(req));
+
+_JobResult _work(_Req req) {
+  final lib = MfdevLib.instance;
+  final job = lib.jobNew();
+  try {
+    int status;
+    switch (req.kind) {
+      case _Kind.develop:
+        status = lib.develop(job, req.raw, req.out, req.opts);
+      case _Kind.preview:
+        if (req.dataDir.isNotEmpty) lib.init(req.dataDir);
+        status = lib.preview(job, req.raw, req.film, req.ev, req.longEdge);
+      case _Kind.embedded:
+        status = lib.embeddedJpeg(job, req.raw) < 0 ? -1 : 0;
+    }
+    return _JobResult(status, lib.jobError(job), lib.jobResult(job), lib.jobInfo(job));
+  } finally {
+    lib.jobFree(job);
+  }
+}
+
+class _JobResult {
+  _JobResult(this.status, this.error, this.result, this.info);
+  final int status;
+  final String error;
+  final Uint8List result;
+  final String info;
+}

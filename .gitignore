@@ -1,0 +1,9 @@
+# the developing core built for this computer (core/tools/build_host.sh)
+core/build/
+__pycache__/
+*.pyc
+
+# Claude Code: local skills, settings and notes (release.local.env among them), never in git
+.claude/
+CLAUDE.md
+CLAUDE.local.md

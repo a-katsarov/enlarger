@@ -1,0 +1,53 @@
+{
+  "name": "enlarger",
+  "productName": "Enlarger",
+  "desktopName": "enlarger.desktop",
+  "version": "0.2.0",
+  "description": "Develops M-Film rolls from the card at every pixel of the RAW. Not part of M-Film, and not made by its developers.",
+  "main": "main.js",
+  "license": "GPL-3.0-or-later",
+  "author": "Enlarger",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux AppImage --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "org.mfilm.enlarger",
+    "productName": "Enlarger",
+    "copyright": "Copyright (C) 2026 Anton Katsarov; GPL-3.0-or-later; colour tables CC BY-SA 4.0 (TABLES.txt)",
+    "directories": {
+      "output": "../dist"
+    },
+    "files": [
+      "**/*",
+      "!package-lock.json",
+      "!*.md"
+    ],
+    "extraResources": [
+      {
+        "from": "../build/backend",
+        "to": "backend"
+      },
+      {
+        "from": "../build/licenses",
+        "to": "licenses"
+      }
+    ],
+    "asar": true,
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "img/enlarger-app.png",
+      "category": "Graphics",
+      "synopsis": "M-Film rolls developed at the RAW's full resolution",
+      "executableName": "enlarger",
+      "artifactName": "${productName}-${version}-${arch}.AppImage"
+    }
+  }
+}

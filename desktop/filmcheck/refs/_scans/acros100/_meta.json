@@ -1,0 +1,95 @@
+[
+ {
+  "key": "acros100",
+  "url": "https://live.staticflickr.com/4524/38187765865_a4b4c65337_o.jpg",
+  "page": "https://www.flickr.com/photos/156805248@N06/38187765865/",
+  "width": 4896,
+  "height": 3264,
+  "format": "unstated",
+  "scanner": "not stated",
+  "developer": "lab developed",
+  "push": "",
+  "roll": "156805248@N06",
+  "evidence": "title: The surface of frozen lake | desc: Nikon-FM  / Voigtl\u0103nder NOKTON58\u339cF1.4SL\u2161 / Fujifilm NEOPAN ACROS 100 /  / lab developed | tags: ",
+  "note": "original size; from earlier search; format not stated, 3:2 or large enough for the long side",
+  "file": "38187765865_a4b4c65337_o.jpg"
+ },
+ {
+  "key": "acros100",
+  "url": "https://live.staticflickr.com/65535/48667282017_1ed965814a_o.jpg",
+  "page": "https://www.flickr.com/photos/hphil2011/48667282017/",
+  "width": 4000,
+  "height": 2667,
+  "format": "unstated",
+  "scanner": "Coolscan 5000ED",
+  "developer": "D76",
+  "push": "",
+  "roll": "hphil2011",
+  "evidence": "title: Skadar Summer  (Acros Neopan 100) | desc: Lake Skadar, Skadar Lake National Park, Montenegro /  / Nikon FM3A, Nikkor S.C Auto 55mm f/1.2 (AI converted) / Fujifilm Acros Neopan 100 / D76 1+1, 10.5mins @ 20C /  / Nikon Super Coolscan 5000ED | tags: ",
+  "note": "original size; from earlier search; format not stated, 3:2 or large enough for the long side",
+  "file": "48667282017_1ed965814a_o.jpg",
+  "id": "48667282017",
+  "downloaded": "original (browser)",
+  "got": [
+   4000,
+   2667
+  ]
+ },
+ {
+  "key": "acros100",
+  "url": "https://live.staticflickr.com/65535/51099282195_9f267828bb_o.jpg",
+  "page": "https://www.flickr.com/photos/worldeater/51099282195/",
+  "width": 3635,
+  "height": 2435,
+  "format": "unstated",
+  "scanner": "not stated",
+  "developer": "not stated",
+  "push": "",
+  "roll": "worldeater",
+  "evidence": "title: gnarled | desc: Olympus OM-10/Fuji Neopan Acros 100 | tags: ",
+  "note": "original size; from earlier search; format not stated, 3:2 or large enough for the long side",
+  "file": "51099282195_9f267828bb_o.jpg"
+ },
+ {
+  "key": "acros100",
+  "url": "https://live.staticflickr.com/65535/55491831097_33c9c9eda7_o.jpg",
+  "page": "https://www.flickr.com/photos/incidencematrix/55491831097/",
+  "width": 3609,
+  "height": 2609,
+  "format": "35mm",
+  "scanner": "Scanned with a Super Coolscan 500",
+  "developer": "XTOL",
+  "push": "",
+  "roll": "114641806@N08",
+  "evidence": "title: The Watchers | desc: Shot with an Olympus Pen F / Olympus G.Zuiko 20mm Auto-W f/3.5 lens / Fuji Neopan Acros II 100 film / Shot at EI 100 / Developed in the Ego Lab using XTOL (1:1, 6:20 min at 77F, agitated first and each minute) / Scanned with a Super Coolscan 5000ED | tags: ",
+  "note": "original (_o); stated EI/ISO: EI 100",
+  "file": "55491831097_33c9c9eda7_o.jpg",
+  "id": "55491831097",
+  "downloaded": "original (browser)",
+  "got": [
+   3609,
+   2609
+  ]
+ },
+ {
+  "key": "acros100",
+  "url": "https://live.staticflickr.com/65535/55641050592_a381004052_o.jpg",
+  "page": "https://www.flickr.com/photos/incidencematrix/55641050592/",
+  "width": 8570,
+  "height": 6408,
+  "format": "unstated",
+  "scanner": "Scanned on a Super Coolscan 9000E",
+  "developer": "Rodinal",
+  "push": "",
+  "roll": "114641806@N08",
+  "evidence": "title: Towards Salt Lake | desc: Shot with a Voigtl\u00e4nder Perkeo II / 80mm f/3.5 Color-Skopar lens / Fuji Neopan Acros II 100 film / Shot at EI 100 / Developed in the Ego Lab using Rodinal (1:50, 6:40 min at 79F, agitated first and each minute) / Scanned on a Super Coolscan 9000ED | tags: ",
+  "note": "original (_o); format inferred from 3:2 aspect, not stated; stated EI/ISO: EI 100",
+  "file": "55641050592_a381004052_o.jpg",
+  "id": "55641050592",
+  "downloaded": "original (browser)",
+  "got": [
+   8570,
+   6408
+  ]
+ }
+]

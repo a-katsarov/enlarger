@@ -1,0 +1,69 @@
+[
+ {
+  "key": "provia100f",
+  "url": "https://live.staticflickr.com/8382/8613586789_32bc052b5b_o.jpg",
+  "page": "https://www.flickr.com/photos/samagnew/8613586789/",
+  "width": 6632,
+  "height": 3617,
+  "format": "unknown",
+  "scanner": "epson i swallowed",
+  "roll": "samagnew-provia100f",
+  "evidence": "Flickr title/description/tags: Crown Graphic Scotland Wallace Monument | Graflex Pacemaker Crown Graphic large format 4x5 camera with Fuji Provia 100F slide film. Schneider Kreuznach 90mm f8 Super Angulon wide angle lens.  This is a shot from last summer. I didn't bother",
+  "note": "size key o; canDownload=true; owner nsid 46575101@N00",
+  "file": "8613586789_32bc052b5b_o.jpg"
+ },
+ {
+  "key": "provia100f",
+  "url": "https://live.staticflickr.com/2865/9234900912_c6fbf07f5a_o.jpg",
+  "page": "https://www.flickr.com/photos/samagnew/9234900912/",
+  "width": 7612,
+  "height": 6042,
+  "format": "unknown",
+  "scanner": "",
+  "roll": "samagnew-provia100f",
+  "evidence": "Flickr title/description/tags: Crown of Thorns Rescan and Rethink | Graflex Pacemaker Crown Graphic with Schneider Kreuznach Symmar-S 150mm f5.6 lens. Fujia Provia 100F positive slide film.  From a trip to the far north of Qatar with good friend and sometimes shooting co",
+  "note": "size key o; canDownload=true; owner nsid 46575101@N00",
+  "file": "9234900912_c6fbf07f5a_o.jpg"
+ },
+ {
+  "key": "provia100f",
+  "url": "https://live.staticflickr.com/7301/9269883215_c0c8a00944_o.jpg",
+  "page": "https://www.flickr.com/photos/samagnew/9269883215/",
+  "width": 7365,
+  "height": 5892,
+  "format": "unknown",
+  "scanner": "v700",
+  "roll": "samagnew-provia100f",
+  "evidence": "Flickr title/description/tags: Northern England Seaside Lorry A1 Waited For V700 | Graflex Pacemaker Crown Graphic 4x5 large format camera. Fuji Astia 100F positive colour reversal &quot;slide&quot; film. Scanned on my Epson V700 flatbed scanner.  Exposure Information Da",
+  "note": "size key o; canDownload=true; owner nsid 46575101@N00",
+  "file": "9269883215_c0c8a00944_o.jpg"
+ },
+ {
+  "key": "provia100f",
+  "url": "https://images.unsplash.com/flagged/photo-1698169927878-fe39c0ae9993?ixid=NHwxMjA3fDA&ixlib=rb-4.1.0",
+  "page": "https://unsplash.com/photos/a-sign-on-top-of-a-building-with-a-blue-sky-in-the-background-a72GFTCaVoQ",
+  "source": "Unsplash",
+  "width": 4011,
+  "height": 6048,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "caleb_woods",
+  "evidence": "Shot on provia 100 with a pentax spotmatic",
+  "note": "original upload dims from Unsplash API; raw URL verified full-size; exif: ",
+  "file": "photo-1698169927878-fe39c0ae9993.jpg"
+ },
+ {
+  "key": "provia100f",
+  "url": "https://images.unsplash.com/photo-1698169927889-9d1dae7d1df6?ixid=NHwxMjA3fDA&ixlib=rb-4.1.0",
+  "page": "https://unsplash.com/photos/a-plane-flying-in-the-sky-at-sunset-d_e2fUaIiMA",
+  "source": "Unsplash",
+  "width": 4011,
+  "height": 6048,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "caleb_woods",
+  "evidence": "Shot on provia 100 with a pentax spotmatic",
+  "note": "original upload dims from Unsplash API; raw URL verified full-size; exif: ",
+  "file": "photo-1698169927889-9d1dae7d1df6.jpg"
+ }
+]

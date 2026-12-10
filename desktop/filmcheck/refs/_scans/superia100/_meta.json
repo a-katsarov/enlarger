@@ -1,0 +1,34 @@
+[
+ {
+  "key": "superia100",
+  "url": "https://live.staticflickr.com/5805/22526670677_0efb29ab40_o.jpg",
+  "page": "https://www.flickr.com/photos/oliver_chenplus/22526670677/",
+  "width": 7164,
+  "height": 7213,
+  "format": "6x6",
+  "scanner": "imacon flextight",
+  "roll": "oliver_chenplus-superia100",
+  "evidence": "20151110_116 | Rolleiflex 2.8GX 60Jahre Rollei HFT 80mm F2.8 Fujifilm SUPERIA 100(\u904e\u671f\u4e5d\u5e74) \u63da\u79be\u6c96\u7247 Scan by Imacon Flextight Photo | rollei, rolleiflex, zeiss, hft, fujifilmsuperia100, rolleiflex28gx60jahre",
+  "note": "Flickr size key o present; owner 117940967@N08",
+  "file": "22526670677_0efb29ab40_o.jpg",
+  "id": "22526670677",
+  "downloaded": "original (browser)",
+  "got": [
+   7164,
+   7213
+  ]
+ },
+ {
+  "key": "superia100",
+  "url": "https://live.staticflickr.com/65535/53076084689_e2c379a4f8_o.jpg",
+  "page": "https://www.flickr.com/photos/tomhusa/53076084689/",
+  "width": 4000,
+  "height": 2527,
+  "format": "35mm",
+  "scanner": "",
+  "roll": "tomhusa-superia100",
+  "evidence": "Flickr title/description/tags: Untitled | Summer 2003 Praktica Fuji Superia 100 | praktica, fuji, superia, film, vranov, dam, dusk, moon, 35mm",
+  "note": "from scans_colour.json",
+  "file": "53076084689_e2c379a4f8_o.jpg"
+ }
+]

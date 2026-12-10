@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
+//
+// The film stocks the darkroom knows: data/films.json (and data/tables/TABLES.txt for where each colour
+// table comes from), as gui_api.scan hands them to the window.
+import 'dart:convert';
+
+/// B&W, a slide cross-processed (X-PRO), a slide, or a colour negative.
+enum FilmKind { mono, cross, slide, negative }
+
+class Film {
+  final int index;
+  final String key;
+  final String brand;
+  final String name;
+  final String shortname;
+  final String process;
+  final int iso;
+  final bool slide;
+  final bool mono;
+
+  /// Where the colour table comes from (lut, spektrafilm, look), from TABLES.txt; '' if unknown.
+  final String table;
+
+  /// The whole films.json entry (grain, halation, … for anyone who needs more).
+  final Map<String, dynamic> raw;
+
+  const Film({
+    required this.index,
+    required this.key,
+    required this.brand,
+    required this.name,
+    this.shortname = '',
+    this.process = '',
+    this.iso = 0,
+    this.slide = false,
+    this.mono = false,
+    this.table = '',
+    this.raw = const {},
+  });
+
+  /// "KODAK Portra 400": what develop.py writes into the JPEG's EXIF description (darkroom.Film.title).
+  String get exifTitle => '$brand $name';
+
+  /// "Kodak Portra 400": the title the window shows (app.js filmTitle).
+  String get displayTitle =>
+      brand.isEmpty ? name : '${brand[0]}${brand.substring(1).toLowerCase()} $name';
+
+  /// The kind of film, as the window shows it (app.js kind); the UI names it.
+  FilmKind get kind {
+    if (mono) return FilmKind.mono;
+    if (slide) return process == 'X-PRO' ? FilmKind.cross : FilmKind.slide;
+    return FilmKind.negative;
+  }
+
+  factory Film.fromJson(Map<String, dynamic> j, {String table = ''}) {
+    bool flag(Object? v) => v == true || (v is num && v != 0);
+    return Film(
+      index: (j['index'] as num?)?.toInt() ?? 0,
+      key: '${j['key'] ?? ''}',
+      brand: '${j['brand'] ?? ''}',
+      name: '${j['name'] ?? ''}',
+      shortname: '${j['shortname'] ?? ''}',
+      process: '${j['process'] ?? ''}',
+      iso: (j['iso'] as num?)?.toInt() ?? 0,
+      slide: flag(j['slide']),
+      mono: flag(j['mono']),
+      table: table,
+      raw: j,
+    );
+  }
+}
+
+class FilmCatalog {
+  final String mfilmVersion;
+  final List<Film> films;
+  final Map<String, Film> byKey;
+
+  FilmCatalog(this.mfilmVersion, this.films) : byKey = {for (final f in films) f.key: f};
+
+  /// An empty catalog: every roll's film is then unknown.
+  static final empty = FilmCatalog('?', const []);
+
+  Film? operator [](String key) => byKey[key];
+
+  bool knows(String key) => byKey.containsKey(key);
+
+  /// From films.json's text, and TABLES.txt's if there is one (gui_api.tables_source).
+  factory FilmCatalog.parse(String filmsJson, {String? tablesTxt}) {
+    final src = <String, String>{};
+    if (tablesTxt != null) {
+      for (final line in const LineSplitter().convert(tablesTxt)) {
+        if (line.startsWith('#') || line.trim().isEmpty) continue;
+        final t = line.trim().split(RegExp(r'\s+'));
+        if (t.length >= 3) src[t[1]] = t[2];
+      }
+    }
+    final data = jsonDecode(filmsJson) as Map<String, dynamic>;
+    final films = [
+      for (final f in (data['films'] as List? ?? const []))
+        Film.fromJson(f as Map<String, dynamic>, table: src['${(f)['key']}'] ?? ''),
+    ];
+    return FilmCatalog('${data['mfilm_version'] ?? '?'}', films);
+  }
+}

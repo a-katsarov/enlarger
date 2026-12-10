@@ -1,0 +1,33 @@
+# --- made by setup.sh / tools/build_appimage.sh, rebuilt any time
+.venv/
+build/
+dist/
+gui/node_modules/
+gui/build.json
+__pycache__/
+*.pyc
+*.part
+
+# --- editors and the system
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+.claude/settings.local.json
+
+# --- filmcheck: only the numbers and the sources are kept in git
+# the test frames: the user's own RAW photos (CR2, ~460 MB); frames.json says which they are
+filmcheck/frames/**
+!filmcheck/frames/
+!filmcheck/frames/frames.json
+# the downloaded reference scans (~320 MB, other people's photos); refs/SOURCES.md and each
+# folder's _meta.json say where each came from, so they can be downloaded again
+filmcheck/refs/**/*.jpg
+filmcheck/refs/**/*.jpeg
+filmcheck/refs/**/*.png
+filmcheck/refs/**/*.tif
+filmcheck/refs/**/*.tiff
+# each analysis's results, reports and crop sheets: kept on this computer only (they grow with every run,
+# and the decisions they led to are in data/films.json and the commit history)
+filmcheck/runs/

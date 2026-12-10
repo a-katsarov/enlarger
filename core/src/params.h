@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
+// Based on M-Film by HNGSeries (https://github.com/HNGSeries/mfilm-canon-film-simulation),
+// GNU GPL; changed for full-resolution RAWs.
+//
+// =====================================================================================
+//  THE TUNABLES OF THE DARKROOM — the one place where its constants live.
+//
+//  The film stocks themselves (ev, halation, grain, grain_size, soft, edge, ...) come from
+//  data/films.json at runtime and are NOT here.
+// =====================================================================================
+#pragma once
+
+namespace mf {
+namespace P {
+
+// ---- sizes -----------------------------------------------------------------------
+constexpr int PRINT_W = 720, PRINT_H = 480;  // the camera's print: metering size
+constexpr int GRID = 33;                     // LOOKnn.LUT grid
+constexpr double FULL_W = 5184;              // the RAW every size is given for (650D)
+constexpr double CIN_BLACK = 0.0108;         // cineon_pos()
+constexpr float LUMA[3] = {0.2126f, 0.7152f, 0.0722f};
+// fos_dev.c luminance (871 R + 2929 G + 296 B) >> 12
+constexpr float LUMA_I[3] = {871.0f / 4096.0f, 2929.0f / 4096.0f, 296.0f / 4096.0f};
+
+// ---- step 3: white_clip() -----------------------------------------------------------
+constexpr int CLIP_BITS = 14;               // bits = 14
+constexpr int CLIP_ROW_PERIOD = 16;         // two rows in every sixteen
+constexpr int CLIP_NBINS = 1024;
+
+// ---- step 5: scanner_ev() -----------------------------------------------------------
+constexpr int SCAN_SUB = 4;                 // small[::4, ::4]
+constexpr double SCAN_KEY = 0.11;           // the frame's key brought to 0.11
+constexpr float SCAN_EPS = 1e-4f;           // log(l + 1e-4)
+constexpr double SCAN_EV_MIN = -2.0, SCAN_EV_MAX = 3.5;
+constexpr float LIN_MAX = 16.0f;            // np.minimum(lin, 16)
+
+// ---- blurs: gauss() -----------------------------------------------------------------
+constexpr double GAUSS_STEP_DIV = 1.5;      // step = max(1, int(sigma / 1.5))
+constexpr double GAUSS_MIN_SIGMA = 0.05;    // _gauss_here: below this nothing is done
+
+// ---- step 6a: sensor_quiet() --------------------------------------------------------
+constexpr double SENSOR_QUIET = 2.0;        // 0 turns the step off
+constexpr double SENSOR_SIGMAS[3] = {0.8, 1.6, 3.2};
+constexpr int SENSOR_NSIGMAS = 3;
+constexpr int SENSOR_QUIET_Q = 8;           // np.percentile(v, 8)
+constexpr int SENSOR_BINS = 12;
+constexpr double SENSOR_LEVEL_SIGMA = 6.0;  // gauss(y, 6.0 * scale)
+constexpr float SENSOR_LEVEL_FLOOR = 1e-5f; // np.maximum(..., 1e-5)
+constexpr int SENSOR_LEVEL_SUB = 7;         // lm[::7, ::7]
+constexpr double SENSOR_Q_LO = 0.02, SENSOR_Q_HI = 0.98;  // np.linspace(0.02, 0.98, BINS + 1)
+constexpr double SENSOR_E_SIGMA = 2.0;      // gauss(d * d, 2.0 * sig[k])
+constexpr int SENSOR_E_SUB = 5;             // e[::5, ::5]
+constexpr size_t SENSOR_MIN_SAMPLES = 500;  // v.size > 500
+constexpr float SENSOR_E_FLOOR = 1e-12f;    // np.maximum(e, 1e-12)
+
+// ---- step 6a: chroma_quiet() --------------------------------------------------------
+constexpr double CHROMA_SIGMA = 6.0;
+constexpr int CHROMA_STEP = 2;
+
+// ---- step 6b: soften() --------------------------------------------------------------
+constexpr double SOFT_RGB[3] = {1.25, 1.0, 1.1};
+constexpr double SOFT_DEFAULT = 0.7;        // Film.soft default
+constexpr double GRAIN_SIZE_DEFAULT = 1.0;  // Film.grain_size default
+
+// ---- step 6c: edge_effect() + edge_for() ---------------------------------------------
+constexpr double EDGE_SIGMA = 2.0;
+constexpr float EDGE_EPS = 1e-3f;
+constexpr float EDGE_CLIP = 0.5f;
+constexpr double EDGE_C41_COLOUR = 0.3;     // edge_for(): C-41 colour
+constexpr double EDGE_SLIDE = 0.15;         // E-6, K-14, X-PRO
+constexpr double EDGE_OTHER = 0.2;          // everything else (b/w, ...)
+
+// ---- step 6: vignette (develop()) ----------------------------------------------------
+constexpr float VIGNETTE = 0.06f;
+
+// ---- step 7: glow_map() --------------------------------------------------------------
+constexpr double GLOW_SHRINK = 8;           // worked out an eighth of the size
+constexpr int GLOW_MIN_SIZE = 8;
+constexpr double GLOW_W1 = 0.7, GLOW_S1 = 30;   // weight, sigma (5184-wide pixels)
+constexpr double GLOW_W2 = 0.4, GLOW_S2 = 90;
+
+// ---- step 8a: grain ------------------------------------------------------------------
+constexpr int GRAIN_REF_W = 720;
+struct GrainScale { double share, weight; };
+constexpr GrainScale GRAIN_SCALES[] = {{0.25, 0.9}, {0.45, 0.35}};
+constexpr int GRAIN_NSCALES = sizeof(GRAIN_SCALES) / sizeof(GRAIN_SCALES[0]);
+constexpr double GRAIN_STEP_DIV = 1.1;      // _field: step = max(1, int(sigma / 1.1))
+constexpr double GRAIN_SHARED = 0.97;
+constexpr double GRAIN_POST = 0.3;         // share of the grain added after the colour table (keeps it in deep shadows and highlights)
+constexpr double GRAIN_RGB[3] = {1.0, 1.0, 1.3};
+// grain_strength(): film.grain * 255 * 0.55 / sqrt(3), colour * sqrt(13) / 4
+constexpr double GRAIN_LEVEL_K = 0.55;
+constexpr double GRAIN_COLOUR_NUM = 13.0, GRAIN_COLOUR_DEN = 4.0;
+// mid_slope(): 241 points of the grid from 2 to GRID-2, luminance weights / 256, grey 128
+constexpr int MID_N = 241;
+constexpr float MID_W[3] = {54.0f / 256.0f, 183.0f / 256.0f, 19.0f / 256.0f};
+constexpr double MID_GREY = 128.0;
+constexpr int MID_HALF = 3;                 // s[i-3 : i+4]
+
+// ---- extras: dust_mask() -------------------------------------------------------------
+// Sizes across (hair widths, the blur) are 3x the 5184-wide pixels below,
+// so the hairs are about as coarse as the grain (a clump is a 720th of the frame); lengths stay as given.
+constexpr double DUST_THICK = 3.0;
+// the specks' radii: smaller than the hairs' widths (round specks that big read as spots)
+constexpr double DUST_SPECK_THICK = 1.5;
+constexpr int DUST_SPECKS = 6;    constexpr double DUST_SPECKS_LAM = 4;   // about 10 a frame
+// a speck is a few overlapping blobs, not one ellipse: 1 + LOBES_MIN..LOBES_MAX lobes of
+// LOBE_R_MIN..LOBE_R_MAX of its radius, up to LOBE_OFF of its radius off its centre
+constexpr int DUST_LOBES_MIN = 2, DUST_LOBES_MAX = 5;
+constexpr double DUST_LOBE_R_MIN = 0.3, DUST_LOBE_R_MAX = 0.6, DUST_LOBE_OFF = 1.15;
+constexpr double DUST_R_SIGMA = 0.6, DUST_R_MIN = 0.5, DUST_R_MAX = 5;
+constexpr double DUST_ELL_MIN = 0.6, DUST_ELL_MAX = 1.4;
+constexpr double DUST_FILL_MIN = 150, DUST_FILL_MAX = 255;
+constexpr int DUST_HAIRS = 1;     constexpr double DUST_HAIRS_LAM = 1.5;
+constexpr double HAIR_LEN_MIN = 40, HAIR_LEN_MAX = 250, HAIR_TURN = 0.25, HAIR_STEP = 4;
+constexpr double HAIR_FILL_MIN = 140, HAIR_FILL_MAX = 220, HAIR_WIDTH = 1.2;
+constexpr double DUST_BLUR = 0.6;
+constexpr double DUST_DEPTH = 9.0 / 255;    // grid units; + on a negative, - on a slide
+
+// ---- extras: add_border() ------------------------------------------------------------
+constexpr double BORDER_W = 70;
+constexpr int BORDER_BLACK = 14;
+constexpr double BORDER_CORNER = 22;
+
+// ---- extras: add_stamp() -------------------------------------------------------------
+constexpr unsigned char STAMP_RGB[3] = {255, 142, 44};
+
+// ---- develop.py / gui_api.py ---------------------------------------------------------
+constexpr int JPEG_QUALITY = 95;            // develop.py --quality default
+constexpr int PREVIEW_W = 1296;             // gui_api.PREVIEW_W
+constexpr int PREVIEW_QUALITY = 88;         // gui_api.preview
+constexpr const char* SOFTWARE = "Enlarger (M-Film)";  // develop.py exif_for (0x0131)
+
+// work in bands of rows (develop(rows=256)); only affects memory, not the result
+constexpr int ROWS = 256;
+
+}  // namespace P
+}  // namespace mf

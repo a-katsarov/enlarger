@@ -1,0 +1,986 @@
+{
+  "@@locale": "en",
+  "close": "Close",
+  "back": "Back",
+  "more": "More",
+  "cancel": "Cancel",
+  "yes": "Yes",
+  "no": "No",
+  "all": "All",
+  "settings": "Settings",
+  "roll": "Roll {roll}",
+  "@roll": {
+    "description": "A roll by its number ('009').",
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "rollCount": "{count, plural, =1{1 roll} other{{count} rolls}}",
+  "@rollCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoCount": "{count, plural, =1{1 photo} other{{count} photos}}",
+  "@photoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "busy": "Not while developing or copying.",
+  "onThePhone": "On the phone",
+  "onTheCard": "On the card",
+  "memoryCard": "Memory card",
+  "cardName": "Card",
+  "@cardName": {
+    "description": "A card the system gave no name."
+  },
+  "rawCopies": "The RAW file copies",
+  "rollsOnPhone": "The rolls on the phone",
+  "freeSpace": "{size} free",
+  "@freeSpace": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "photosGoTo": "Photos go to",
+  "photosGoToPath": "Photos go to {path}",
+  "@photosGoToPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "photosGoToGallery": "Photos go to the gallery, in {path}.",
+  "@photosGoToGallery": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "shotAsJpeg": "shot as JPEG, no RAW",
+  "rawNotOnCard": "the RAW file is not on the card",
+  "cardGoneTip": "The card is not in the phone",
+  "cardGoneToast": "The card is not in the phone.",
+  "cardUnreadable": "The card cannot be read.",
+  "monthsShort": "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC",
+  "@monthsShort": {
+    "description": "The months' short names, in capitals, separated by single spaces."
+  },
+  "shortDate": "{day} {month} {year}",
+  "@shortDate": {
+    "description": "A roll's day: '5 DEC 2026'.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "errorPickedNoDcim": "This folder has no DCIM: it is not a camera card.",
+  "errorNoDcim": "There is no DCIM here: it is not a camera card.",
+  "errorNoKept": "There are no rolls with copied RAW files on the phone yet.",
+  "errorUnreadable": "The card could not be read.",
+  "errorUnreadableAgain": "The card could not be read again.",
+  "brandBefore": "FOR ",
+  "@brandBefore": {
+    "description": "The header's line around M-FILM: the part before it."
+  },
+  "brandAfter": " ROLLS",
+  "@brandAfter": {
+    "description": "The header's line around M-FILM: the part after it."
+  },
+  "readCardAgain": "Read the card again",
+  "cardReadAgain": "The card was read again.",
+  "noCardShort": "no card",
+  "@noCardShort": {
+    "description": "After the count of rolls when the card is out: '12 rolls · no card'."
+  },
+  "rawCopiesOnPhone": "The RAW file copies on the phone.",
+  "tapToOpenCard": "Tap to open the card.",
+  "tapForOtherSource": "Tap for another source.",
+  "cardInPhoneTapOther": "The card is in the phone. Tap for another source.",
+  "chooseCard": "Choose the card…",
+  "foundIt": "Found it",
+  "openingIt": "Opening it.",
+  "theCard": "The card",
+  "readingRolls": "Reading the rolls…",
+  "whichCard": "Which card?",
+  "moreThanOneCard": "There is more than one card in the phone.",
+  "foundDrive": "Found {drive}",
+  "@foundDrive": {
+    "description": "The drive as the system names it ('USB drive').",
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      }
+    }
+  },
+  "aDrive": "a drive",
+  "needsAccess": "Choose the main folder of {drive} (the one with DCIM) to open it.",
+  "@needsAccess": {
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      }
+    }
+  },
+  "theCardLower": "the card",
+  "chooseMainFolder": "Choose the main folder…",
+  "insertCard": "Insert the card",
+  "cardAbsentLede": "The card is not in the phone. Insert it (with a USB reader) and the rolls will open by themselves.",
+  "otherCard": "Another card…",
+  "noCardLede": "Insert the card from the camera into the phone (with a USB reader), or a flash drive with a copy of the card, and choose its main folder, the one with DCIM. After that the rolls will open by themselves.",
+  "pickerHelp": "Android will show a folder picker: open the card (or the flash drive) and tap “Use this folder”. The choice is remembered.",
+  "otherFolder": "Another folder…",
+  "rolls": "Rolls",
+  "rollsBack": "Rolls",
+  "@rollsBack": {
+    "description": "The back button's tooltip on a roll's screen (phone)."
+  },
+  "frames": "Frames",
+  "@frames": {
+    "description": "The button that opens a roll's prints (tablet)."
+  },
+  "statRolls": "rolls",
+  "statPhotos": "photos",
+  "statToDevelop": "to develop",
+  "statRawData": "RAW data",
+  "toTheCard": "To the card {name}",
+  "@toTheCard": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "otherSource": "Another source",
+  "foldersLike": "Folders like {name}",
+  "@foldersLike": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mfilmFilms": "M-Film films {version} · full resolution",
+  "@mfilmFilms": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "toDevelop": "To develop",
+  "developedFilter": "Developed",
+  "selectAll": "Select all",
+  "allDeveloped": "Everything is developed",
+  "noRollsHere": "No rolls here",
+  "seeAllHint": "See “All” to develop a roll again.",
+  "noMfilmRolls": "There are no M-Film rolls on the card (DCIM/*/ROLL_nnn.TXT).",
+  "cardInPhoneToCard": "The card is in the phone: “To the card” opens it.",
+  "copyingRawProgress": "Roll {roll}: copying the RAW files, {done} of {total}…",
+  "@copyingRawProgress": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "toDevelopCount": "{count} to develop",
+  "@toDevelopCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toDevelopAndDeveloped": "{count} to develop, {done} already developed",
+  "@toDevelopAndDeveloped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "clear": "Clear",
+  "developEllipsis": "Develop…",
+  "framesOf": "{count} of {total} frames",
+  "@framesOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "kindMono": "B&W",
+  "kindCross": "cross",
+  "kindSlide": "slide",
+  "kindNegative": "negative",
+  "rawFilesOnCard": "The RAW files are on the card",
+  "developedPhotosIn": "{count, plural, =1{1 developed photo} other{{count} developed photos}} in {folder}",
+  "@developedPhotosIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "rawCopiedIn": "{count} of {total} RAW files copied to {folder}/RAW",
+  "@rawCopiedIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "placeCard": "Card",
+  "placeDeveloped": "Developed",
+  "placeDevelopedPart": "Developed {count}/{total}",
+  "@placeDevelopedPart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "placeRawCopy": "RAW copy",
+  "placeRawCopyPart": "RAW copy {count}/{total}",
+  "@placeRawCopyPart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inCameraRewind": "In the camera · rewind",
+  "rewindTip": "Rewind the roll, as in the camera",
+  "unknownFilm": "Unknown film",
+  "asFilm": "as {film}",
+  "@asFilm": {
+    "placeholders": {
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "asOtherFilmTip": "Developed as another film",
+  "wholeRoll": "The whole roll",
+  "keepRawTip": "Keep the RAW files on the phone",
+  "keepRawTipPart": "Keep the RAW files on the phone ({count} of {total} are already there)",
+  "@keepRawTipPart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteFromPhoneTip": "Delete from the phone",
+  "deleteFromCardTip": "Delete from the card",
+  "stillInCameraTip": "The roll is still in the camera: rewind it first (the “In the camera · rewind” button)",
+  "selectedOf": "{count} of {total} selected",
+  "@selectedOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "notDeveloped": "Not developed",
+  "none": "None",
+  "sizeSmall": "Small",
+  "sizeMedium": "Medium",
+  "sizeLarge": "Large",
+  "selectFrame": "Select frame {frame}",
+  "@selectFrame": {
+    "placeholders": {
+      "frame": {
+        "type": "int"
+      }
+    }
+  },
+  "developedBadge": "developed",
+  "@developedBadge": {
+    "description": "Under a developed print, beside its tick."
+  },
+  "frameNo": "Frame {frame}",
+  "@frameNo": {
+    "placeholders": {
+      "frame": {
+        "type": "String"
+      }
+    }
+  },
+  "frameDeveloped": "developed",
+  "@frameDeveloped": {
+    "description": "A frame's state, read out after its number: 'Frame 7, developed'."
+  },
+  "brokenLog": "The roll's log is incomplete: it has no film and no list of frames.",
+  "brokenRewound": "The camera only recorded that it was rewound after {shot} of {total} frames.",
+  "@brokenRewound": {
+    "placeholders": {
+      "shot": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingToDevelopHere": "There is nothing to develop.",
+  "evFrame": "Frame {frame} · EV {ev}",
+  "@evFrame": {
+    "placeholders": {
+      "frame": {
+        "type": "String"
+      },
+      "ev": {
+        "type": "String"
+      }
+    }
+  },
+  "evOff": "EV — choose a frame",
+  "evHint": "Tap a photo to correct its exposure",
+  "evTip": "This frame's exposure when developed: + lighter, − darker.",
+  "darker": "Darker",
+  "lighter": "Lighter",
+  "developAgain": "Develop again",
+  "openFolder": "Open the folder",
+  "keepRawMenu": "Keep the RAW on the phone",
+  "deleteFromPhone": "Delete from the phone…",
+  "rewindRoll": "Rewind the roll",
+  "developAsOther": "Develop as another film…",
+  "deleteFromCard": "Delete from the card",
+  "showPhoto": "Show the photo",
+  "rollFrame": "Roll {roll} · frame {frame}",
+  "@rollFrame": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "frame": {
+        "type": "String"
+      }
+    }
+  },
+  "filmNotKnown": "This version does not know this roll's film.",
+  "busyCardWrite": "Nothing is written to the card while developing.",
+  "alreadyRewound": "The roll is already rewound.",
+  "rewindTitle": "Rewind roll {roll}",
+  "@rewindTitle": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "rewindExplain": "The same as “Rewind roll” in the camera: the roll counts as finished and the camera will not shoot on it any more. The next time it is switched on, it will wait for a new film.",
+  "framesShot": "Frames shot",
+  "shotOf": "{shot} of {total}",
+  "@shotOf": {
+    "placeholders": {
+      "shot": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "rewoundLine": "“rewound” line in the log",
+  "cameraNoRoll": "Camera: no roll loaded",
+  "unshotLost": "{count, plural, =1{1 unshot frame is left: it will be lost} other{{count} unshot frames are left: they will be lost}}, as with a real roll.",
+  "@unshotLost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewindFinal": "Rewinding cannot be undone. The photos stay on the card.",
+  "rewindNotDone": "Roll {roll} was not rewound.",
+  "@rewindNotDone": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "rewindNotDoneLog": "Roll {roll} was not rewound: the camera counts it as rewound, but the log could not be written.",
+  "@rewindNotDoneLog": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "rewound": "Roll {roll} is rewound.",
+  "@rewound": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "stillInCamera": "The roll is still in the camera: rewind it first.",
+  "busyCardDelete": "Nothing is deleted from the card while developing.",
+  "nothingToDelete": "There is nothing to delete from the card for this roll.",
+  "rawFileCount": "{count, plural, =1{1 RAW file} other{{count} RAW files}}",
+  "@rawFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "withCopyOnPhone": "{count} with a copy on the phone",
+  "@withCopyOnPhone": {
+    "description": "'3', or allLower when all of them are.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "allLower": "all",
+  "jpegBeside": "{count, plural, =1{1 JPEG beside the RAW file} other{{count} JPEGs beside the RAW files}}",
+  "@jpegBeside": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cameraPrints": "{count, plural, =1{1 print by the camera} other{{count} prints by the camera}}",
+  "@cameraPrints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rollLog": "The roll's log",
+  "rollLogs": "The roll's logs",
+  "deleteTitle": "Delete roll {roll} from the card",
+  "@deleteTitle": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteBrokenIntro": "This roll's log is incomplete and it has no frames. This will be deleted from the card:",
+  "deleteIntro": "This will be deleted from the card:",
+  "deleteTotal": "Total: {count, plural, =1{1 file} other{{count} files}}, {size}. Deleting cannot be undone.",
+  "@deleteTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "undevelopedLost": "{count, plural, =1{1 frame is not developed yet: it will be lost.} other{{count} frames are not developed yet: they will be lost.}}",
+  "@undevelopedLost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "iUnderstand": "{count, plural, =1{I understand, the frame will be lost} other{I understand, these frames will be lost}}",
+  "@iUnderstand": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notDeleted": "The roll was not deleted.",
+  "partlyDeleted": "Roll {roll} is only partly deleted: {count, plural, =1{1 file stayed} other{{count} files stayed}} on the card.",
+  "@partlyDeleted": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deletedFromCard": "Roll {roll} is deleted from the card: {size} freed.",
+  "@deletedFromCard": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "keepCopying": "Roll {roll}: copying the RAW files…",
+  "@keepCopying": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "keepFailed": "Roll {roll}: the RAW files were not copied.",
+  "@keepFailed": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "keepStopped": "Roll {roll}: copying stopped.",
+  "@keepStopped": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "keepSomeFailed": "Roll {roll}: {count, plural, =1{1 RAW file was not copied} other{{count} RAW files were not copied}}.",
+  "@keepSomeFailed": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keepDone": "Roll {roll}: the RAW files are on the phone ({count}).",
+  "@keepDone": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashNoteGallery": "The photos go to the gallery's trash and can be restored from there. The RAW copies are deleted for good. Nothing changes on the card.",
+  "trashNotePermanent": "They are deleted for good. Nothing changes on the card.",
+  "trashNoteTrash": "They go to the trash and can be restored from there. Nothing changes on the card.",
+  "trashTitle": "Roll {roll} from the phone",
+  "@trashTitle": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "inFolder": "In {folder}:",
+  "@inFolder": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyRawCopies": "Only the RAW copies",
+  "onlyRawCopiesSub": "{count, plural, =1{1 RAW file} other{{count} RAW files}} and the log in RAW/. The photos stay.",
+  "@onlyRawCopiesSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rollLeavesList": "The roll disappears from this list.",
+  "noRawCopies": "There are no RAW copies.",
+  "rawCopyCount": "{count, plural, =1{1 RAW copy} other{{count} RAW copies}}",
+  "@rawCopyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosAndRawCopies": "{photos} and {raw}",
+  "@photosAndRawCopies": {
+    "placeholders": {
+      "photos": {
+        "type": "String"
+      },
+      "raw": {
+        "type": "String"
+      }
+    }
+  },
+  "wholeFolder": "{what}: the whole folder.",
+  "@wholeFolder": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "moveToTrash": "Move to trash",
+  "trashDeclined": "Roll {roll} was not moved to the trash.",
+  "@trashDeclined": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "rawCopiesDeleted": "The RAW copies of roll {roll} are deleted.",
+  "@rawCopiesDeleted": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "rawCopiesTrashed": "The RAW copies of roll {roll} are in the trash.",
+  "@rawCopiesTrashed": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "rollTrashed": "Roll {roll} is in the trash.",
+  "@rollTrashed": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "filmForRoll": "Film for roll {roll}",
+  "@filmForRoll": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "searchFilm": "Search films",
+  "rollsOwnFilm": "The roll's own film",
+  "unknownToVersion": "{film} · unknown to this version",
+  "@unknownToVersion": {
+    "placeholders": {
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "noSuchFilm": "No such film.",
+  "willDevelopAs": "Roll {roll} will be developed as {film}.",
+  "@willDevelopAs": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "developTitle": "Develop",
+  "@developTitle": {
+    "description": "The develop drawer's title."
+  },
+  "savesTo": "Saves to",
+  "thePhoto": "The photo",
+  "size": "Size",
+  "sizeHalfSub": "2592 × 1728, like the camera's Large",
+  "sizeFullSub": "5184 × 3456, every pixel of the RAW",
+  "sizeFull": "Full",
+  "sizeHalf": "Half",
+  "jpegQuality": "JPEG quality",
+  "jpegQualitySub": "Colour is kept at full resolution (4:4:4). 95 is a good place to stop.",
+  "extras": "Extras",
+  "dust": "Dust and hairs",
+  "dustSub": "Specks of dust and hairs on the film, different on every frame.",
+  "border": "Film border",
+  "borderSub": "The black edge of the film around the photo, as when scanning.",
+  "dateStamp": "Date stamp",
+  "dateStampSub": "The date in the lower right corner, in orange, as the camera prints it.",
+  "photosToDevelop": "{count, plural, =1{1 photo} other{{count} photos}} to develop",
+  "@photosToDevelop": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startDeveloping": "Start developing",
+  "nothingChosenToDevelop": "Nothing to develop: the chosen frames are already developed.",
+  "framesCorrected": "{count, plural, =1{1 frame} other{{count} frames}} with a correction",
+  "@framesCorrected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "developedReplaced": "(the developed ones are replaced)",
+  "otherFilm": "Another film",
+  "rawFilesKicker": "RAW files",
+  "keepCopy": "Keep a copy on the phone",
+  "keepCopySub": "When developing, each RAW file and the roll's log are copied to the roll's folder, in RAW/ (about 25 MB per frame). The roll can then be developed again without the card, and the card can be erased without worry. Only what is developed is copied. The copies are in the app's storage and are deleted with it.",
+  "photosInGallery": "The photos are in the gallery, in {path}.",
+  "@photosInGallery": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "galleryNote": "They show in the phone's gallery. Folders like 001-2026-12-05, one for each roll.",
+  "withoutCard": "Without the card",
+  "rollsOnPhoneSub": "Rolls whose RAW files were copied open and develop again without the card.",
+  "open": "Open",
+  "otherCardOrDrive": "Another card or flash drive",
+  "otherCardOrDriveSub": "Choose the card's main folder (the one with DCIM). A USB flash drive with a copy of the card works too. The choice is remembered and the card opens by itself whenever it is in the phone.",
+  "choose": "Choose…",
+  "language": "Language",
+  "languageSub": "“System” follows the phone's language.",
+  "languageSystem": "System",
+  "developerLabel": "DEVELOPER",
+  "@developerLabel": {
+    "description": "Written on the developer's tray."
+  },
+  "phaseStopping": "Stopping…",
+  "phaseGettingReady": "Getting ready",
+  "phaseDone": "Done",
+  "developing": "Developing",
+  "frameInDeveloper": "Frame {frame} is in the developer",
+  "@frameInDeveloper": {
+    "placeholders": {
+      "frame": {
+        "type": "String"
+      }
+    }
+  },
+  "copyingRawFile": "copying the RAW file",
+  "drying": "Drying…",
+  "findingFrames": "Finding the frames…",
+  "statDeveloped": "developed",
+  "statLeft": "left",
+  "statAtATime": "at a time",
+  "stop": "Stop",
+  "frameOfRoll": "Frame {frame} of {frames} · roll {roll} of {rolls}",
+  "@frameOfRoll": {
+    "placeholders": {
+      "frame": {
+        "type": "int"
+      },
+      "frames": {
+        "type": "int"
+      },
+      "roll": {
+        "type": "int"
+      },
+      "rolls": {
+        "type": "int"
+      }
+    }
+  },
+  "inTheDeveloper": " in the developer",
+  "@inTheDeveloper": {
+    "description": "After the frame's number on the darkroom's chip: '№ 07 in the developer'."
+  },
+  "seconds": "SECONDS",
+  "@seconds": {
+    "description": "On the timer's dial."
+  },
+  "developingPreview": "Developing the preview",
+  "failedFrames": "{count, plural, =1{FAILED FRAME} other{FAILED FRAMES}}",
+  "@failedFrames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unknownError": "unknown error",
+  "errorDetail": "Error: {detail}",
+  "@errorDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "frameError": "Error: frame {frame}: {detail}",
+  "@frameError": {
+    "placeholders": {
+      "frame": {
+        "type": "int"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "infoBrokenLog": "Roll {roll}: the log has no film and no frames, there is nothing to develop.",
+  "@infoBrokenLog": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "infoUnknownFilm": "Roll {roll}: this version does not know the film {film}, the roll was skipped.",
+  "@infoUnknownFilm": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "infoNoRaw": "Frame {frame}: {why} ({name}).",
+  "@infoNoRaw": {
+    "placeholders": {
+      "frame": {
+        "type": "int"
+      },
+      "why": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "infoLogNotCopied": "Roll {roll}: the log was not copied ({detail}).",
+  "@infoLogNotCopied": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "stoppedBeforeFirst": "Stopped before the first photo",
+  "noNewPhotos": "No new photos",
+  "alreadyDeveloped": "The chosen frames are already developed.",
+  "contactSheetHead": "ROLL {roll}   {film}   {count}/{total} EXP   LOADED {loaded}",
+  "@contactSheetHead": {
+    "description": "The contact sheet's edge, as printed on film.",
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "film": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "loaded": {
+        "type": "String"
+      }
+    }
+  },
+  "stopped": "Stopped",
+  "developed": "Developed",
+  "nothingToDevelop": "Nothing to develop",
+  "lightsOn": "Lights on",
+  "photosInTime": "{count, plural, =1{1 photo} other{{count} photos}} in {time}",
+  "@photosInTime": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "failedCount": "{count} failed",
+  "@failedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosAlsoInGallery": "The photos are also in the gallery, in {path}.",
+  "@photosAlsoInGallery": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "showPhotos": "Show the photos",
+  "developMore": "Develop more",
+  "photoDidNotOpen": "The photo did not open.",
+  "licences": "Licences",
+  "licencesLegalese": "GPL-3.0-or-later. Not part of M-Film and not made by its authors.",
+  "@licences": {
+    "description": "Settings: the link to the licence page."
+  },
+  "@licencesLegalese": {
+    "description": "Under the app's name on the licence page."
+  }
+}

@@ -1,0 +1,65 @@
+[
+ {
+  "key": "xp2",
+  "url": "https://live.staticflickr.com/65535/52355849073_305e5f6c00_o.jpg",
+  "page": "https://www.flickr.com/photos/nigel-sommerfeld/52355849073/",
+  "width": 9516,
+  "height": 7062,
+  "format": "unstated",
+  "scanner": "not stated",
+  "developer": "not stated",
+  "push": "",
+  "roll": "nigel-sommerfeld",
+  "evidence": "title: N I N 9  F I S H  .  Nikonos III, Nikkor 15mm | desc: Ilford XP2 Super 400 | tags: ",
+  "note": "original size; from earlier search; format not stated, 3:2 or large enough for the long side",
+  "file": "52355849073_305e5f6c00_o.jpg",
+  "id": "52355849073",
+  "downloaded": "original (browser)",
+  "got": [
+   9516,
+   7062
+  ]
+ },
+ {
+  "key": "xp2",
+  "url": "https://live.staticflickr.com/65535/54926878535_20cd57ddd7_o.jpg",
+  "page": "https://www.flickr.com/photos/incidencematrix/54926878535/",
+  "width": 5593,
+  "height": 3751,
+  "format": "unstated",
+  "scanner": "Scanned on a Coolscan 9000ED",
+  "developer": "XTOL",
+  "push": "",
+  "roll": "114641806@N08",
+  "evidence": "title: Belmont Liquor Store | desc: Shot with an Olympus 35RC / Olympus E. Zuiko 42mm f/2.8 lens  / Ilford XP2+ 400 film / Shot at EI 400 / Developed in the Ego Lab using XTOL (1:1, 6:16 min, agitated each minute at 76F) / Scanned on a Coolscan 9000ED | tags: ",
+  "note": "original (_o); format inferred from 3:2 aspect, not stated; stated EI/ISO: EI 400",
+  "file": "54926878535_20cd57ddd7_o.jpg",
+  "id": "54926878535",
+  "downloaded": "original (browser)",
+  "got": [
+   5593,
+   3751
+  ]
+ },
+ {
+  "key": "xp2",
+  "url": "https://live.staticflickr.com/65535/54928675941_dcdd3b37d9_o.jpg",
+  "page": "https://www.flickr.com/photos/incidencematrix/54928675941/",
+  "width": 3624,
+  "height": 5435,
+  "format": "unstated",
+  "scanner": "Scanned on a Coolscan 9000ED",
+  "developer": "XTOL",
+  "push": "",
+  "roll": "114641806@N08",
+  "evidence": "title: Triptych | desc: Shot with an Olympus 35RC / Olympus E. Zuiko 42mm f/2.8 lens  / Ilford XP2+ 400 film / Shot at EI 400 / Developed in the Ego Lab using XTOL (1:1, 6:16 min, agitated each minute at 76F) / Scanned on a Coolscan 9000ED | tags: ",
+  "note": "original (_o); format inferred from 3:2 aspect, not stated; stated EI/ISO: EI 400",
+  "file": "54928675941_dcdd3b37d9_o.jpg",
+  "id": "54928675941",
+  "downloaded": "original (browser)",
+  "got": [
+   3624,
+   5435
+  ]
+ }
+]
