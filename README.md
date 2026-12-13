@@ -90,28 +90,30 @@ The pictures are of the app itself, with made-up landscapes in place of real pho
 
 ## Install
 
-The packages are on the [latest release](https://github.com/a-katsarov/enlarger/releases/latest), with
-`SHA256SUMS` and a minisign signature (`.minisig`) for each package and for `SHA256SUMS`. Linux and Android are the
-systems Enlarger is used on now; the macOS and Windows packages are built and checked on GitHub's machines, but have
-not yet been tried on a real Mac or Windows computer.
+The packages are on the [latest release](https://github.com/a-katsarov/enlarger/releases/latest), to download and
+install directly, with no app store in between. Each comes with a minisign signature (`.minisig`), and
+`SHA256SUMS` lists them all. Linux and Android are the systems Enlarger is used on now; the macOS and Windows
+packages are built and checked on GitHub's machines, but have not yet been tried on a real Mac or Windows computer.
 
 | System | Package | Signed |
 |---|---|---|
 | Linux (x86_64) | `Enlarger-X.Y.Z-x86_64.AppImage` | minisign |
-| macOS 12 and newer | `Enlarger-X.Y.Z-mac-arm64.dmg` (Apple silicon), `Enlarger-X.Y.Z-mac-x64.dmg` (Intel), and a `.zip` of each | minisign; a Developer ID and Apple's notarisation once the project's Apple account is set up |
-| Windows (x64) | `Enlarger-Setup-X.Y.Z-x64.exe` | not signed yet |
-| Android (64-bit) | `Enlarger-X.Y.Z-android-fdroid.apk` | the owner's Android release key; minisign |
+| Android 7 and newer (64-bit) | `Enlarger-X.Y.Z-android.apk` | the owner's Android release key; minisign |
+| Windows 10 and 11 (x64) | `Enlarger-Setup-X.Y.Z-x64.exe` | minisign; not by Microsoft yet |
+| macOS 12 and newer | `Enlarger-X.Y.Z-mac-arm64.dmg` (Apple silicon), `Enlarger-X.Y.Z-mac-x64.dmg` (Intel), and a `.zip` of each | minisign; not by Apple yet |
 
 - **Linux.** The AppImage is one file that runs without Python: `chmod +x Enlarger-X.Y.Z-x86_64.AppImage`, then
   `./Enlarger-X.Y.Z-x86_64.AppImage` (without FUSE, add `--appimage-extract-and-run`). It needs glibc 2.39 or newer
-  (Ubuntu 24.04, Debian 13, Fedora 40). The window can replace it in place with a new version.
-- **macOS.** Signed with a Developer ID and notarised when the release is built with the project's Apple keys; a
-  package built without them is unsigned, and macOS will not open it from a download.
-- **Windows.** The installer (NSIS) is built with every release, but goes into the releases only when Windows' turn
-  comes. It is not signed yet (SignPath is planned), so SmartScreen warns about it.
-- **Android.** The APK is the build without Google libraries, for installing by hand. A release carries it only when
-  it is signed with the owner's release key; Android does not install an unsigned APK.
-- There is no iOS package yet.
+  (Ubuntu 24.04, Debian 13, Fedora 40). The window replaces it in place with a new version.
+- **Android.** Download the APK on the phone and open it; Android asks once to allow installing from that browser or
+  file manager. It is the build without Google libraries. A new version is downloaded and installed the same way,
+  over the old one.
+- **Windows.** The installer is not signed by Microsoft yet, so SmartScreen says *Windows protected your PC*: choose
+  *More info*, then *Run anyway*. After that the window installs new versions itself.
+- **macOS.** The app is not signed by Apple yet, so macOS stops it the first time. Open it once, close the warning,
+  then go to *System Settings → Privacy & Security* and choose *Open Anyway* (on macOS 14 and older, right-click the
+  app and choose *Open*). Or, in the Terminal: `xattr -dr com.apple.quarantine /Applications/Enlarger.app`.
+- There is no iOS package: on iPhone and iPad an app can only come through Apple.
 
 To check a download by hand, with [minisign](https://jedisct1.github.io/minisign/) and the key the window itself
 trusts (`PUBLIC_KEY` in `desktop/gui/updates.js`):

@@ -128,9 +128,9 @@ the app's storage go with it; the prints in the gallery stay).
 On GitHub (`../.github/workflows/release.yml`, on a tag `vX.Y.Z`) the `fdroid` APK and the `play` AAB are built,
 signed with this key from the repository's secrets `ANDROID_RELEASE_KEYSTORE` (the `.jks` in base64:
 `base64 -w0 enlarger-release.jks`), `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS` and
-`ANDROID_RELEASE_KEY_PASSWORD` (`../desktop/README.md`, *Builds and releases*), and put into the draft release as
-`Enlarger-X.Y.Z-android-fdroid.apk` and `Enlarger-X.Y.Z-android-play.aab`, in its `SHA256SUMS` and signed with
-minisign like the desktop packages. Without the secrets the run sets `ENLARGER_UNSIGNED_RELEASE=true`, which lets a
+`ANDROID_RELEASE_KEY_PASSWORD` (`../desktop/README.md`, *Builds and releases*). The APK goes into the draft release
+as `Enlarger-X.Y.Z-android.apk`, in its `SHA256SUMS` and signed with minisign like the desktop packages; the AAB
+stays the run's artifact `google-play-aab`, for Google Play, and is never one of the release's files. Without the secrets the run sets `ENLARGER_UNSIGNED_RELEASE=true`, which lets a
 release build without the key go on **unsigned** (not signed at all, never with the debug key). Android does not
 install an unsigned APK, so such a build is only a check, kept as the run's artifact `android-unsigned-check`: it
 goes neither into the release nor into `SHA256SUMS`, the draft's notes say *Android: not built for this release —

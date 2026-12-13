@@ -290,8 +290,14 @@ Two workflows in `.github/workflows/` build Enlarger on GitHub's own machines, f
 | `Enlarger-X.Y.Z-mac-arm64.zip` and `.dmg` | macOS 15, Apple silicon, `tools/build_package.sh` | Developer ID, notarised; minisign |
 | `Enlarger-X.Y.Z-mac-x64.zip` and `.dmg` | macOS 15, Intel, `tools/build_package.sh` | Developer ID, notarised; minisign |
 | `Enlarger-Setup-X.Y.Z-x64.exe` | Windows Server 2025, MSYS2, `tools/build_package.sh` | SignPath (Authenticode); minisign |
-| `Enlarger-X.Y.Z-android-fdroid.apk` | Ubuntu 24.04, `flutter build apk --release --flavor fdroid` (`../mobile`) | the owner's Android release key; minisign |
-| `Enlarger-X.Y.Z-android-play.aab` | Ubuntu 24.04, `flutter build appbundle --release --flavor play` | the owner's Android release key (the upload key for Google Play); minisign |
+| `Enlarger-X.Y.Z-android.apk` | Ubuntu 24.04, `flutter build apk --release --flavor fdroid` (`../mobile`) | the owner's Android release key; minisign |
+
+A release carries only packages that anybody can download and install directly, with no app store in between. The
+`play` AAB (`flutter build appbundle --release --flavor play`, signed with the same key, the upload key for Google
+Play) is built too, but stays the run's artifact `google-play-aab`, for uploading to Google Play by hand.
+macOS's packages go into the release once the repository variable `RELEASE_MACOS` is `true`, as Windows' with
+`RELEASE_WINDOWS`; without Apple's and Microsoft's keys they go in unsigned by those systems, and the top-level
+README says how to open them.
 
 The phone's packages carry the same version: `versionName` is `X.Y.Z` and `versionCode` is
 X × 1 000 000 + Y × 1 000 + Z (0.2.0 → 2000; Y and Z stay below 1000), given to `flutter build` as

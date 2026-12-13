@@ -8,8 +8,7 @@
 #   Enlarger-Setup-X.Y.Z-x64.exe            tools/build_package.sh (Windows)
 #   Enlarger-X.Y.Z-mac-arm64.zip / .dmg     tools/build_package.sh (macOS; the zip is what updates)
 #   Enlarger-X.Y.Z-mac-x64.zip / .dmg
-#   Enlarger-X.Y.Z-android-fdroid.apk       flutter build apk --flavor fdroid (mobile/; .github/workflows/release.yml)
-#   Enlarger-X.Y.Z-android-play.aab         flutter build appbundle --flavor play
+#   Enlarger-X.Y.Z-android.apk              flutter build apk --flavor fdroid (mobile/; .github/workflows/release.yml)
 # it writes SHA256SUMS (sha256sum's lines) and signs every package and SHA256SUMS itself with minisign
 # (FILE.minisig beside each). All of them go up to the GitHub release together. The window takes a new
 # version only when the SHA-256 and the minisign signature of its package are right (gui/updates.js).
@@ -34,7 +33,7 @@ VERSION="${VERSION:-$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$HERE/gui/pa
 cd "$DIST"
 shopt -s nullglob
 FILES=(Enlarger-"$VERSION"-*.AppImage Enlarger-Setup-"$VERSION"-*.exe Enlarger-"$VERSION"-mac-*.zip
-       Enlarger-"$VERSION"-mac-*.dmg Enlarger-"$VERSION"-android-*.apk Enlarger-"$VERSION"-android-*.aab)
+       Enlarger-"$VERSION"-mac-*.dmg Enlarger-"$VERSION"-android.apk)
 [ ${#FILES[@]} -gt 0 ] || { echo "no packages of version $VERSION in $DIST"; exit 1; }
 for other in Enlarger-*; do
     case " ${FILES[*]} " in *" $other "*) ;; *)

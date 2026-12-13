@@ -9,8 +9,9 @@
 #   Windows  Enlarger-Setup-X.Y.Z-x64.exe                    tools/build_package.sh in MSYS2; built on every
 #            tag, but it goes into the release only with the repository variable RELEASE_WINDOWS = true, and
 #            until then its failure does not stop the release
-#   Android  Enlarger-X.Y.Z-android-fdroid.apk               flutter build apk --flavor fdroid (mobile/)
-#            Enlarger-X.Y.Z-android-play.aab                 flutter build appbundle --flavor play, for Google Play
+#   Android  Enlarger-X.Y.Z-android.apk                      flutter build apk --flavor fdroid (mobile/)
+#            Enlarger-X.Y.Z-android-play.aab                 flutter build appbundle --flavor play: the run's artifact
+#                                                            google-play-aab, for Google Play; not in the release
 #            signed with the owner's release key from its ANDROID_RELEASE_* secrets. Without them both are built
 #            unsigned only as a check (the run's artifact android-unsigned-check); Android installs no unsigned
 #            APK, so the release goes on without Android, and its notes say so (mobile/README.md, "Signing")
@@ -335,14 +336,14 @@ jobs:
       - name: Named as the release's packages
         run: |
           mkdir -p mobile/build/release
-          cp mobile/build/app/outputs/flutter-apk/app-fdroid-release.apk "mobile/build/release/Enlarger-$VERSION-android-fdroid.apk"
+          cp mobile/build/app/outputs/flutter-apk/app-fdroid-release.apk "mobile/build/release/Enlarger-$VERSION-android.apk"
           cp mobile/build/app/outputs/bundle/playRelease/app-play-release.aab "mobile/build/release/Enlarger-$VERSION-android-play.aab"
           ls -l mobile/build/release
       - name: The signature holds, and its certificate
         if: steps.key.outputs.signed == 'true'
         run: |
           apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          apk="mobile/build/release/Enlarger-$VERSION-android-fdroid.apk"
+          apk="mobile/build/release/Enlarger-$VERSION-android.apk"
           aab="mobile/build/release/Enlarger-$VERSION-android-play.aab"
           "$apksigner" verify --verbose "$apk"
           jarsigner -verify "$aab" | tee "$RUNNER_TEMP/jarsigner.txt"
@@ -359,11 +360,16 @@ jobs:
         run: rm -f "$RUNNER_TEMP/enlarger-release.jks"
       - uses: actions/upload-artifact@v7
         with:
-          # only a signed build is one of the release's packages (release-*); an unsigned one stays the run's check
+          # only a signed build is one of the release's packages (release-*); an unsigned one stays the run's check.
+          # The release has the APK alone: the one anybody can download and install.
           name: ${{ steps.key.outputs.signed == 'true' && 'release-android' || 'android-unsigned-check' }}
-          path: |
-            mobile/build/release/Enlarger-*-android-fdroid.apk
-            mobile/build/release/Enlarger-*-android-play.aab
+          path: mobile/build/release/Enlarger-*-android.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          # the AAB is for the owner to upload to Google Play: the run's artifact, never one of the release's files
+          name: ${{ steps.key.outputs.signed == 'true' && 'google-play-aab' || 'google-play-aab-unsigned-check' }}
+          path: mobile/build/release/Enlarger-*-android-play.aab
           if-no-files-found: error
 
   release:
@@ -395,19 +401,26 @@ jobs:
         working-directory: out
         env:
           RELEASE_WINDOWS: ${{ vars.RELEASE_WINDOWS }}
+          RELEASE_MACOS: ${{ vars.RELEASE_MACOS }}
         run: |
           # Windows' installer goes in only once the owner has turned it on
           [ "$RELEASE_WINDOWS" = true ] || rm -f Enlarger-Setup-*.exe
-          # Android's packages only when signed with the release key (an unsigned APK does not install)
-          wanted=("Enlarger-$VERSION-x86_64.AppImage" "Enlarger-$VERSION-mac-arm64.zip" "Enlarger-$VERSION-mac-x64.zip")
-          if [ "$ANDROID_SIGNED" = true ]; then
-            wanted+=("Enlarger-$VERSION-android-fdroid.apk" "Enlarger-$VERSION-android-play.aab")
+          # macOS's packages likewise, once RELEASE_MACOS is true (they are signed by Apple from then on)
+          wanted=("Enlarger-$VERSION-x86_64.AppImage")
+          if [ "$RELEASE_MACOS" = true ]; then
+            wanted+=("Enlarger-$VERSION-mac-arm64.zip" "Enlarger-$VERSION-mac-x64.zip")
           else
-            rm -f Enlarger-*-android-*
+            rm -f Enlarger-*-mac-*
+          fi
+          # Android's APK only when signed with the release key (an unsigned APK does not install)
+          if [ "$ANDROID_SIGNED" = true ]; then
+            wanted+=("Enlarger-$VERSION-android.apk")
+          else
+            rm -f Enlarger-*-android*
           fi
           shopt -s nullglob
           files=(Enlarger-"$VERSION"-*.AppImage Enlarger-Setup-"$VERSION"-*.exe Enlarger-"$VERSION"-mac-*.zip
-                 Enlarger-"$VERSION"-mac-*.dmg Enlarger-"$VERSION"-android-*.apk Enlarger-"$VERSION"-android-*.aab)
+                 Enlarger-"$VERSION"-mac-*.dmg Enlarger-"$VERSION"-android.apk)
           for want in "${wanted[@]}"; do
             [ -f "$want" ] || { echo "::error::$want is missing"; ls -l; exit 1; }
           done
