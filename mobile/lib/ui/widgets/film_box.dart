@@ -14,7 +14,6 @@ import '../../domain/profiles.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../ui_state.dart';
-import 'canister.dart';
 
 /// A box's colours: lid, ink on the lid, band, ink on the band.
 class BoxColors {
@@ -25,7 +24,7 @@ class BoxColors {
   const BoxColors(this.lid, this.ink, this.band, this.bandInk);
 }
 
-// the mock-ups' boxes (B4, R1b); other films take their canister's colours
+// the mock-ups' boxes (B4, R1b); other films take the colours below
 final _boxes = <(RegExp, BoxColors)>[
   (RegExp(r'^portra'), const BoxColors(Color(0xFFE9B949), Color(0xFF1A1410), Color(0xFFC8102E), Color(0xFFFFF4E8))),
   (RegExp(r'^ektar'), const BoxColors(Color(0xFFB3262A), Color(0xFFFFF4E8), Color(0xFFE9B949), Color(0xFF1A1410))),
@@ -37,6 +36,45 @@ final _boxes = <(RegExp, BoxColors)>[
   (RegExp(r'^tmax'), const BoxColors(Color(0xFFF2C230), Color(0xFF111111), Color(0xFF111111), Color(0xFFF2C230))),
   (RegExp(r'^e100'), const BoxColors(Color(0xFF2B4E9B), Color(0xFFF2F6FF), Color(0xFFE9B949), Color(0xFF14213D))),
 ];
+
+// other films' boxes, from the colours their makers use: body, band, ink on the band, ink of the number
+final _looks = <(RegExp, List<int>)>[
+  (RegExp(r'^portra'), [0xece6da, 0xe7a032, 0x1d1a16, 0x1d1a16]),
+  (RegExp(r'^ektar'), [0x8f1d2b, 0xf2b533, 0x1d1a16, 0xf8e9c9]),
+  (RegExp(r'^gold'), [0xf2b533, 0xc3272b, 0xfff4dc, 0x1d1a16]),
+  (RegExp(r'^(tmax|trix)'), [0xf2b533, 0x1b1a18, 0xf2b533, 0x1b1a18]),
+  (RegExp(r'^kodachrome'), [0xf2b533, 0xc3272b, 0xfff4dc, 0x1b1a18]),
+  (RegExp(r'^(e100|elitechrome|extracolor)'), [0x1e3f7c, 0xf2b533, 0x1b1a18, 0xf8e9c9]),
+  (RegExp(r'^elite'), [0xd79b2a, 0xa8231f, 0xfff4dc, 0x1b1a18]),
+  (RegExp(r'^bw400cn'), [0x24221f, 0xf2b533, 0x1b1a18, 0xf2b533]),
+  (RegExp(r'^hie'), [0x5e1a1a, 0x1b1a18, 0xe9d3c9, 0xf3e3da]),
+  (RegExp(r'^(superia|xtra)'), [0x1e7a46, 0xf4f1ea, 0x1e7a46, 0xf4f1ea]),
+  (RegExp(r'^velvia'), [0x4d2d7a, 0xf4f1ea, 0x4d2d7a, 0xf4f1ea]),
+  (RegExp(r'^provia'), [0x245aa8, 0xf4f1ea, 0x245aa8, 0xf4f1ea]),
+  (RegExp(r'^astia'), [0xb8507f, 0xf4f1ea, 0xb8507f, 0xf4f1ea]),
+  (RegExp(r'^sensia'), [0xd1532a, 0xf4f1ea, 0xd1532a, 0xf4f1ea]),
+  (RegExp(r'^pro\d'), [0xe9ece6, 0x1e7a46, 0xf4f1ea, 0x1e7a46]),
+  (RegExp(r'^reala'), [0x2b6bb3, 0xf4f1ea, 0x2b6bb3, 0xf4f1ea]),
+  (RegExp(r'^acros'), [0x2a2927, 0x1e7a46, 0xf4f1ea, 0xe9e5dc]),
+  (RegExp(r'^neopan'), [0x2a2927, 0x8a1f3a, 0xf4f1ea, 0xe9e5dc]),
+  (RegExp(r'^cinestill800'), [0x2b1c1a, 0xd93c2a, 0xfff1e8, 0xf3e3da]),
+  (RegExp(r'^cinestill400'), [0x1c2626, 0x2a8a8a, 0xeefcfa, 0xe3f0ee]),
+  (RegExp(r'^xp2'), [0xe8e3d8, 0xc3272b, 0xf4f1ea, 0x1b1a18]),
+  (RegExp(r'^(hp5|hps|fp4|panf|delta)'), [0xf4f1ea, 0x1b1a18, 0xf4f1ea, 0x1b1a18]),
+  (RegExp(r'^apx'), [0x1b3f8a, 0xf4f1ea, 0x1b3f8a, 0xf4f1ea]),
+  (RegExp(r'^(vista|ultra|precisa)'), [0xc8202e, 0xf4f1ea, 0xc8202e, 0xf4f1ea]),
+  (RegExp(r'^(retro|ortho|ir400)'), [0x1b2a3b, 0xc62828, 0xf4f1ea, 0xe7edf3]),
+  (RegExp(r'^redscale'), [0x7d1717, 0xe2463a, 0xfff1e8, 0xf8e0d8]),
+  (RegExp(r'^(xproslide|superia200xpro|elite100xpro)'), [0xe2463a, 0x1b1a18, 0xf4f1ea, 0xfff1e8]),
+];
+
+List<Color> _look(String key) {
+  for (final (re, c) in _looks) {
+    if (re.hasMatch(key)) return [for (final v in c) Color(0xFF000000 | v)];
+  }
+  return const [Color(0xFF8A8178), Color(0xFF1B1A18), Color(0xFFEFE9E1), Color(0xFF1B1A18)];
+}
+
 
 /// The colours of [key]'s box, an own profile's too (the colours it was given).
 BoxColors boxColorsIn(BuildContext context, String key) {
@@ -52,7 +90,7 @@ BoxColors boxColors(String key) {
   for (final (re, c) in _boxes) {
     if (re.hasMatch(key)) return c;
   }
-  final c = canisterColors(key);
+  final c = _look(key);
   return BoxColors(c[0], c[3], c[1], c[2]);
 }
 
@@ -295,3 +333,69 @@ class _PaperGrain extends CustomPainter {
   @override
   bool shouldRepaint(_PaperGrain oldDelegate) => false;
 }
+
+/// A film's box on end, as in the desktop window's list of rolls: the lid's colour with the name and speed up
+/// its side, the band with the kind beside them.
+class FilmSpine extends StatelessWidget {
+  final Film? film;
+  final String filmKey;
+  final double height;
+  const FilmSpine({super.key, required this.film, required this.filmKey, this.height = 96});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final f = film;
+    final col = boxColorsIn(context, f?.key ?? filmKey);
+    final name = f == null ? filmKey.toUpperCase() : boxName(f);
+    final iso = f == null || f.iso <= 0 ? '?' : '${f.iso}';
+    return ExcludeSemantics(
+      child: Container(
+        width: 42,
+        height: height,
+        decoration: BoxDecoration(
+          color: col.lid,
+          borderRadius: BorderRadius.circular(4),
+          boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 6, offset: Offset(0, 3))],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: RotatedBox(
+          quarterTurns: 3,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              flex: 26,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(children: [
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(name, style: TextStyle(fontFamily: F.cond, fontWeight: FontWeight.w800, fontSize: 13, color: col.ink)),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(iso, style: TextStyle(fontFamily: F.cond, fontWeight: FontWeight.w800, fontSize: 13, color: col.ink)),
+                ]),
+              ),
+            ),
+            Expanded(
+              flex: 16,
+              child: Container(
+                color: col.band,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(f == null ? l.unknownFilm.toUpperCase() : boxKind(l, f).toUpperCase(),
+                      style: TextStyle(fontFamily: F.cond, fontWeight: FontWeight.w800, fontSize: 8.5, letterSpacing: .4, color: col.bandInk)),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+

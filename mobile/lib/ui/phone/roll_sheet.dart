@@ -15,7 +15,7 @@ import '../ui_state.dart';
 import 'film_sheet.dart';
 import 'sheet.dart';
 
-Future<void> openRollSheet(BuildContext context, Roll r) => showSheet<void>(context, (context) => RollSheet(r.key));
+Future<void> openRollSheet(BuildContext context, Roll r) => showSheet<void>(context, (context) => RollSheet(r.key), width: 560);
 
 class RollSheet extends StatelessWidget {
   /// The roll's key ([Roll.key]).

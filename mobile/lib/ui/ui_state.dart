@@ -155,5 +155,5 @@ class Ui extends InheritedNotifier<Listenable> {
   bool updateShouldNotify(Ui oldWidget) => true;
 }
 
-/// Tablet (the desktop window's layout) or phone (list, roll, sheet).
+/// A tablet (the shorter side at least 600 points): the desktop window's arrangement, its sheets as dialogs.
 bool isTablet(BuildContext context) => MediaQuery.sizeOf(context).shortestSide >= 600;

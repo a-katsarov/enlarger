@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../format.dart';
 import '../l10n.dart';
 import '../theme.dart';
+import '../widgets/icons.dart';
 
 Future<void> openPrints(BuildContext context, List<String> files, {int initial = 0, String? title}) {
   if (files.isEmpty) return Future.value();
@@ -116,7 +117,7 @@ class _PrintViewerState extends State<PrintViewer> {
                           IconButton(
                             tooltip: context.l10n.back,
                             onPressed: () => Navigator.of(context).maybePop(),
-                            icon: const Icon(Icons.arrow_back, color: C.ink),
+                            icon: backIcon(),
                           ),
                           const SizedBox(width: 4),
                           Expanded(

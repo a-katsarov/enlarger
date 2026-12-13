@@ -1716,5 +1716,23 @@
       }
     }
   },
-  "manualShort": "loaded by hand"
+  "manualShort": "loaded by hand",
+  "tabletTimer": "Timer · frame {no}",
+  "@tabletTimer": {
+    "description": "The tablet's timer panel, its kicker",
+    "placeholders": {
+      "no": {"type": "String"}
+    }
+  },
+  "fromRolls": "{count, plural, =1{from 1 roll} other{from {count} rolls}}",
+  "@fromRolls": {
+    "description": "Under “Expose N frames” on a tablet",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "keepRawShort": "Keep RAW",
+  "@keepRawShort": {"description": "The tablet's button above the frame: keep the roll's RAW files on the device"},
+  "deleteShort": "Delete…",
+  "@deleteShort": {"description": "The tablet's button above the frame: delete the roll from the card"}
 }

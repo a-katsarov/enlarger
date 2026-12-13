@@ -11,9 +11,41 @@ import '../theme.dart';
 import '../ui_state.dart';
 import '../widgets/icons.dart';
 
-/// Opens a sheet; [body] gets the sheet's context (with [Ui] above it).
-Future<R?> showSheet<R>(BuildContext context, Widget Function(BuildContext context) body, {double maxHeight = .92}) {
+/// Opens a sheet; [body] gets the sheet's context (with [Ui] above it). On a tablet it is a dialog in the middle,
+/// [width] wide at most, as the desktop window has it.
+Future<R?> showSheet<R>(BuildContext context, Widget Function(BuildContext context) body, {double maxHeight = .92, double width = 640}) {
   final u = Ui.read(context);
+  Widget content(BuildContext ctx) => Ui(
+        c: u.c,
+        ui: u.ui,
+        child: ListenableBuilder(listenable: Listenable.merge([u.c, u.ui]), builder: (ctx, _) => body(ctx)),
+      );
+  if (isTablet(context)) {
+    return showGeneralDialog<R>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: context.l10n.close,
+      barrierColor: const Color(0xB3050202),
+      transitionDuration: const Duration(milliseconds: 220),
+      transitionBuilder: (ctx, a, _, child) => FadeTransition(
+        opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
+        child: ScaleTransition(scale: Tween(begin: .98, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOut)), child: child),
+      ),
+      pageBuilder: (ctx, _, _) => SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: width, maxHeight: MediaQuery.sizeOf(ctx).height * .88),
+            child: Material(
+              color: C.sheet,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: C.line)),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(padding: const EdgeInsets.only(top: 10, bottom: 6), child: content(ctx)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
   return showModalBottomSheet<R>(
     context: context,
     isScrollControlled: true,
@@ -23,11 +55,7 @@ Future<R?> showSheet<R>(BuildContext context, Widget Function(BuildContext conte
     barrierColor: const Color(0xB3050202),
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * maxHeight),
-    builder: (ctx) => Ui(
-      c: u.c,
-      ui: u.ui,
-      child: ListenableBuilder(listenable: Listenable.merge([u.c, u.ui]), builder: (ctx, _) => body(ctx)),
-    ),
+    builder: content,
   );
 }
 
@@ -85,7 +113,9 @@ class SheetHandle extends StatelessWidget {
   const SheetHandle({super.key});
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => isTablet(context)
+      ? const SizedBox(height: 6)
+      : Center(
         child: Container(
           margin: const EdgeInsets.only(top: 10),
           width: 40,

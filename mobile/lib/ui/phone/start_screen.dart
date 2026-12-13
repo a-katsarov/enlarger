@@ -75,16 +75,12 @@ class StartScreen extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final short = size.height < 600;
     final kept = c.phoneRolls;
-    final bottom = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        PageButton(
+    final folderButton = PageButton(
           key: const ValueKey('start-folder'),
           onTap: loading ? null : () => _pick(context),
           child: Text(l.folderOfChoice),
-        ),
-        const SizedBox(height: 10),
-        PageButton(
+        );
+    final phoneButton = PageButton(
           key: const ValueKey('start-phone'),
           onTap: loading
               ? null
@@ -96,9 +92,8 @@ class StartScreen extends StatelessWidget {
             if (kept != null)
               TextSpan(text: ' · $kept', style: const TextStyle(fontFamily: F.mono, color: C.muted, fontWeight: FontWeight.w500)),
           ])),
-        ),
-        const SizedBox(height: 14),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        );
+    final lampLine = Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Container(
             width: 8,
             height: 8,
@@ -110,7 +105,14 @@ class StartScreen extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Flexible(child: Text(lamp, style: const TextStyle(fontSize: 12, color: C.muted))),
-        ]),
+        ]);
+    // a tablet: the two buttons side by side under the words, the lamp at the bottom (the desktop's B1)
+    final tablet = isTablet(context);
+    final bottom = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (!tablet) ...[folderButton, const SizedBox(height: 10), phoneButton, const SizedBox(height: 14)],
+        lampLine,
       ]),
     );
     return LayoutBuilder(builder: (context, cons) {
@@ -121,13 +123,22 @@ class StartScreen extends StatelessWidget {
         const SizedBox(height: 18),
         Text(lede, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.55, color: C.soft)),
         for (final w in list) Padding(padding: const EdgeInsets.only(top: 12), child: w),
+        if (tablet)
+          Padding(
+            padding: const EdgeInsets.only(top: 22),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              SizedBox(width: 230, child: folderButton),
+              const SizedBox(width: 12),
+              SizedBox(width: 230, child: phoneButton),
+            ]),
+          ),
       ]);
       return SingleChildScrollView(
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: cons.maxHeight),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
+              constraints: BoxConstraints(maxWidth: tablet ? 620 : 520),
               child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Padding(padding: const EdgeInsets.fromLTRB(24, 24, 24, 0), child: main),
                 bottom,

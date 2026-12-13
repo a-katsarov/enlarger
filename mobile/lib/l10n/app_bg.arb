@@ -510,5 +510,9 @@
   "unloadRoll": "Махни лентата",
   "unloadRollSub": "заредена на ръка · снимките и отпечатъците остават",
   "unloadedRoll": "Лента {roll} е махната; снимките и отпечатъците остават.",
-  "manualShort": "заредена на ръка"
+  "manualShort": "заредена на ръка",
+  "tabletTimer": "Таймер · кадър {no}",
+  "fromRolls": "{count, plural, =1{от 1 лента} other{от {count} ленти}}",
+  "keepRawShort": "Запази RAW",
+  "deleteShort": "Изтрий…"
 }

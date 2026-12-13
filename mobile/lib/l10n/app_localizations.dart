@@ -3166,6 +3166,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'loaded by hand'**
   String get manualShort;
+
+  /// The tablet's timer panel, its kicker
+  ///
+  /// In en, this message translates to:
+  /// **'Timer · frame {no}'**
+  String tabletTimer(String no);
+
+  /// Under “Expose N frames” on a tablet
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{from 1 roll} other{from {count} rolls}}'**
+  String fromRolls(int count);
+
+  /// The tablet's button above the frame: keep the roll's RAW files on the device
+  ///
+  /// In en, this message translates to:
+  /// **'Keep RAW'**
+  String get keepRawShort;
+
+  /// The tablet's button above the frame: delete the roll from the card
+  ///
+  /// In en, this message translates to:
+  /// **'Delete…'**
+  String get deleteShort;
 }
 
 class _AppLocalizationsDelegate

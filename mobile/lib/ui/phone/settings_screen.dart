@@ -3,12 +3,10 @@
 //
 // The settings (B7), in the mobile app's own words: the RAW copies on the phone, where the photos are, the
 // rolls without the card, another card or flash drive, the language; then a new version, a camera on the
-// cable (“What does the phone see?”) and the licences. A page of its own on a phone, the drawer on the right
-// on a tablet.
+// cable (“What does the phone see?”) and the licences. A page of its own, on a phone and on a tablet.
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
-import '../develop/panels.dart' show PanelFrame, showPanel;
 import '../l10n.dart';
 import '../platform/system.dart';
 import '../theme.dart';
@@ -21,7 +19,18 @@ import 'sheet.dart';
 
 Future<void> openSettings(BuildContext context) {
   if (isTablet(context)) {
-    return showPanel(context, (context) => PanelFrame(title: context.l10n.settings, body: const [SettingsBody()]));
+    return showSheet<void>(
+      context,
+      (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SheetHead(title: context.l10n.settings),
+          const SizedBox(height: 16),
+          const Flexible(child: SingleChildScrollView(child: SettingsBody())),
+        ]),
+      ),
+      width: 980,
+    );
   }
   final u = Ui.read(context);
   return Navigator.of(context).push(MaterialPageRoute<void>(
@@ -76,7 +85,7 @@ class SettingsBody extends StatelessWidget {
     }
 
     final update = u.ui.update;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final cards = <Widget>[
       if (update != null && update.available)
         _Card(
           kicker: l.newVersionKicker,
@@ -217,6 +226,14 @@ class SettingsBody extends StatelessWidget {
           ),
         ),
       ),
+    ];
+    if (!isTablet(context)) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards);
+    // a tablet: two columns, as the desktop's settings (B7)
+    final half = (cards.length + 1) ~/ 2;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards.sublist(0, half))),
+      const SizedBox(width: 14),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards.sublist(half))),
     ]);
   }
 

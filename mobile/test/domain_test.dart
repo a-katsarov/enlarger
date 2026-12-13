@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mfilm_enlarger/domain/card_ops.dart';
 import 'package:mfilm_enlarger/engine/engine.dart';
 import 'package:mfilm_enlarger/domain/cr2_header.dart';
-import 'package:mfilm_enlarger/ui/rolls/frame_caption.dart';
 import 'package:mfilm_enlarger/domain/develop_queue.dart';
 import 'package:mfilm_enlarger/domain/enlarger_controller.dart';
 import 'package:mfilm_enlarger/domain/films.dart';
@@ -491,15 +490,11 @@ void main() {
       expect(Cr2Header.shot(tiff(200, 50, 6)), isNull, reason: 'no EXIF IFD');
     }, skip: haveReal ? false : 'no real CR2 here');
 
-    test('shutter speeds as the camera shows them; missing parts drop out of the caption', () {
+    test('shutter speeds as the camera shows them', () {
       String? sh(int n, int d) => ShotInfo(exposure: (n, d)).shutter;
       expect([sh(1, 4000), sh(1, 60), sh(10, 600), sh(1, 4), sh(1, 3), sh(1, 2), sh(13, 10), sh(2, 1), sh(30, 1)],
           ['1/4000', '1/60', '1/60', '1/4', '0.3"', '0.5"', '1.3"', '2"', '30"']);
       expect(const ShotInfo(iso: 400).shutter, isNull);
-      expect(captionChoices(fstop: '5', shot: const ShotInfo(exposure: (1, 60), iso: 800), time: '18:03'),
-          ['f/5 · 1/60 · ISO 800 · 18:03', 'f/5 · 1/60 · ISO 800', 'f/5 · 1/60', 'f/5']);
-      expect(captionChoices(fstop: '5', shot: const ShotInfo(iso: 800), time: '18:03').first, 'f/5 · ISO 800 · 18:03');
-      expect(captionChoices(fstop: '', time: '18:03').first, '18:03');
       expect(ShotInfo.fromJson(const ShotInfo(exposure: (1, 60), iso: 800).toJson())!.shutter, '1/60');
       expect(ShotInfo.fromJson(const {}), isNull);
     });

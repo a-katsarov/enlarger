@@ -143,7 +143,7 @@ class _DarkroomScreenState extends State<DarkroomScreen> with SingleTickerProvid
       child: ListenableBuilder(
         listenable: d,
         builder: (context, _) => LayoutBuilder(builder: (context, cons) {
-          final wide = cons.maxWidth >= 700 && cons.maxWidth > cons.maxHeight * 1.05;
+          final wide = isTablet(context) || (cons.maxWidth >= 700 && cons.maxWidth > cons.maxHeight * 1.05);
           final line = SizedBox(height: wide ? 120 : 96, child: ClothesLine(session: d));
           final tray = DevTray(session: d);
           final side = _Side(session: d, clock: _clock, compact: !wide);

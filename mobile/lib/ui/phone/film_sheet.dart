@@ -19,11 +19,11 @@ import 'profile_screen.dart';
 import 'sheet.dart';
 
 Future<void> openFilmSheet(BuildContext context, Roll r) =>
-    showSheet<void>(context, (context) => FilmSheet(r.key), maxHeight: .95);
+    showSheet<void>(context, (context) => FilmSheet(r.key), maxHeight: .95, width: 920);
 
 /// The film choice for something that is not a roll yet (loading photos as a roll): the film picked, or null.
 Future<String?> chooseFilm(BuildContext context, {required String title, String? initial}) =>
-    showSheet<String>(context, (context) => FilmSheet(null, title: title, initial: initial), maxHeight: .95);
+    showSheet<String>(context, (context) => FilmSheet(null, title: title, initial: initial), maxHeight: .95, width: 920);
 
 class FilmSheet extends StatefulWidget {
   /// The roll whose film it is, by its key ([Roll.key]); null: only a film to choose (the sheet returns the
@@ -163,12 +163,9 @@ class _FilmSheetState extends State<FilmSheet> {
           Flexible(
             child: films.isEmpty && _group != FilmGroup.own
                 ? Padding(padding: const EdgeInsets.all(24), child: Text(l.noSuchFilm, textAlign: TextAlign.center, style: const TextStyle(color: C.soft)))
-                : ListView.separated(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.all(4),
-                    itemCount: films.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, i) {
+                : _FilmList(
+                    count: films.length,
+                    item: (context, i) {
                       final f = films[i];
                       return FilmBox(
                         key: ValueKey('film-${f.key}'),
@@ -199,6 +196,33 @@ class _FilmSheetState extends State<FilmSheet> {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// The films: one under the other on a phone, four in a row on a tablet (the desktop's B4).
+class _FilmList extends StatelessWidget {
+  final int count;
+  final Widget Function(BuildContext context, int i) item;
+  const _FilmList({required this.count, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    if (isTablet(context)) {
+      return GridView.builder(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(4),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 230, mainAxisExtent: 106, crossAxisSpacing: 10, mainAxisSpacing: 10),
+        itemCount: count,
+        itemBuilder: item,
+      );
+    }
+    return ListView.separated(
+      shrinkWrap: true,
+      padding: const EdgeInsets.all(4),
+      itemCount: count,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: item,
     );
   }
 }

@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
 // Small painters: dashed outlines (CSS border-style: dashed) and a film strip's sprocket holes.
-import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -39,25 +38,3 @@ class OutlinePainter extends CustomPainter {
   @override
   bool shouldRepaint(OutlinePainter old) => old.color != color || old.dashed != dashed || old.radius != radius || old.fill != fill;
 }
-
-/// The two rows of sprocket holes along a strip (.strip::before/::after).
-class SprocketPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = const Color(0xFFD8D2C8).withValues(alpha: .85);
-    final h = size.height < 30 ? 3.0 : 4.0;
-    for (var x = 0.0; x < size.width; x += 12) {
-      canvas.drawRect(Rect.fromLTWH(x, 3, 6, h), p);
-      canvas.drawRect(Rect.fromLTWH(x, size.height - 3 - h, 6, h), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(SprocketPainter old) => false;
-}
-
-/// A blur behind a floating bar (backdrop-filter).
-Widget frosted({required Widget child, required BorderRadius radius, double sigma = 10}) => ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: child),
-    );

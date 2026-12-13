@@ -2080,4 +2080,26 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get manualShort => 'заредена на ръка';
+
+  @override
+  String tabletTimer(String no) {
+    return 'Таймер · кадър $no';
+  }
+
+  @override
+  String fromRolls(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'от $count ленти',
+      one: 'от 1 лента',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get keepRawShort => 'Запази RAW';
+
+  @override
+  String get deleteShort => 'Изтрий…';
 }

@@ -15,7 +15,7 @@ import 'l10n.dart';
 import 'phone/enlarger_screen.dart';
 import 'phone/move_prints.dart';
 import 'phone/start_screen.dart';
-import 'rolls/rolls_tablet.dart';
+import 'tablet/tablet_screen.dart';
 import 'theme.dart';
 import 'ui_state.dart';
 import 'updates.dart';
@@ -125,9 +125,9 @@ class _ShellState extends State<Shell> {
           } else if (c.scan == null) {
             screen = const StartScreen(key: ValueKey('start'));
           } else {
-            screen = isTablet(context) ? const RollsTablet(key: ValueKey('rolls-tablet')) : const EnlargerScreen(key: ValueKey('enlarger'));
+            screen = isTablet(context) ? const TabletScreen(key: ValueKey('tablet')) : const EnlargerScreen(key: ValueKey('enlarger'));
           }
-          // on a phone the darkroom and the lights-on screens have their own heads (B5, B6)
+          // on a phone the darkroom and the lights-on screens have their own heads (B5, B6); a tablet keeps the bar
           final head = s == null || isTablet(context);
           return Scaffold(
             backgroundColor: C.bg,

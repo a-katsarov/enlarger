@@ -6,8 +6,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
+import '../phone/sheet.dart';
 import '../theme.dart';
-import '../ui_state.dart';
+import '../widgets/icons.dart';
 
 /// A modal as the window draws it: a title with ×, a body, buttons at the foot.
 Future<R?> showModal<R>(
@@ -63,7 +64,7 @@ Future<R?> showModal<R>(
                             IconButton(
                               tooltip: context.l10n.close,
                               onPressed: () => Navigator.of(context).pop(),
-                              icon: const Icon(Icons.close, color: C.muted, size: 20),
+                              icon: closeIcon(color: C.muted),
                             ),
                           ],
                         ),
@@ -174,76 +175,41 @@ class DelWarn extends StatelessWidget {
   );
 }
 
-/// An item of a roll's or a frame's menu.
+/// An item of a frame's menu.
 class MenuAction {
   final String label;
   final VoidCallback onTap;
   final bool danger;
-  final IconData? icon;
-  const MenuAction(this.label, this.onTap, {this.danger = false, this.icon});
+  const MenuAction(this.label, this.onTap, {this.danger = false});
 }
 
-/// The window's right-click menu: at [at] on a tablet, as a bottom sheet on a phone.
-Future<void> showActionMenu(BuildContext context, {required String title, required List<MenuAction> items, Offset? at}) async {
+/// A frame's menu, as a sheet like the roll's.
+Future<void> showActionMenu(BuildContext context, {required String title, required List<MenuAction> items}) async {
   if (items.isEmpty) return;
-  MenuAction? chosen;
-  if (isTablet(context) && at != null) {
-    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
-    final pos = RelativeRect.fromRect(Rect.fromPoints(at, at), Offset.zero & overlay.size);
-    chosen = await showMenu<MenuAction>(
-      context: context,
-      position: pos,
-      constraints: const BoxConstraints(minWidth: 210),
-      items: [
-        for (final it in items)
-          PopupMenuItem<MenuAction>(
-            value: it,
-            height: 40,
-            child: Text(
-              it.label,
-              style: TextStyle(
-                fontFamily: F.sans,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: it.danger ? C.accentHi : C.ink,
+  final chosen = await showSheet<MenuAction>(
+    context,
+    (context) => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SheetHandle(),
+          const SizedBox(height: 14),
+          Text(title.toUpperCase(), style: T.kicker),
+          const SizedBox(height: 6),
+          for (final it in items)
+            InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => Navigator.of(context).pop(it),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                child: Text(it.label,
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: it.danger ? C.accentHi : C.ink, height: 1.35)),
               ),
             ),
-          ),
-      ],
-    );
-  } else {
-    chosen = await showModalBottomSheet<MenuAction>(
-      context: context,
-      useSafeArea: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
-              child: Text(title.toUpperCase(), style: T.kicker),
-            ),
-            for (final it in items)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 22),
-                leading: it.icon == null ? null : Icon(it.icon, color: it.danger ? C.accentHi : C.muted),
-                title: Text(
-                  it.label,
-                  style: TextStyle(
-                    fontFamily: F.sans,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: it.danger ? C.accentHi : C.ink,
-                  ),
-                ),
-                onTap: () => Navigator.of(context).pop(it),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
+        ]),
       ),
-    );
-  }
+    ),
+  );
   chosen?.onTap();
 }

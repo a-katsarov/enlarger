@@ -91,11 +91,11 @@ class EnlargerScreen extends StatelessWidget {
             ),
           ),
         if (r.broken)
-          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _Broken(r))
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: BrokenNote(r))
         else ...[
-          Padding(padding: const EdgeInsets.only(top: 12), child: _FrameView(r, f)),
+          Padding(padding: const EdgeInsets.only(top: 12), child: EnlargerFrame(r, f)),
           Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _Timer(r, f)),
-          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: _Frames(r, f)),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: EnlargerFrames(r, f)),
         ],
       ]);
     }
@@ -169,9 +169,9 @@ class _RollRow extends StatelessWidget {
   }
 }
 
-class _Broken extends StatelessWidget {
+class BrokenNote extends StatelessWidget {
   final Roll r;
-  const _Broken(this.r);
+  const BrokenNote(this.r, {super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -188,10 +188,13 @@ class _Broken extends StatelessWidget {
 
 // ---------------------------------------------------------------- the frame on the enlarger
 
-class _FrameView extends StatelessWidget {
+class EnlargerFrame extends StatelessWidget {
   final Roll r;
   final Frame? f;
-  const _FrameView(this.r, this.f);
+
+  /// The mount's width; by default the phone's (at most 460).
+  final double? width;
+  const EnlargerFrame(this.r, this.f, {super.key, this.width});
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +203,7 @@ class _FrameView extends StatelessWidget {
     final v = RollView.of(context, r);
     final f = this.f;
     final a = RollActions(context);
-    final w = math.min(MediaQuery.sizeOf(context).width - 58, 460.0);
+    final w = width ?? math.min(MediaQuery.sizeOf(context).width - 58, 460.0);
     final pw = w - 32, ph = pw * 2 / 3;
     Widget photo;
     if (f != null && !f.usable && f.developed) {
@@ -487,21 +490,21 @@ Future<void> openRollEv(BuildContext context, Roll r) => showSheet<void>(context
 
 // ---------------------------------------------------------------- the roll's frames
 
-class _Frames extends StatefulWidget {
+class EnlargerFrames extends StatefulWidget {
   final Roll r;
   final Frame? focus;
-  const _Frames(this.r, this.focus);
+  const EnlargerFrames(this.r, this.focus, {super.key});
 
   @override
-  State<_Frames> createState() => _FramesState();
+  State<EnlargerFrames> createState() => _EnlargerFramesState();
 }
 
-class _FramesState extends State<_Frames> {
+class _EnlargerFramesState extends State<EnlargerFrames> {
   final _scroll = ScrollController();
   static const _w = 86.0;
 
   @override
-  void didUpdateWidget(_Frames old) {
+  void didUpdateWidget(EnlargerFrames old) {
     super.didUpdateWidget(old);
     if (old.focus?.name != widget.focus?.name || old.r.key != widget.r.key) _reveal();
   }

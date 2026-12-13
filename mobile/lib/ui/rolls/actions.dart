@@ -15,7 +15,6 @@ import '../l10n.dart';
 import '../theme.dart';
 import '../ui_state.dart';
 import '../viewer/print_viewer.dart';
-import '../widgets/canister.dart';
 import '../widgets/common.dart';
 
 class RollActions {
@@ -47,34 +46,14 @@ class RollActions {
 
   // ---------------------------------------------------------------- the menus
 
-  /// The roll's menu (app.js contextMenu on a roll).
-  List<MenuAction> rollMenu(Roll r) {
-    final done = r.usable.where((f) => f.developed).toList();
-    final canDev = _c.selection.canDevelop(r);
-    return [
-      if (done.isNotEmpty && canDev)
-        MenuAction(_l.developAgain, () => developAgain(r, done.map((f) => f.name)), icon: Icons.replay),
-      if (done.isNotEmpty) MenuAction(_l.openFolder, () => openFolder(r), icon: Icons.photo_library_outlined),
-      if (r.canKeep) MenuAction(_l.keepRawMenu, () => keepRaw(r), icon: Icons.download),
-      if (r.hasLocal) MenuAction(_l.deleteFromPhone, () => trashFromPhone(r), icon: Icons.phone_android),
-      if (r.inCamera) MenuAction(_l.rewindRoll, () => rewind(r), icon: Icons.rotate_left),
-      if (_c.reopenWhy(r) == null) MenuAction(_l.reopenMenu, () => reopen(r), icon: Icons.replay_circle_filled_outlined),
-      if (!r.broken && r.usable.isNotEmpty) MenuAction(_l.developAsOther, () => pickFilm(r), icon: Icons.camera_roll_outlined),
-      if (r.canDeleteFromCard) MenuAction(_l.deleteFromCard, () => deleteFromCard(r), danger: true, icon: Icons.delete_outline),
-    ];
-  }
-
   /// A frame's menu (app.js contextMenu on a frame).
   List<MenuAction> frameMenu(Roll r, Frame f) => [
-        if (f.developed && _c.selection.canDevelop(r)) MenuAction(_l.developAgain, () => developAgain(r, [f.name]), icon: Icons.replay),
-        if (f.developed) MenuAction(_l.showPhoto, () => showPrint(r, f), icon: Icons.image_outlined),
+        if (f.developed && _c.selection.canDevelop(r)) MenuAction(_l.developAgain, () => developAgain(r, [f.name])),
+        if (f.developed) MenuAction(_l.showPhoto, () => showPrint(r, f)),
       ];
 
-  Future<void> showRollMenu(Roll r, {Offset? at}) =>
-      showActionMenu(origin, title: _l.roll(r.label), items: rollMenu(r), at: at);
-
   Future<void> showFrameMenu(Roll r, Frame f, {Offset? at}) =>
-      showActionMenu(origin, title: _l.rollFrame(r.label, two(f.no)), items: frameMenu(r, f), at: at);
+      showActionMenu(origin, title: _l.rollFrame(r.label, two(f.no)), items: frameMenu(r, f));
 
   // ---------------------------------------------------------------- choosing
 
@@ -318,7 +297,6 @@ class RollActions {
       actions: (context, setState) => [
         Btn(l.cancel, kind: BtnKind.ghost, small: true, onPressed: () => Navigator.of(context).pop(false)),
         Btn(l.deleteFromCard,
-            icon: Icons.delete_outline,
             kind: BtnKind.danger,
             small: true,
             onPressed: u > 0 && !ok ? null : () => Navigator.of(context).pop(true)),
@@ -392,7 +370,13 @@ class RollActions {
               padding: const EdgeInsets.fromLTRB(4, 8, 14, 10),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 IgnorePointer(
-                  child: Icon(on ? Icons.radio_button_checked : Icons.radio_button_off, color: on ? C.accent : C.muted, size: 20)
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: on ? C.accent : C.muted, width: 2)),
+                    padding: const EdgeInsets.all(3),
+                    child: on ? const DecoratedBox(decoration: BoxDecoration(color: C.accent, shape: BoxShape.circle)) : null,
+                  )
                       .padded(),
                 ),
                 Expanded(
@@ -429,7 +413,7 @@ class RollActions {
       ]),
       actions: (context, _) => [
         Btn(l.cancel, kind: BtnKind.ghost, small: true, onPressed: () => Navigator.of(context).pop(false)),
-        Btn(l.moveToTrash, icon: Icons.delete_outline, kind: BtnKind.danger, small: true, onPressed: () => Navigator.of(context).pop(true)),
+        Btn(l.moveToTrash, kind: BtnKind.danger, small: true, onPressed: () => Navigator.of(context).pop(true)),
       ],
     );
     if (go != true) return;
@@ -449,113 +433,6 @@ class RollActions {
     } catch (_) {
       _toast(l.trashDeclined(r.label), 5000);
     }
-  }
-
-  // ---------------------------------------------------------------- the film
-
-  /// Develop the roll as another film (develop.py --film), or as its own again.
-  Future<void> pickFilm(Roll r) async {
-    final l = _l;
-    final films = _c.films.films;
-    final current = _c.selection.filmOf(r);
-    var query = '';
-    final key = await showModal<String>(
-      context,
-      title: l.filmForRoll(r.label),
-      body: (context, set) {
-        final q = query.toLowerCase();
-        final shown = films
-            .where((f) => q.isEmpty || '${f.brand} ${f.name} ${f.iso} ${filmKind(l, f)}'.toLowerCase().contains(q))
-            .toList();
-        final own = _c.films[r.film];
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          TextField(
-            autofocus: false,
-            onChanged: (v) => set(() => query = v),
-            style: T.body,
-            decoration: InputDecoration(
-              hintText: l.searchFilm,
-              hintStyle: T.muted,
-              filled: true,
-              fillColor: const Color(0xFF12100F),
-              prefixIcon: const Icon(Icons.search, color: C.muted),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0x99E5483A))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.accent)),
-            ),
-          ),
-          const SizedBox(height: 10),
-          _FilmRow(
-            look: CanisterLook.of(own, r.film),
-            title: l.rollsOwnFilm,
-            sub: own == null ? l.unknownToVersion(r.film) : '${own.displayTitle} · ${filmKind(l, own)} · ISO ${own.iso}',
-            on: !_c.selection.film.containsKey(r.key),
-            onTap: own == null ? null : () => Navigator.of(context).pop(''),
-          ),
-          for (final f in shown)
-            _FilmRow(
-              look: CanisterLook.of(f, f.key),
-              title: f.displayTitle,
-              sub: '${filmKind(l, f)} · ISO ${f.iso}',
-              on: _c.selection.film.containsKey(r.key) && f.key == current,
-              onTap: () => Navigator.of(context).pop(f.key),
-            ),
-          if (shown.isEmpty) Padding(padding: const EdgeInsets.all(20), child: Text(l.noSuchFilm, textAlign: TextAlign.center)),
-        ]);
-      },
-      actions: (context, _) => [Btn(l.cancel, kind: BtnKind.ghost, small: true, onPressed: () => Navigator.of(context).pop())],
-    );
-    if (key == null) return;
-    final s = _c.selection;
-    if (key.isEmpty || key == r.film) {
-      s.film.remove(r.key);
-      if (!r.known) s.frames[r.key] = {};
-    } else {
-      final wasDevelopable = s.canDevelop(r);
-      s.film[r.key] = key;
-      // a roll that could not be developed before: its new frames chosen, as after reading the card
-      if (!wasDevelopable && s.of(r).isEmpty) s.frames[r.key] = {for (final f in r.undeveloped) f.name};
-      _toast(l.willDevelopAs(r.label, _c.films[key]?.displayTitle ?? key));
-    }
-    _ui.touch();
-  }
-}
-
-class _FilmRow extends StatelessWidget {
-  final CanisterLook look;
-  final String title;
-  final String sub;
-  final bool on;
-  final VoidCallback? onTap;
-  const _FilmRow({required this.look, required this.title, required this.sub, required this.on, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      decoration: BoxDecoration(
-        color: on ? const Color(0x0FE5483A) : C.card,
-        border: Border.all(color: on ? const Color(0x8CE5483A) : C.line),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(children: [
-            Canister(look, leader: false, height: 44),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: T.b),
-                Text(sub, style: T.small),
-              ]),
-            ),
-            if (on) const Icon(Icons.check, color: C.accent, size: 20),
-          ]),
-        ),
-      ),
-    );
   }
 }
 

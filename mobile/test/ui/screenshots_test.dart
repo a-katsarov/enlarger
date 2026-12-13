@@ -13,7 +13,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mfilm_enlarger/domain/settings.dart';
 import 'package:mfilm_enlarger/l10n/app_localizations.dart';
 import 'package:mfilm_enlarger/ui/phone/sheet.dart';
-import 'package:mfilm_enlarger/ui/rolls/roll_parts.dart';
 
 import 'harness.dart';
 
@@ -93,65 +92,24 @@ Future<void> _phoneScenes(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 61));
 }
 
-Future<void> _scenes(WidgetTester tester, String p, {required bool tablet}) async {
-  final h = await _start(tester, settings: const EnlargerSettings(keepRaw: true, thumbSize: 'm'));
-  await shot(tester, '${p}_rolls');
-  if (tablet) {
-    await tester.tap(find.text(_l.frames).first);
+/// The tablet: the desktop window's three columns, its sheets, and developing.
+Future<void> _tabletScenes(WidgetTester tester, String p) async {
+  final h = await _start(tester, settings: const EnlargerSettings(keepRaw: true));
+  await shot(tester, '${p}_enlarger');
+  Future<void> sheet(Key open, String name) async {
+    await tester.tap(find.byKey(open));
     await tester.pumpAndSettle();
-    await shot(tester, '${p}_roll_open');
-    await tester.tap(find.byIcon(Icons.more_vert).first);
-    await tester.pumpAndSettle();
-    await shot(tester, '${p}_menu');
-    await tester.tapAt(const Offset(4, 4));
-    await tester.pumpAndSettle();
-  } else {
-    await tester.tap(find.byIcon(Icons.more_vert).first);
-    await tester.pumpAndSettle();
-    await shot(tester, '${p}_menu');
-    Navigator.of(tester.element(find.byType(ListTile).first)).pop();
-    await tester.pumpAndSettle();
-    await scrollTo(tester, find.text('Kodak Ektar 100'));
-    await tester.tap(find.text('Kodak Ektar 100'));
-    await tester.pumpAndSettle();
-    await shot(tester, '${p}_roll_open');
-    await tester.longPress(find.byType(FrameTile).first);
-    await tester.pumpAndSettle();
-    await shot(tester, '${p}_frame_menu');
-    Navigator.of(tester.element(find.byType(ListTile).first)).pop();
+    await shot(tester, name);
+    Navigator.of(tester.element(find.byType(SheetHandle).last)).pop();
     await tester.pumpAndSettle();
   }
-  // the delete confirmation
-  final trash = find.byTooltip(_l.deleteFromCardTip);
-  await tester.tap(trash.first);
-  await settle(tester, rounds: 40);
-  await tester.pumpAndSettle();
-  await shot(tester, '${p}_delete');
-  await tester.tap(find.text(_l.cancel));
-  await tester.pumpAndSettle();
-  // from the phone
-  final phone = find.byTooltip(_l.deleteFromPhoneTip);
-  if (phone.evaluate().isNotEmpty) {
-    await tester.ensureVisible(phone.first);
-    await tester.tap(phone.first);
-    await tester.pumpAndSettle();
-    await shot(tester, '${p}_delete_phone');
-    await tester.tap(find.text(_l.cancel));
-    await tester.pumpAndSettle();
-  }
-  // settings
-  await tester.tap(find.byTooltip(_l.settings));
-  await tester.pumpAndSettle();
-  await shot(tester, '${p}_settings');
-  await tester.tap(find.byTooltip(_l.close).last);
-  await tester.pumpAndSettle();
-  // the develop drawer
-  await tester.tap(find.text(_l.developEllipsis));
-  await tester.pumpAndSettle();
-  await shot(tester, '${p}_develop');
+
+  await sheet(const ValueKey('roll-more'), '${p}_roll');
+  await sheet(const ValueKey('tablet-film'), '${p}_film');
+  await sheet(const ValueKey('source-button'), '${p}_source');
   h.engine.delay = const Duration(seconds: 4);
   h.engine.failing.add('010-'); // the error list in the darkroom and with the lights on
-  await tester.tap(find.text(_l.startDeveloping));
+  await tester.tap(find.byKey(const ValueKey('expose')));
   await tester.pump();
   for (var i = 0; i < 6; i++) {
     await settle(tester, rounds: 1);
@@ -184,15 +142,13 @@ void main() {
 
   testWidgets('tablet screens', (tester) async {
     setScreen(tester, 1280, 800);
-    await _scenes(tester, 'tablet', tablet: true);
+    await _tabletScenes(tester, 'tablet');
   }, skip: _dir == null);
 
   testWidgets('tablet portrait', (tester) async {
     setScreen(tester, 800, 1280);
     await _start(tester);
-    await tester.tap(find.text(_l.frames).first);
-    await tester.pumpAndSettle();
-    await shot(tester, 'tablet_port_rolls');
+    await shot(tester, 'tablet_port_enlarger');
     await tester.pump(const Duration(seconds: 61));
   }, skip: _dir == null);
 

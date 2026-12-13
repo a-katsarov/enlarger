@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
-// The two layouts (tablet = the desktop window, phone = the enlarger with its sheets: B1–B8), the menus,
+// The two layouts (phone = the enlarger with its sheets: B1–B8, tablet = the desktop window's three columns), the menus,
 // the confirmations, and developing through the darkroom; each in
 // English (the phone's language in the tests) and in Bulgarian (chosen in the settings), which is longer:
 // every overflow fails the test.
@@ -11,7 +11,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mfilm_enlarger/domain/card_ops.dart';
-import 'package:mfilm_enlarger/domain/cr2_header.dart';
 import 'package:mfilm_enlarger/domain/settings.dart';
 import 'package:mfilm_enlarger/l10n/app_localizations.dart';
 import 'package:mfilm_enlarger/ui/format.dart';
@@ -19,14 +18,13 @@ import 'package:mfilm_enlarger/ui/media/thumb.dart';
 import 'package:mfilm_enlarger/domain/models.dart';
 import 'package:mfilm_enlarger/domain/print_format.dart';
 import 'package:mfilm_enlarger/ui/phone/enlarger_screen.dart';
+import 'package:mfilm_enlarger/ui/tablet/tablet_screen.dart';
+import 'package:mfilm_enlarger/ui/widgets/film_box.dart';
 import 'package:mfilm_enlarger/ui/phone/film_sheet.dart';
 import 'package:mfilm_enlarger/ui/phone/load_roll_sheet.dart';
 import 'package:mfilm_enlarger/ui/phone/profile_screen.dart';
 import 'package:mfilm_enlarger/ui/phone/rolls_sheet.dart';
 import 'package:mfilm_enlarger/ui/phone/sheet.dart';
-import 'package:mfilm_enlarger/ui/rolls/frame_caption.dart';
-import 'package:mfilm_enlarger/ui/rolls/roll_parts.dart';
-import 'package:mfilm_enlarger/ui/rolls/rolls_tablet.dart';
 import 'package:mfilm_enlarger/ui/ui_state.dart';
 
 import 'harness.dart';
@@ -64,7 +62,6 @@ void main() {
 
 void _tests(String lang) {
   final l = lookupAppLocalizations(Locale(lang));
-  String roll(String n) => l.roll(n).toUpperCase();
   testWidgets('[$lang] the app speaks it', (tester) async {
     setScreen(tester, 390, 844);
     final h = await _start(tester, lang);
@@ -78,7 +75,6 @@ void _tests(String lang) {
     final h = await _start(tester, lang);
     await _chooseRoll9(tester, h);
     expect(find.byType(EnlargerScreen), findsOneWidget);
-    expect(find.byType(RollsTablet), findsNothing);
     // the source in the header, the roll's box, the timer, the frames, “Expose”
     expect(find.byKey(const ValueKey('source-button')), findsOneWidget);
     expect(find.byKey(const ValueKey('roll-box')), findsOneWidget);
@@ -317,41 +313,6 @@ void _tests(String lang) {
     await _end(tester);
   });
 
-  for (final (name, w, hgt) in [('tablet', 1280.0, 800.0)]) {
-    testWidgets('[$lang] $name: the caption with shutter speed and ISO fits the prints at every size', (tester) async {
-      setScreen(tester, w, hgt);
-      final h = await _start(tester, lang);
-      // the longest a caption gets
-      for (final r in h.c.scan!.rolls) {
-        for (final f in r.frames) {
-          h.ui.shots.request(f.read.path, () async => const ShotInfo(exposure: (1, 4000), iso: 12800));
-        }
-      }
-      if (name == 'phone') {
-        await scrollTo(tester, find.textContaining(roll('009')));
-        await tester.tap(find.text('Kodak Ektar 100'));
-      } else {
-        await tester.tap(find.text(l.frames).first);
-      }
-      await tester.pumpAndSettle();
-      for (final (size, label) in [('s', l.sizeSmall), ('m', l.sizeMedium), ('l', l.sizeLarge)]) {
-        await tester.tap(find.text(label).hitTestable().first);
-        await tester.pumpAndSettle();
-        expect(h.c.settings.thumbSize, size);
-        expect(name == 'phone' ? h.ui.phoneRoll != null : h.ui.open.isNotEmpty, isTrue, reason: 'a size change closes nothing');
-        final captions = find.byType(FrameCaption);
-        expect(captions, findsWidgets, reason: size);
-        final texts = [
-          for (final e in find.descendant(of: captions, matching: find.byType(Text)).evaluate()) (e.widget as Text).data!,
-        ];
-        // every caption fits (an overflow fails the test); the large prints have room for all of it
-        if (size == 'l') expect(texts.where((t) => t.contains('1/4000') && t.contains('ISO 12800')), isNotEmpty);
-        expect(texts.every((t) => t.isNotEmpty), isTrue);
-      }
-      await _end(tester);
-    });
-  }
-
   testWidgets('[$lang] phone: the roll still in the camera offers rewinding, with the confirmation', (tester) async {
     setScreen(tester, 390, 844);
     final h = await _start(tester, lang);
@@ -374,25 +335,26 @@ void _tests(String lang) {
     await _end(tester);
   });
 
-  testWidgets('[$lang] tablet: the desktop arrangement, Frames opens the tray, ⋮ menu as a popup', (tester) async {
+  testWidgets('[$lang] tablet: the desktop window\'s arrangement, the roll\'s ⋯ as a sheet', (tester) async {
     setScreen(tester, 1280, 800);
     final h = await _start(tester, lang);
-    expect(find.byType(RollsTablet), findsOneWidget);
-    expect(find.text(l.otherSource), findsOneWidget);
-    expect(find.text(l.photosGoTo.toUpperCase()), findsOneWidget);
-    expect(find.text(l.frames), findsWidgets);
-    expect(find.byType(FrameTile), findsNothing);
-
-    await tester.tap(find.text(l.frames).first);
+    await _chooseRoll9(tester, h);
+    expect(find.byType(TabletScreen), findsOneWidget);
+    expect(find.byType(EnlargerScreen), findsNothing);
+    expect(find.byKey(const ValueKey('source-button')), findsOneWidget);
+    expect(find.byType(FilmSpine), findsWidgets, reason: 'the rolls as their boxes on end');
+    expect(find.byKey(const ValueKey('enlarger-frame')), findsOneWidget);
+    expect(find.byKey(const ValueKey('timer')), findsOneWidget);
+    expect(find.byKey(const ValueKey('expose')), findsOneWidget);
+    // a roll in the list goes on the enlarger
+    final other = h.c.shownRolls.firstWhere((r) => r.key != rollOnEnlarger(Ui.read(tester.element(find.byType(TabletScreen))))!.key && !r.broken);
+    await tester.tap(find.byKey(ValueKey('roll-${other.key}')));
     await tester.pumpAndSettle();
-    expect(h.ui.open, hasLength(1));
-    expect(find.byType(FrameTile), findsWidgets);
-    expect(find.text(l.none), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.more_vert).first);
+    expect(h.ui.phoneRoll, other.key);
+    await tester.tap(find.byKey(const ValueKey('roll-more')));
     await tester.pumpAndSettle();
-    expect(find.byType(PopupMenuItem<dynamic>).evaluate().isNotEmpty || find.text(l.deleteFromCard).evaluate().isNotEmpty, isTrue);
-    await tester.tapAt(const Offset(5, 790));
+    expect(find.text('${l.deleteFromCard}…'), findsOneWidget, reason: 'the roll sheet is open');
+    await tester.tapAt(const Offset(640, 20));
     await tester.pumpAndSettle();
     await _end(tester);
   });
@@ -400,21 +362,32 @@ void _tests(String lang) {
   testWidgets('[$lang] tablet: deleting from the card shows what goes and needs “I understand” for undeveloped frames', (tester) async {
     setScreen(tester, 1280, 800);
     final h = await _start(tester, lang);
-    // the trash of a rewound roll
-    final trash = find.byTooltip(l.deleteFromCardTip);
-    expect(trash, findsWidgets);
-    await tester.tap(trash.first);
+    // a roll on the card with frames not developed yet: its plan asks for “I understand”
+    late final Roll r;
+    await tester.runAsync(() async {
+      for (final x in h.c.scan!.rolls.where((x) => x.canDeleteFromCard)) {
+        if ((await h.c.deletePlan(x)).undeveloped > 0) {
+          r = x;
+          return;
+        }
+      }
+    });
+    h.ui.phoneRoll = r.key;
+    h.ui.touch();
+    await settle(tester, rounds: 2);
+    await tester.tap(find.byKey(const ValueKey('roll-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('${l.deleteFromCard}…'));
     await settle(tester, rounds: 40);
     await tester.pumpAndSettle();
-    // the first trash's roll, by the dialog's title
-    final r = h.c.scan!.rolls.where((r) => find.text(l.deleteTitle(r.label)).evaluate().isNotEmpty).single;
+    expect(find.text(l.deleteTitle(r.label)), findsOneWidget);
     late final DeletePlan plan;
     await tester.runAsync(() async => plan = await h.c.deletePlan(r));
     expect(find.text(l.deleteTotal(plan.files.length, kb(plan.bytes))), findsOneWidget);
     final go = find.widgetWithText(InkWell, l.deleteFromCard);
     expect(go, findsOneWidget);
     expect(tester.widget<InkWell>(go).onTap, isNull, reason: 'disabled until “I understand”');
-    await tester.tap(find.byType(Checkbox));
+    await tester.tap(find.byType(Checkbox).last); // the dialog's, above the extras'
     await tester.pumpAndSettle();
     expect(tester.widget<InkWell>(find.widgetWithText(InkWell, l.deleteFromCard)).onTap, isNotNull);
     await tester.tap(find.text(l.cancel));
@@ -433,7 +406,7 @@ void _tests(String lang) {
     await _end(tester);
   });
 
-  testWidgets('[$lang] rotation: a phone stays a phone, a tablet in portrait stays a tablet', (tester) async {
+  testWidgets('[$lang] rotation: a phone stays a phone, a tablet stays a tablet, either way round', (tester) async {
     setScreen(tester, 412, 915);
     await _start(tester, lang);
     expect(find.byType(EnlargerScreen), findsOneWidget);
@@ -442,10 +415,10 @@ void _tests(String lang) {
     expect(find.byType(EnlargerScreen), findsOneWidget);
     setScreen(tester, 800, 1280);
     await tester.pumpAndSettle();
-    expect(find.byType(RollsTablet), findsOneWidget);
+    expect(find.byType(TabletScreen), findsOneWidget);
     setScreen(tester, 1280, 800);
     await tester.pumpAndSettle();
-    expect(find.byType(RollsTablet), findsOneWidget);
+    expect(find.byType(TabletScreen), findsOneWidget);
     await _end(tester);
   });
 

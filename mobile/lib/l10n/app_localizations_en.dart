@@ -2090,4 +2090,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualShort => 'loaded by hand';
+
+  @override
+  String tabletTimer(String no) {
+    return 'Timer · frame $no';
+  }
+
+  @override
+  String fromRolls(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'from $count rolls',
+      one: 'from 1 roll',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get keepRawShort => 'Keep RAW';
+
+  @override
+  String get deleteShort => 'Delete…';
 }

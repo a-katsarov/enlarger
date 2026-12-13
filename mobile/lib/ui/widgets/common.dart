@@ -4,9 +4,9 @@
 // The window's small parts (gui/app.css): buttons, segmented switches, checks, badges, panels, options.
 import 'package:material_ui/material_ui.dart';
 
-import '../format.dart';
 import '../l10n.dart';
 import '../theme.dart';
+import 'icons.dart';
 
 enum BtnKind { primary, ghost, danger, stop }
 
@@ -184,7 +184,7 @@ class CheckSquare extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: on
-          ? Icon(Icons.check_rounded, size: size * .62, color: C.accentInk)
+          ? Center(child: tickIcon(size: size * .5))
           : some
               ? Container(width: 10, height: 2.5, decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(2)))
               : null,
@@ -196,40 +196,6 @@ class CheckSquare extends StatelessWidget {
 }
 
 enum BadgeKind { accent, green, grey, red }
-
-/// .badge
-class Pill extends StatelessWidget {
-  final String text;
-  final BadgeKind kind;
-  final VoidCallback? onTap;
-  final String? tooltip;
-  const Pill(this.text, {super.key, this.kind = BadgeKind.grey, this.onTap, this.tooltip});
-
-  @override
-  Widget build(BuildContext context) {
-    final (fg, bg, border) = switch (kind) {
-      BadgeKind.accent => (C.accent, const Color(0x1FE5483A), const Color(0x59E5483A)),
-      BadgeKind.green => (const Color(0xFF8FD99A), const Color(0x1A5CC46A), const Color(0x4D5CC46A)),
-      BadgeKind.grey => (C.muted, C.card2, C.line),
-      BadgeKind.red => (const Color(0xFFFF8C7A), const Color(0x1FE0442F), const Color(0x59E0442F)),
-    };
-    final r = BorderRadius.circular(999);
-    Widget w = Material(
-      color: bg,
-      shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: border)),
-      child: InkWell(
-        borderRadius: r,
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: onTap != null ? 6 : 3),
-          child: Text(text, maxLines: 1, style: TextStyle(fontFamily: F.sans, fontWeight: FontWeight.w600, fontSize: 12, color: fg)),
-        ),
-      ),
-    );
-    if (tooltip != null) w = Tooltip(message: tooltip!, child: w);
-    return w;
-  }
-}
 
 /// .kicker
 class Kicker extends StatelessWidget {
@@ -259,72 +225,6 @@ class Panel extends StatelessWidget {
         ),
         child: child,
       );
-}
-
-/// .folder-btn: where the prints go. On the phone it is a fixed place (the gallery's Pictures/M-Film).
-class FolderBtn extends StatelessWidget {
-  final String path;
-  final VoidCallback? onTap;
-  const FolderBtn(this.path, {super.key, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: C.seg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.line)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          child: Row(children: [
-            const Icon(Icons.folder_outlined, size: 18, color: C.ink),
-            const SizedBox(width: 10),
-            Expanded(
-              child: LayoutBuilder(builder: (context, c) {
-                // the end of the path matters (direction: rtl in the window)
-                final room = (c.maxWidth / 7.6).floor();
-                final t = path.length > room && room > 4 ? '…${path.substring(path.length - room + 1)}' : path;
-                return Text(t, maxLines: 1, overflow: TextOverflow.clip, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14));
-              }),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-/// .icon-btn / .trash: a quiet square icon button.
-class QuietIcon extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  final String? tooltip;
-  final bool off;
-  final double size;
-  final Color? color;
-  const QuietIcon(this.icon, {super.key, this.onTap, this.tooltip, this.off = false, this.size = 40, this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    Widget w = SizedBox(
-      width: size,
-      height: size,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: Opacity(
-            opacity: off ? .3 : .85,
-            child: Icon(icon, size: 19, color: color ?? C.faint.withValues(alpha: 1)),
-          ),
-        ),
-      ),
-    );
-    if (tooltip != null) w = Tooltip(message: tooltip!, child: w);
-    return Semantics(button: true, label: tooltip, child: w);
-  }
 }
 
 /// .opt: an option with its explanation and its control.
@@ -364,87 +264,6 @@ class YesNo extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Seg<bool>(items: [(false, context.l10n.no), (true, context.l10n.yes)], value: value, onChanged: onChanged);
-}
-
-/// .stepper: the roll's EV.
-class EvStepper extends StatelessWidget {
-  /// What it shows: “Frame 07 · EV +0.3”, or “EV — choose a frame” when off.
-  final String label;
-
-  /// Null: off (no focused frame).
-  final VoidCallback? onMinus;
-  final VoidCallback? onPlus;
-  const EvStepper({super.key, required this.label, required this.onMinus, required this.onPlus});
-
-  /// “Frame 07 · EV +0.3”
-  static String frameLabel(AppLocalizations l, int no, double ev) => l.evFrame(no.toString().padLeft(2, '0'), stops(ev));
-
-  @override
-  Widget build(BuildContext context) {
-    final on = onPlus != null;
-    final l = context.l10n;
-    Widget b(String t, VoidCallback? f, String label) => Semantics(
-          button: true,
-          enabled: f != null,
-          label: label,
-          child: InkWell(
-            onTap: f,
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-                width: 40,
-                height: 40,
-                child: Center(child: Text(t, style: TextStyle(fontSize: 19, color: f != null ? C.muted : C.faint)))),
-          ),
-        );
-    return Tooltip(
-      message: on ? l.evTip : l.evHint,
-      child: Container(
-        decoration: BoxDecoration(color: C.seg, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          b('−', onMinus, l.darker),
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 64),
-              child: Text(label,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w600, fontSize: 14, color: on ? C.ink : C.faint)),
-            ),
-          ),
-          b('+', onPlus, l.lighter),
-        ]),
-      ),
-    );
-  }
-}
-
-/// The ⋮ button that stands for the window's right-click menu.
-class MoreBtn extends StatelessWidget {
-  final void Function(Offset at) onTap;
-  final double size;
-  final Color color;
-  const MoreBtn({super.key, required this.onTap, this.size = 40, this.color = C.muted});
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: context.l10n.more,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTapUp: (d) => onTap(d.globalPosition),
-            onTap: () {},
-            child: Icon(Icons.more_vert, size: 20, color: color),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// The bottom message (app.js toast).
