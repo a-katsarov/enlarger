@@ -32,6 +32,14 @@ typedef _AllocD = Pointer<Void> Function(int);
 typedef _FreeC = Void Function(Pointer<Void>);
 typedef _FreeD = void Function(Pointer<Void>);
 typedef _VersionC = Pointer<Utf8Char> Function();
+typedef _PreviewOptsC = Int32 Function(Pointer<Void>, Pointer<Utf8Char>, Pointer<Utf8Char>);
+typedef _PreviewOptsD = int Function(Pointer<Void>, Pointer<Utf8Char>, Pointer<Utf8Char>);
+typedef _LutCheckC = Int32 Function(Pointer<Void>, Pointer<Utf8Char>, Pointer<Utf8Char>);
+typedef _LutCheckD = int Function(Pointer<Void>, Pointer<Utf8Char>, Pointer<Utf8Char>);
+typedef _FrameSizeC = Int32 Function(Pointer<Utf8Char>, Pointer<Int32>, Pointer<Int32>, Pointer<Int32>);
+typedef _FrameSizeD = int Function(Pointer<Utf8Char>, Pointer<Int32>, Pointer<Int32>, Pointer<Int32>);
+typedef _PreviewLutC = Int32 Function(Pointer<Void>, Pointer<Utf8Char>, Pointer<Utf8Char>, Double, Int32, Pointer<Utf8Char>, Pointer<Utf8Char>);
+typedef _PreviewLutD = int Function(Pointer<Void>, Pointer<Utf8Char>, Pointer<Utf8Char>, double, int, Pointer<Utf8Char>, Pointer<Utf8Char>);
 
 /// A byte of a NUL-terminated UTF-8 string (package:ffi is not needed for these few strings).
 final class Utf8Char extends Opaque {}
@@ -54,7 +62,20 @@ class MfdevLib {
         _embedded = l.lookupFunction<_EmbeddedC, _EmbeddedD>('mfdev_embedded_jpeg'),
         _alloc = l.lookupFunction<_AllocC, _AllocD>('mfdev_alloc'),
         _free = l.lookupFunction<_FreeC, _FreeD>('mfdev_free'),
-        _version = l.lookupFunction<_VersionC, _VersionC>('mfdev_version');
+        _version = l.lookupFunction<_VersionC, _VersionC>('mfdev_version'),
+        // own LUTs (core: mfdev_lut_*): looked up only if the library has them, so an older core still loads
+        _lutInputs = l.providesSymbol('mfdev_lut_inputs') ? l.lookupFunction<_VersionC, _VersionC>('mfdev_lut_inputs') : null,
+        _lutCheck = l.providesSymbol('mfdev_lut_check') ? l.lookupFunction<_LutCheckC, _LutCheckD>('mfdev_lut_check') : null,
+        _previewLut = l.providesSymbol('mfdev_preview_lut') ? l.lookupFunction<_PreviewLutC, _PreviewLutD>('mfdev_preview_lut') : null,
+        // own profiles (core: mfdev_preview_opts, mfdev_profile_limits)
+        _previewOpts = l.providesSymbol('mfdev_preview_opts') ? l.lookupFunction<_PreviewOptsC, _PreviewOptsD>('mfdev_preview_opts') : null,
+        _profileLimits = l.providesSymbol('mfdev_profile_limits') ? l.lookupFunction<_VersionC, _VersionC>('mfdev_profile_limits') : null,
+        // the frames beside the one on the easel read ahead (core: mfdev_preview_prefetch)
+        _previewPrefetch = l.providesSymbol('mfdev_preview_prefetch')
+            ? l.lookupFunction<_PreviewOptsC, _PreviewOptsD>('mfdev_preview_prefetch')
+            : null,
+        // the print's size from the RAW's tags (core: mfdev_frame_size)
+        _frameSize = l.providesSymbol('mfdev_frame_size') ? l.lookupFunction<_FrameSizeC, _FrameSizeD>('mfdev_frame_size') : null;
 
   static MfdevLib? _instance;
 
@@ -87,6 +108,60 @@ class MfdevLib {
   final _AllocD _alloc;
   final _FreeD _free;
   final Pointer<Utf8Char> Function() _version;
+  final Pointer<Utf8Char> Function()? _lutInputs;
+  final _LutCheckD? _lutCheck;
+  final _PreviewLutD? _previewLut;
+  final _PreviewOptsD? _previewOpts;
+  final Pointer<Utf8Char> Function()? _profileLimits;
+  final _PreviewOptsD? _previewPrefetch;
+  final _FrameSizeD? _frameSize;
+
+  /// The print [raw] gives, from its tags: (w, h, border), the frame before the border and the half size and the
+  /// border's width on each side; null when it cannot be told or the core is older. Blocks while the core opens the
+  /// RAW (behind a read under way): call it from a worker isolate.
+  (int, int, int)? frameSize(String raw) {
+    final f = _frameSize;
+    if (f == null) return null;
+    final out = _alloc(12).cast<Int32>();
+    try {
+      final ok = _withStr(raw, (r) => f(r, out, out + 1, out + 2)) == 0;
+      return ok ? (out[0], out[1], out[2]) : null;
+    } finally {
+      _free(out.cast<Void>());
+    }
+  }
+
+  /// The core can read a frame ahead for its preview (mfdev_preview_prefetch).
+  bool get hasPrefetch => _previewPrefetch != null;
+
+  /// The frame read small and kept for its preview, without developing it (the preview's options).
+  int previewPrefetch(Pointer<Void> job, String raw, String optionsJson) =>
+      _withStr(raw, (r) => _withStr(optionsJson, (o) => _previewPrefetch!(job, r, o)));
+
+  /// The core takes own profiles (the preview with all its settings in one JSON object).
+  bool get hasProfiles => _previewOpts != null;
+
+  /// The profile keys' ranges ({"grain_size": [0.25, 4], ...}), or {} with an older core.
+  Map<String, dynamic> get profileLimits =>
+      _profileLimits == null ? const {} : jsonDecode(_str(_profileLimits())) as Map<String, dynamic>;
+
+  /// The preview with all its settings in one JSON object (film, ev, long_edge, lut, the profile keys, ...).
+  int previewOpts(Pointer<Void> job, String raw, String optionsJson) =>
+      _withStr(raw, (r) => _withStr(optionsJson, (o) => _previewOpts!(job, r, o)));
+
+  /// The core can take an own LUT (.cube) in place of a film's colour table.
+  bool get hasLuts => _lutInputs != null && _lutCheck != null && _previewLut != null;
+
+  /// The LUT input formats the core knows (JSON array: logc3, slog3, cineon, rec709, srgb, linear).
+  List<String> get lutInputs => _lutInputs == null ? const [] : [for (final v in jsonDecode(_str(_lutInputs())) as List) '$v'];
+
+  /// Checks a .cube file for [input]; the job's result is the core's JSON ({"size": …} or {"error": …}).
+  int lutCheck(Pointer<Void> job, String cube, String input) =>
+      _withStr(cube, (c) => _withStr(input, (i) => _lutCheck!(job, c, i)));
+
+  /// A preview with an own LUT in place of the film's table.
+  int previewLut(Pointer<Void> job, String raw, String film, double ev, int longEdge, String lut, String input) => _withStr(
+      raw, (r) => _withStr(film, (f) => _withStr(lut, (t) => _withStr(input, (i) => _previewLut!(job, r, f, ev, longEdge, t, i)))));
 
   String get version => _str(_version());
   String jobStage(Pointer<Void> job) => _str(_jobStage(job));

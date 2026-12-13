@@ -19,7 +19,9 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+# Enlarger's own rule: the same version as the desktop app (desktop/gui/package.json), and as build number the
+# versionCode X*1000000 + Y*1000 + Z (0.2.0 -> 2000). A release checks it (.github/workflows/release.yml).
+version: 0.2.0+2000
 
 environment:
   sdk: ^3.14.2
@@ -68,29 +70,57 @@ flutter:
   uses-material-design: true
 
   # The one assets list of the app (shared: add other entries here). UI: the desktop window's logo and
-  # fonts (SIL OFL, assets/fonts/OFL.txt).
+  # the fonts' licences (SIL OFL 1.1, assets/fonts/OFL-*.txt).
   assets:
     - assets/images/
-    - assets/fonts/OFL.txt
+    - assets/fonts/OFL-SofiaSans.txt
+    - assets/fonts/OFL-OverpassMono.txt
+    - assets/fonts/OFL-Oswald.txt
     # the licence texts shown on the licence page (links to /LICENSE and core/third_party)
     - assets/licenses/
     # the darkroom's films.json and film tables (a link to ../core/data, shared with the desktop app), unpacked by
     # lib/engine/darkroom_data.dart for the native core
     - assets/data/
     - assets/data/tables/
+  # Sofia Sans (text), Sofia Sans Condensed (headings, the film boxes), Overpass Mono (figures, labels,
+  # paths), Oswald only in the word ENLARGER: static instances of google/fonts' variable files, one per
+  # weight used. Sofia Sans draws the Bulgarian forms of Cyrillic by default; Overpass Mono through its
+  # 'locl' feature for the language bg (the app's locale).
   fonts:
-    - family: Fira Sans
+    - family: Sofia Sans
       fonts:
-        - asset: assets/fonts/FiraSans-Medium.ttf
+        - asset: assets/fonts/SofiaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/SofiaSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/FiraSans-SemiBold.ttf
+        - asset: assets/fonts/SofiaSans-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/FiraSans-Bold.ttf
+        - asset: assets/fonts/SofiaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/SofiaSans-ExtraBold.ttf
+          weight: 800
+    - family: Sofia Sans Condensed
+      fonts:
+        - asset: assets/fonts/SofiaSansCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/SofiaSansCondensed-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/SofiaSansCondensed-ExtraBold.ttf
+          weight: 800
+    - family: Overpass Mono
+      fonts:
+        - asset: assets/fonts/OverpassMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/OverpassMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/OverpassMono-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/OverpassMono-Bold.ttf
           weight: 700
     - family: Oswald
       fonts:
-        - asset: assets/fonts/Oswald-SemiBold.ttf
-          weight: 600
+        - asset: assets/fonts/Oswald-Bold.ttf
+          weight: 700
   # end UI
 
   # To add assets to your application, add an assets section, like this:

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
 // The prints, full screen, one after another, with pinch zoom (the desktop opens them in the system's
-// viewer). They are in the gallery as well (Pictures/M-Film).
+// viewer). They are in the gallery as well (Pictures/Enlarger).
 import 'dart:io';
 import 'dart:math' as math;
 

@@ -42,6 +42,28 @@ class NativeDarkroomEngine implements DarkroomEngine {
   }
 
   @override
+  void setThreads(int threads) => _lib.setThreads(threads);
+
+  @override
+  Future<Map<String, dynamic>> lutCheck(String cubePath, String input) async {
+    if (!_lib.hasLuts) return {'ok': false, 'error': 'other', 'detail': 'this core takes no own LUTs'};
+    final r = await _runJob(_Req(_Kind.lutCheck, cubePath, film: input));
+    Map<String, dynamic> info = {};
+    try {
+      if (r.info.isNotEmpty) info = jsonDecode(r.info) as Map<String, dynamic>;
+    } on FormatException {
+      info = {};
+    }
+    return {...info, 'ok': r.status == 0, if (r.status != 0) 'detail': r.error};
+  }
+
+  @override
+  Future<FrameSize?> frameSize(String rawPath) async {
+    final s = await _frameSizeInIsolate(rawPath);
+    return s == null ? null : FrameSize(s.$1, s.$2, s.$3);
+  }
+
+  @override
   Future<Uint8List?> embeddedJpeg(String rawPath) async {
     final r = await _runJob(_Req(_Kind.embedded, rawPath));
     if (r.status != 0 || r.result.isEmpty) return null;
@@ -49,11 +71,42 @@ class NativeDarkroomEngine implements DarkroomEngine {
   }
 
   @override
-  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200}) async {
+  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200, Map<String, Object?> options = const {}}) async {
     final dir = _dir;
+    if (options.isNotEmpty) {
+      if (!_lib.hasProfiles) throw Exception('preview failed: this core takes no profiles');
+      final opts = jsonEncode({'film': filmKey, 'ev': ev, 'long_edge': longEdge, 'data_dir': dir, ...options});
+      final r = await _runJob(_Req(_Kind.previewOpts, rawPath, opts: opts, dataDir: dir));
+      if (r.status != 0) throw Exception('preview failed: ${r.error}');
+      return r.result;
+    }
     final r = await _runJob(_Req(_Kind.preview, rawPath, film: filmKey, ev: ev, longEdge: longEdge, dataDir: dir));
     if (r.status != 0) throw Exception('preview failed: ${r.error}');
     return r.result;
+  }
+
+  @override
+  PreviewPrefetch prefetchPreview(String rawPath, String filmKey, {int longEdge = 1200, Map<String, Object?> options = const {}}) {
+    if (!_lib.hasPrefetch) return PreviewPrefetch.none();
+    final opts = jsonEncode({'film': filmKey, 'long_edge': longEdge, 'data_dir': _dir, ...options});
+    // the job made here, so it can be cancelled from here while a worker isolate reads
+    final job = _lib.jobNew();
+    var freed = false;
+    Future<bool> run() async {
+      try {
+        final status = await _prefetchInIsolate(job.address, rawPath, opts);
+        return status == 0 && _lib.jobInfo(job).contains('true');
+      } catch (_) {
+        return false;
+      } finally {
+        freed = true;
+        _lib.jobFree(job);
+      }
+    }
+
+    return PreviewPrefetch(run(), () {
+      if (!freed) _lib.jobCancel(job);
+    });
   }
 
   @override
@@ -70,6 +123,9 @@ class NativeDarkroomEngine implements DarkroomEngine {
       'film_note': options.filmNote,
       'when': ?options.when,
       'frame_name': ?options.frameName,
+      'lut': ?options.lut,
+      'lut_input': ?options.lutInput,
+      ...options.extra,
       'data_dir': _dir,
     });
     late StreamController<DevelopProgress> ctl;
@@ -158,7 +214,12 @@ class NativeDarkroomEngine implements DarkroomEngine {
 Future<int> _developInIsolate(int addr, String raw, String out, String opts) =>
     Isolate.run(() => MfdevLib.instance.develop(Pointer<Void>.fromAddress(addr), raw, out, opts));
 
-enum _Kind { develop, preview, embedded }
+Future<(int, int, int)?> _frameSizeInIsolate(String raw) => Isolate.run(() => MfdevLib.instance.frameSize(raw));
+
+Future<int> _prefetchInIsolate(int addr, String raw, String opts) =>
+    Isolate.run(() => MfdevLib.instance.previewPrefetch(Pointer<Void>.fromAddress(addr), raw, opts));
+
+enum _Kind { develop, preview, previewOpts, lutCheck, embedded }
 
 class _Req {
   _Req(this.kind, this.raw, {this.out = '', this.opts = '', this.film = '', this.ev = 0, this.longEdge = 0,
@@ -182,6 +243,11 @@ _JobResult _work(_Req req) {
       case _Kind.preview:
         if (req.dataDir.isNotEmpty) lib.init(req.dataDir);
         status = lib.preview(job, req.raw, req.film, req.ev, req.longEdge);
+      case _Kind.previewOpts:
+        if (req.dataDir.isNotEmpty) lib.init(req.dataDir);
+        status = lib.previewOpts(job, req.raw, req.opts);
+      case _Kind.lutCheck:
+        status = lib.lutCheck(job, req.raw, req.film);
       case _Kind.embedded:
         status = lib.embeddedJpeg(job, req.raw) < 0 ? -1 : 0;
     }

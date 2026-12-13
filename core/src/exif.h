@@ -44,6 +44,10 @@ std::vector<uint8_t> make_exif(const RawTags& src, const std::string& descriptio
 // gui_api.embedded_jpeg(): the big JPEG Canon keeps in IFD0 of a CR2 (or empty)
 std::vector<uint8_t> embedded_jpeg(const std::string& path, int* orientation = nullptr);
 
+// a JPEG a viewer can show (baseline, extended or progressive; not lossless, as some RAWs keep
+// the frame itself)
+bool viewable_jpeg(const uint8_t* p, size_t n);
+
 // the RAW's capture time as "YYYY-MM-DD HH:MM:SS" (DateTimeOriginal, else DateTime), or ""
 std::string capture_time(const RawTags& t);
 

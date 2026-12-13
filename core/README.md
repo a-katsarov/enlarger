@@ -7,10 +7,10 @@ phone comes out of the same code, and a change to the filters is made and tested
 
 | | |
 |---|---|
-| `src/` | the steps: `raw.cpp` (RAW to linear sRGB), `darkroom.cpp` (exposure, noise, softness, halation, grain, table), `engine.cpp` (a whole frame to JPEG with EXIF, the preview and the C interface) |
+| `src/` | the steps: `raw.cpp` (RAW to linear sRGB), `darkroom.cpp` (exposure, noise, softness, halation, grain, table), `lut.cpp` (own LUTs: a .cube in place of a film's table), `engine.cpp` (a whole frame to JPEG with EXIF, the preview and the C interface) |
 | `src/params.h` | the darkroom's constants in one place |
 | `include/mfdev.h` | the C interface used by both apps |
-| `python/darkroom.py` | the Python binding: `linear()`, `develop()`, `develop_frame()` and the parts that `filmcheck` measures |
+| `python/darkroom.py` | the Python binding: `linear()`, `preview_linear()`, `develop()`, `develop_frame()`, `lut_check()`, `load_lut()` and the parts that `filmcheck` measures |
 | `data/` | `films.json` and the colour tables (`tables/`), shared by both apps; the mobile app takes them through the link `mobile/assets/data` |
 | `cli/` | the build for the computer: `libmfdev.so`, the `mfdev` tool and `mfdev_stress` |
 | `tools/` | building, stress tests, updating the films from M-Film |
@@ -25,14 +25,90 @@ core/tools/build_host.sh          # for the computer: core/build/host/libmfdev.s
 `cmake` and `g++` are needed. For the phone, the core is built by the mobile app's Gradle (`core/CMakeLists.txt`).
 `desktop/setup.sh` calls the same script.
 
+## The exposure preview
+
+The preview (`mfdev_preview_opts` on the phone; `mfdev_preview_linear`, then `mfdev_develop_linear` on the
+computer, so both show the same print) reads the RAW at half size: LibRaw's `half_size` makes each 2 x 2 block of
+the sensor one pixel, without demosaicing, and the picture is then box-shrunk to `PREVIEW_W` (1296) on its longer side, as
+before, so its grain and softness keep their scale. That takes a quarter of the reading and none of the
+demosaicing; against the whole RAW shrunk alike, a developed preview differs by under 1 of 255 on average (up to
+about 6 at the 99th percentile, more on single sharp edges), its brightness the same. The camera's crop is
+halved with it (`frame_crop`). A sensor less than twice the preview's width, or one without a colour filter
+pattern, is read whole. The prints themselves are always developed from the whole RAW.
+
+The phone keeps the last four frames read small (`preview_jpeg`'s cache) and reads the next and the previous
+frame of the one on the easel ahead into it (`mfdev_preview_prefetch`, not developed); a preview asked for while
+its frame is read ahead waits for that read instead of reading it again.
+
+LibRaw runs on threads of the core's own that never end (`raw.cpp`, for OpenMP's sake on Android): one at first,
+more with `mfdev_set_raw_threads`, so the desktop reads several frames of a roll at once in one process
+(`gui_api.py serve`).
+
+The print's size, for the caption under the frame on the easel, comes from the RAW's tags (`mfdev_frame_size`;
+`darkroom.frame_size` in Python): LibRaw opens the file without unpacking it, and a RAW just read for its preview is
+not opened again (`raw_meta` keeps the tags of the last frames read). It gives the frame as the print is developed
+from the whole RAW (the camera's crop, an upright frame upright) and the width the film border adds on each side;
+the print is that plus twice the border with *border*, each side halved and rounded up with *half*.
+
 ## Settings for trying things out
 
 `tools/filmcheck.py` tries other values of the five constants `GRAIN_SHARED`, `GRAIN_SCALES`, `GRAIN_RGB`,
 `CHROMA_SIGMA` and `SENSOR_QUIET`. They are passed with every frame (`"knobs"` in `mfdev_develop_linear`); without
 them the values from `params.h` apply, that is, the ones the apps develop with.
 
+## Own LUTs
+
+A `.cube` file (Adobe Cube LUT 1.0, 1D or 3D, up to 256 points a side on a computer, see below for a phone) can
+take the place of a film's colour
+table: the rest of the film (exposure, softness, edge effect, halation, grain, dust, border) stays.
+`src/lut.h` turns the .cube into a table of the darkroom's own kind, so the grain still works before the table.
+The .cube's input is one of `logc3` (ARRI LogC3 EI 800, ALEXA Wide Gamut 3), `slog3` (Sony S-Log3,
+S-Gamut3.Cine), `slog3sg3` (Sony S-Log3, S-Gamut3), `cineon`, `rec709`, `srgb`, `linear`; its output is taken as the print's sRGB. In the C
+interface: `mfdev_lut_check`, `mfdev_lut_inputs`, `mfdev_preview_lut` and the options `"lut"`, `"lut_input"`
+of `mfdev_develop` and `mfdev_develop_linear`; in Python `darkroom.load_lut(path, input)`, which `develop()`
+and `develop_frame(..., lut=...)` take; on the command line `mfdev develop ... --lut F.cube --lut-input srgb`.
+The desktop app has no .cube reader of its own: the window's check when a profile gets a .cube
+(`gui_api.py profile-check`), `develop.py --lut` and the preview all go through `lut_check()` and `load_lut()`, so
+they accept and refuse the same files, with the same error codes (`LutError.code`), which the window translates.
+
+Its 3D table may have up to 256 points a side (the specification's most; 256^3 takes 201 MB), and on a computer
+that is what is accepted. A phone or tablet is sparing: `mfdev_lut_check` reads the file without loading it and
+says in `"bytes"` what loading it will take, the app compares that with the memory free and warns, and refuses
+with a plain reason only when it really does not fit; the develop and preview calls take `"lut_max_size"` to
+refuse a bigger table (`too_big`) before its memory is taken.
+
+## Own profiles
+
+A stock film stays as it is in `data/films.json`; an own profile is a base film, optionally an own LUT, and
+the base's values scaled (`src/profile.h`): `grain_size`, `grain_amount`, `halation`, `softness` (times the
+base's), `no_grain`, `film_wb` (the base film's white balance) and `kelvin` (another one). Without them the
+base film develops exactly as itself. In Python: `darkroom.Profile(base, **settings)`, the base a film's table
+(`load_table`) or an own LUT (`load_lut`); `PROFILE_LIMITS` gives the ranges. ISO does not change the
+developing: the core measures each frame's noise itself (`sensor_quiet`), so a profile's ISO is only the label on
+its box in the apps.
+
+The desktop app keeps its profiles in its settings (with a copy of each .cube in its data) and hands
+`develop.py` and the preview (`gui_api.py preview` and `serve`) the one a roll is developed with as options: `--film BASE --lut F.cube
+--lut-input FORMAT --grain-size X --grain-amount X --halation X --softness X --kelvin K --no-grain --film-wb`.
+A roll loaded by hand (another make, no roll log) is developed with `film_wb`, an M-Film roll without it (the
+camera already shot at the film's white balance); a profile's own `kelvin` wins over both.
+
+## Other makes
+
+LibRaw reads every make's RAW (CR2, CR3, NEF, ARW, ORF, RW2, RWL, PEF, DNG, ...) the same way: black and white
+levels, the camera's white balance and LibRaw's colour matrix for the model. An M-Film camera shoots at its
+film's white balance; for other makes `"film_wb"` gives the film's own in place of the camera's: the white of
+the film's colour temperature (CIE daylight from 4000 K, a Planckian radiator below) through the same colour
+matrix LibRaw renders with, made grey. Where a frame clips is found for
+12-, 14- and 16-bit RAWs; the tags (camera, date, exposure) and the JPEG inside are read from the TIFF
+directories, or through LibRaw where a make keeps them elsewhere. `tools/check_brands.py` develops sample RAWs
+of each make (public domain, from raw.pixls.us) and compares them with the camera's own JPEG.
+
 ## Checks
 
+- `tools/test_host.sh`: the core's own checks that need no RAW (`cli/mfdev_test.cpp`, `tools/test_lut.py`);
+  it builds the core first. The desktop's tests (`desktop/README.md`, *Tests*) use the built core as well.
+- `tools/check_brands.py`: other makes' RAWs through the core (`--fetch DIR` downloads the samples).
 - `tools/stress_host.sh`: the C interface under load from many threads, usually with AddressSanitizer and
   ThreadSanitizer as well.
 - `tools/build_android_stress.sh` and `tools/device_stress.sh`: the same on a phone.

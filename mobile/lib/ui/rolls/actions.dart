@@ -58,6 +58,7 @@ class RollActions {
       if (r.canKeep) MenuAction(_l.keepRawMenu, () => keepRaw(r), icon: Icons.download),
       if (r.hasLocal) MenuAction(_l.deleteFromPhone, () => trashFromPhone(r), icon: Icons.phone_android),
       if (r.inCamera) MenuAction(_l.rewindRoll, () => rewind(r), icon: Icons.rotate_left),
+      if (_c.reopenWhy(r) == null) MenuAction(_l.reopenMenu, () => reopen(r), icon: Icons.replay_circle_filled_outlined),
       if (!r.broken && r.usable.isNotEmpty) MenuAction(_l.developAsOther, () => pickFilm(r), icon: Icons.camera_roll_outlined),
       if (r.canDeleteFromCard) MenuAction(_l.deleteFromCard, () => deleteFromCard(r), danger: true, icon: Icons.delete_outline),
     ];
@@ -165,6 +166,84 @@ class RollActions {
       _toast(l.busyCardWrite);
     } catch (_) {
       _toast(l.rewindNotDone(r.label), 6000);
+    }
+  }
+
+  /// Why the roll cannot go back in the camera, in words (null: it can).
+  String? reopenWhyText(Roll r) => switch (_c.reopenWhy(r)) {
+        null => null,
+        'not_last' => _l.reopenNotLast,
+        'full' => _l.reopenFull,
+        'open' => _l.reopenOpen,
+        _ => _l.reopenWhyCard,
+      };
+
+  /// “Put back in the camera to finish…”: the card's last roll goes back in the camera to shoot the frames
+  /// left (app.js reopenModal), with what will be written and, for frames counted with no photo, a warning.
+  Future<void> reopen(Roll r) async {
+    final l = _l;
+    final ReopenResult dry;
+    try {
+      dry = await _c.reopenPlan(r);
+    } on BusyException {
+      _toast(l.busyCardWrite);
+      return;
+    } catch (_) {
+      _toast(l.cardUnreadable);
+      return;
+    }
+    if (dry.error != null) {
+      _toast(
+          switch (dry.error) {
+            'not_last' => l.reopenNotLast,
+            'full' => l.reopenFull,
+            'open' => l.reopenOpen,
+            'no_cfg' => l.reopenNoCfg,
+            _ => l.cardUnreadable,
+          },
+          5000);
+      return;
+    }
+    if (!context.mounted) return;
+    final gone = dry.removed.length;
+    final span = gone > 0 ? l.reopenSpan(gone, dry.shot + 1, dry.shot + gone) : '';
+    final go = await showModal<bool>(
+      context,
+      title: l.reopenTitle(r.label),
+      body: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 10),
+          child: Text(l.reopenText(dry.shot + 1, l.frameCount(dry.left))),
+        ),
+        DelList([
+          (l.framesShot, '${l.shotOf(dry.shot, dry.exposures)}${dry.shotNow != dry.shot ? l.reopenShotNow(dry.shotNow) : ''}'),
+          if (gone > 0) (l.reopenRemoved(span), l.reopenNotOnCard),
+          if (dry.wasRewound) (l.reopenRemoveRewound, baseName(dry.log ?? '')),
+          (l.reopenLoaded, 'ML/SETTINGS/${baseName(dry.cfg ?? '')}'),
+        ]),
+        if (gone > 0) DelWarn(l.reopenWarn(gone, '${span[0].toUpperCase()}${span.substring(1)}')),
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(l.reopenFinal, style: const TextStyle(fontSize: 14)),
+        ),
+      ]),
+      actions: (context, _) => [
+        Btn(l.cancel, kind: BtnKind.ghost, small: true, onPressed: () => Navigator.of(context).pop(false)),
+        Btn(l.reopenGo, small: true, onPressed: () => Navigator.of(context).pop(true)),
+      ],
+    );
+    if (go != true) return;
+    try {
+      final res = await _c.reopen(r);
+      if (!res.reopened) {
+        _toast(res.error == 'cfg_failed' ? l.reopenFailedCfg(r.label) : l.reopenFailed(r.label), 6000);
+      } else {
+        _toast(l.reopenDone(r.label, res.shot + 1), 5000);
+      }
+    } on BusyException {
+      _toast(l.busyCardWrite);
+    } catch (_) {
+      _toast(l.reopenFailed(r.label), 6000);
     }
   }
 
@@ -288,7 +367,7 @@ class RollActions {
   /// “Delete from the phone…”: the RAW copies only, or the whole roll folder. Nothing on the card changes.
   Future<void> trashFromPhone(Roll r) async {
     final l = _l;
-    final kept = r.usable.where((f) => f.kept).length, prints = r.usable.where((f) => f.developed).length;
+    final kept = r.usable.where((f) => f.kept).length, prints = r.frames.where((f) => f.developed).length;
     final fromKept = !r.onCard;
     var rawOnly = kept > 0;
     final lib = _c.library;
@@ -409,7 +488,7 @@ class RollActions {
             look: CanisterLook.of(own, r.film),
             title: l.rollsOwnFilm,
             sub: own == null ? l.unknownToVersion(r.film) : '${own.displayTitle} · ${filmKind(l, own)} · ISO ${own.iso}',
-            on: !_c.selection.film.containsKey(r.number),
+            on: !_c.selection.film.containsKey(r.key),
             onTap: own == null ? null : () => Navigator.of(context).pop(''),
           ),
           for (final f in shown)
@@ -417,7 +496,7 @@ class RollActions {
               look: CanisterLook.of(f, f.key),
               title: f.displayTitle,
               sub: '${filmKind(l, f)} · ISO ${f.iso}',
-              on: _c.selection.film.containsKey(r.number) && f.key == current,
+              on: _c.selection.film.containsKey(r.key) && f.key == current,
               onTap: () => Navigator.of(context).pop(f.key),
             ),
           if (shown.isEmpty) Padding(padding: const EdgeInsets.all(20), child: Text(l.noSuchFilm, textAlign: TextAlign.center)),
@@ -428,13 +507,13 @@ class RollActions {
     if (key == null) return;
     final s = _c.selection;
     if (key.isEmpty || key == r.film) {
-      s.film.remove(r.number);
-      if (!r.known) s.frames[r.number] = {};
+      s.film.remove(r.key);
+      if (!r.known) s.frames[r.key] = {};
     } else {
       final wasDevelopable = s.canDevelop(r);
-      s.film[r.number] = key;
+      s.film[r.key] = key;
       // a roll that could not be developed before: its new frames chosen, as after reading the card
-      if (!wasDevelopable && s.of(r).isEmpty) s.frames[r.number] = {for (final f in r.undeveloped) f.name};
+      if (!wasDevelopable && s.of(r).isEmpty) s.frames[r.key] = {for (final f in r.undeveloped) f.name};
       _toast(l.willDevelopAs(r.label, _c.films[key]?.displayTitle ?? key));
     }
     _ui.touch();

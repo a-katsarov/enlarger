@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../domain/enlarger_controller.dart';
 import '../domain/films.dart';
+import '../ui/platform/system.dart';
 import 'engine_provider.dart';
 
 Future<FilmCatalog> loadFilms({AssetBundle? bundle}) async {
@@ -30,6 +31,8 @@ Future<EnlargerController> createController() async {
   final films = await loadFilms();
   final engine = await createEngine();
   final c = await EnlargerController.android(engine: engine, films: films);
+  // an own LUT is weighed against the memory free (ActivityManager.MemoryInfo)
+  c.freeMemory = SystemBridge.availableMemory;
   await c.start();
   return c;
 }

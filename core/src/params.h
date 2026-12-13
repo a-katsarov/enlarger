@@ -133,7 +133,7 @@ constexpr unsigned char STAMP_RGB[3] = {255, 142, 44};
 
 // ---- develop.py / gui_api.py ---------------------------------------------------------
 constexpr int JPEG_QUALITY = 95;            // develop.py --quality default
-constexpr int PREVIEW_W = 1296;             // gui_api.PREVIEW_W
+constexpr int PREVIEW_W = 1296;             // gui_api.PREVIEW_W: the preview's longer side
 constexpr int PREVIEW_QUALITY = 88;         // gui_api.preview
 constexpr const char* SOFTWARE = "Enlarger (M-Film)";  // develop.py exif_for (0x0131)
 

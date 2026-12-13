@@ -6,6 +6,16 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- Developing goes on with the screen locked and in another app (DevelopService.kt): a foreground service
+         with its notification (“Developing: 3 of 12”, “Stop”) and a partial wake lock while a run is under way.
+         Its type is mediaProcessing on Android 15+, dataSync on Android 10 to 14 (no mediaProcessing there). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" android:maxSdkVersion="34" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- A camera on the USB cable (OTG, PTP): optional, the app runs without a USB host. -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <!-- localeConfig: the app's languages (English, Bulgarian) for Android 13+'s per-app language setting;
          the app follows it when its own language setting is "System". -->
     <application
@@ -36,6 +46,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <service
+            android:name=".DevelopService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProcessing|dataSync" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

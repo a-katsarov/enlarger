@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mfilm_enlarger/domain/models.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mfilm_enlarger/app/app.dart';
 import 'package:mfilm_enlarger/domain/enlarger_controller.dart';
@@ -67,7 +68,11 @@ class Harness {
   /// Builds the card and library; [card]: the card is in and open (else the connect screen). The app's
 /// language is the settings' (default 'system': the phone's, English in the tests unless
 /// [setDeviceLocales] says otherwise).
-  static Future<Harness> create({bool card = true, EnlargerSettings? settings}) async {
+  /// [legacy]: roll folders of prints in an older place (Pictures/M-Film), to be moved.
+  /// [cfg]: the camera's settings file on the card (ML/SETTINGS/FILMOS.CFG).
+  /// [unrolled]: that many RAW photos of another make (DCIM/100NIKON/DSC_000N.NEF) that no roll's log names.
+  static Future<Harness> create(
+      {bool card = true, EnlargerSettings? settings, List<String> legacy = const [], String? cfg, int unrolled = 0}) async {
     final root = await Directory.systemTemp.createTemp('mfilm_ui_');
     await buildManifest(syntheticManifest(), root);
     await Directory('${root.path}/card').rename('${root.path}/EOS_DIGITAL');
@@ -87,6 +92,23 @@ class Harness {
       }
       k++;
     }
+    for (final d in legacy) {
+      await Directory('${root.path}/old/$d').create(recursive: true);
+      for (final n in ['IMG_0001.jpg', 'IMG_0002.jpg']) {
+        await File('${root.path}/old/$d/$n').writeAsBytes(photos[0]);
+      }
+    }
+    for (var i = 1; i <= unrolled; i++) {
+      final d = Directory('${root.path}/EOS_DIGITAL/DCIM/100NIKON');
+      await d.create(recursive: true);
+      final f = File('${d.path}/DSC_000$i.NEF');
+      await f.writeAsBytes(fakeCr2(photos[i % photos.length], photos[i % photos.length].length + 200));
+      await f.setLastModified(DateTime(2026, 12, 1, 10, 0, 10 - i));
+    }
+    if (cfg != null) {
+      await Directory('${root.path}/EOS_DIGITAL/ML/SETTINGS').create(recursive: true);
+      await File('${root.path}/EOS_DIGITAL/ML/SETTINGS/FILMOS.CFG').writeAsString(cfg);
+    }
     final settingsFile = File('${root.path}/settings.json');
     if (settings != null) await SettingsStore(settingsFile).save(settings);
     final films = FilmCatalog.parse(File('test/fixtures/films.json').readAsStringSync(),
@@ -96,7 +118,7 @@ class Harness {
     final c = EnlargerController(
       engine: engine,
       access: access,
-      library: DirectoryLibrary('${root.path}/lib'),
+      library: DirectoryLibrary('${root.path}/lib', legacy: '${root.path}/old'),
       films: films,
       settingsStore: SettingsStore(settingsFile),
       cacheDir: Directory('${root.path}/cache'),
@@ -123,13 +145,18 @@ class Harness {
 /// The app's fonts (tests use a placeholder font otherwise).
 Future<void> loadAppFonts() async {
   Future<ByteData> f(String p) => rootBundle.load(p);
-  final fira = FontLoader('Fira Sans')
-    ..addFont(f('assets/fonts/FiraSans-Medium.ttf'))
-    ..addFont(f('assets/fonts/FiraSans-SemiBold.ttf'))
-    ..addFont(f('assets/fonts/FiraSans-Bold.ttf'));
-  final oswald = FontLoader('Oswald')..addFont(f('assets/fonts/Oswald-SemiBold.ttf'));
-  await fira.load();
-  await oswald.load();
+  for (final (family, files) in const [
+    ('Sofia Sans', ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']),
+    ('Sofia Sans Condensed', ['SemiBold', 'Bold', 'ExtraBold']),
+    ('Overpass Mono', ['Regular', 'Medium', 'SemiBold', 'Bold']),
+    ('Oswald', ['Bold']),
+  ]) {
+    final loader = FontLoader(family);
+    for (final w in files) {
+      loader.addFont(f('assets/fonts/${family.replaceAll(' ', '')}-$w.ttf'));
+    }
+    await loader.load();
+  }
   try {
     final icons = FontLoader('MaterialIcons')..addFont(f('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
@@ -172,6 +199,15 @@ Widget localized(Widget home, {Locale locale = const Locale('en')}) => MaterialA
     );
 
 /// The app as main() runs it (its own localizations delegates and locale resolution).
+/// The rolls by their numbers, as the fixtures' cards have one roll of each number.
+extension RollsByNumber on Harness {
+  /// The roll numbered [n], or null.
+  Roll? rollNo(int n) => c.scan?.rolls.where((r) => r.number == n).firstOrNull;
+
+  /// The key ([Roll.key]) of the roll numbered [n].
+  String rk(int n) => rollNo(n)!.key;
+}
+
 Widget app(Harness h) => RepaintBoundary(key: shotKey, child: EnlargerApp(controller: h.c, ui: h.ui));
 
 /// The tests' FakeEngine, whose pictures are real: the JPEG inside each fake CR2.
@@ -182,7 +218,10 @@ class _PictureEngine extends FakeEngine {
   Future<Uint8List?> embeddedJpeg(String rawPath) async => await _dev.embeddedJpeg(rawPath) ?? super.embeddedJpeg(rawPath);
 
   @override
-  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200}) => _dev.preview(rawPath, filmKey, ev);
+  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200, Map<String, Object?> options = const {}}) {
+    previewOptions.add(options);
+    return _dev.preview(rawPath, filmKey, ev);
+  }
 
   @override
   Stream<DevelopProgress> develop(String rawPath, String outPath, DevelopOptions options) async* {

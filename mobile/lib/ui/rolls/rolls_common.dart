@@ -11,6 +11,7 @@ import '../format.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../ui_state.dart';
+import '../phone/source_sheet.dart';
 import '../widgets/common.dart';
 
 /// The open source: its name, what it is, and its numbers.
@@ -136,12 +137,9 @@ class SourcePanel extends StatelessWidget {
   }
 }
 
-/// “Another source”: the system's folder picker for the card's (or USB drive's) root.
-Future<void> pickSource(BuildContext context) async {
-  final u = Ui.read(context);
-  final l = context.l10n;
-  if (!await u.c.pickCard() && u.c.error != null) u.ui.toast(sourceErrorText(l, u.c.error!));
-}
+/// “Change the source…”: the choice of source (every card, a camera on the cable, the rolls on the phone, a
+/// folder of your choice), not the system's folder picker straight away.
+Future<void> pickSource(BuildContext context) => openSources(context);
 
 /// The list's switches: where (only when both are there), which, and “Select all”.
 class ListSwitches extends StatelessWidget {

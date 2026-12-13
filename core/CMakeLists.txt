@@ -92,7 +92,7 @@ add_dependencies(raw_r jpegturbo_ext)
 # ------------------------------------------------------------------ the port
 set(MF_SRC
   src/common.cpp src/json.cpp src/films.cpp src/pil.cpp src/nprandom.cpp
-  src/raw.cpp src/darkroom.cpp src/exif.cpp src/jpeg.cpp)
+  src/raw.cpp src/darkroom.cpp src/exif.cpp src/jpeg.cpp src/lut.cpp src/profile.cpp src/fileio.cpp)
 add_library(mfcore STATIC ${MF_SRC})
 target_include_directories(mfcore PUBLIC src include)
 target_compile_options(mfcore PRIVATE -Wall ${MF_FP_FLAGS})

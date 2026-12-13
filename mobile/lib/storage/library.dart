@@ -66,6 +66,24 @@ abstract class RollLibrary {
   /// Free space where the prints go, if known.
   Future<int?> freeBytes();
 
+  /// Where the prints were before (Pictures/M-Film), to show; '' when there is no older place.
+  String get legacyDisplayPath => '';
+
+  /// The rolls whose prints are still in the older place (NNN-YYYY-MM-DD).
+  Future<List<String>> legacyRolls() async => const [];
+
+  /// Asks the user once (where the system wants it) to move prints this install did not make itself; false
+  /// when they said no.
+  Future<bool> askToMoveLegacy() async => true;
+
+  /// Moves one roll's prints from the older place into the new one, without losing any: a print whose name
+  /// is taken there, or that may not be moved, stays where it was.
+  Future<({int moved, int left})> moveLegacyRoll(String dirName) async => (moved: 0, left: 0);
+
+  /// Asks (once, where the system wants it) to read prints this install did not make itself, e.g. after the
+  /// app was installed again: the rolls on the phone with only their prints are read from them.
+  Future<void> askToRead() async {}
+
   /// Absolute path of a print.
   String printPath(String dirName, String jpgName) => '${prints.root.path}/$dirName/$jpgName';
 
@@ -84,7 +102,45 @@ class DirectoryLibrary extends RollLibrary {
   /// Free space of a path, if the platform can tell.
   final Future<int?> Function(String path)? freeSpace;
 
-  DirectoryLibrary(String outPath, {this.trasher, this.freeSpace}) : _tree = DirectoryTree(outPath);
+  /// An older place of the prints, whose rolls can be moved here (tests of the move to Pictures/Enlarger).
+  final String? legacy;
+
+  DirectoryLibrary(String outPath, {this.trasher, this.freeSpace, this.legacy}) : _tree = DirectoryTree(outPath);
+
+  @override
+  String get legacyDisplayPath => legacy ?? '';
+
+  @override
+  Future<List<String>> legacyRolls() async {
+    final l = legacy;
+    if (l == null || !await Directory(l).exists()) return const [];
+    final out = <String>[];
+    await for (final d in Directory(l).list()) {
+      final name = d.path.split('/').last;
+      if (d is Directory && RegExp(r'^\d{3}-\d{4}-\d{2}-\d{2}(?:-(?:[2-9]|[1-9]\d+))?$').hasMatch(name) && await d.list().any((e) => e is File)) out.add(name);
+    }
+    return out..sort();
+  }
+
+  @override
+  Future<({int moved, int left})> moveLegacyRoll(String dirName) async {
+    final from = Directory('$legacy/$dirName');
+    final to = Directory('${_tree.root.path}/$dirName');
+    await to.create(recursive: true);
+    var moved = 0, left = 0;
+    await for (final f in from.list()) {
+      if (f is! File) continue;
+      final dst = File('${to.path}/${f.path.split('/').last}');
+      if (await dst.exists()) {
+        left++;
+        continue;
+      }
+      await f.rename(dst.path);
+      moved++;
+    }
+    if (await from.list().isEmpty) await from.delete();
+    return (moved: moved, left: left);
+  }
 
   @override
   DirectoryTree get prints => _tree;

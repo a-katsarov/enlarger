@@ -13,6 +13,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfilm_enlarger/engine/engine.dart';
+import 'package:mfilm_enlarger/domain/print_format.dart';
 import 'package:mfilm_enlarger/engine/native_engine.dart';
 
 final root = Directory.current.path;
@@ -97,6 +98,31 @@ void main() {
     expect(pv2.sublist(0, 2), [0xff, 0xd8]);
     expect(pv2, isNot(want));
   }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a frame read ahead: kept for its preview, the same print; cancelled, not kept', () async {
+    final copy = '${tmp.path}/ahead.CR2', other = '${tmp.path}/other.CR2';
+    await File(raw).copy(copy);
+    await File(raw).copy(other);
+    final want = await cliOut(['preview', copy, '${tmp.path}/ahead.jpg', '--film', 'trix400', '--long-edge', '1100'],
+        '${tmp.path}/ahead.jpg');
+    expect(await engine.prefetchPreview(copy, 'trix400', longEdge: 1100).done, isTrue, reason: 'read');
+    expect(await engine.prefetchPreview(copy, 'trix400', longEdge: 1100).done, isFalse, reason: 'kept already');
+    expect(await engine.preview(copy, 'trix400', 0, longEdge: 1100), want);
+    final p = engine.prefetchPreview(other, 'trix400', longEdge: 1100)..cancel();
+    expect(await p.done, isFalse, reason: 'cancelled');
+    expect(await engine.prefetchPreview(other, 'trix400', longEdge: 1100).done, isTrue, reason: 'not kept when cancelled');
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('the print size from the tags is the one develop gives, with the border at half size', () async {
+    final size = await engine.frameSize(raw);
+    expect(size, isNotNull);
+    final r = await engine.developWithInfo(
+        raw, '${tmp.path}/sized.jpg', const DevelopOptions(filmKey: 'portra400', half: true, border: true));
+    expect(r.status, 0, reason: r.error);
+    expect(printSize(size!, half: true, border: true), (r.info['w'], r.info['h']));
+    await File('${tmp.path}/not-a-raw.CR2').writeAsString('not a RAW');
+    expect(await engine.frameSize('${tmp.path}/not-a-raw.CR2'), isNull);
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 5)));
 
   test('embedded JPEG', () async {
     final j = await engine.embeddedJpeg(raw);

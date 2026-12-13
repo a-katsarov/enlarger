@@ -130,8 +130,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorNoDcim => 'There is no DCIM here: it is not a camera card.';
 
   @override
-  String get errorNoKept =>
-      'There are no rolls with copied RAW files on the phone yet.';
+  String get errorNoKept => 'There are no rolls on the phone yet.';
 
   @override
   String get errorUnreadable => 'The card could not be read.';
@@ -171,10 +170,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseCard => 'Choose the card…';
 
   @override
-  String get foundIt => 'Found it';
+  String get foundIt => 'The card is in';
 
   @override
-  String get openingIt => 'Opening it.';
+  String get openingIt => 'Reading its rolls.';
 
   @override
   String get theCard => 'The card';
@@ -255,11 +254,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get otherSource => 'Another source';
+  String get otherSource => 'Change the source…';
 
   @override
   String foldersLike(String name) {
-    return 'Folders like $name';
+    return 'A folder for each roll: $name';
   }
 
   @override
@@ -861,7 +860,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jpegQualitySub =>
-      'Colour is kept at full resolution (4:4:4). 95 is a good place to stop.';
+      'Colour at full resolution (4:4:4). Above 95 the file grows and the difference hardly shows.';
 
   @override
   String get extras => 'Extras';
@@ -1137,4 +1136,958 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get licencesLegalese =>
       'GPL-3.0-or-later. Not part of M-Film and not made by its authors.';
+
+  @override
+  String get again => 'Again';
+
+  @override
+  String get alreadyRewoundShort => 'already rewound';
+
+  @override
+  String backToOwnFilm(String film) {
+    return 'Back to $film';
+  }
+
+  @override
+  String get backToZero => 'Back to ±0';
+
+  @override
+  String get boxKindCinema => 'Cinema';
+
+  @override
+  String get boxKindCross => 'Slide · cross';
+
+  @override
+  String get boxKindMono => 'Black and white';
+
+  @override
+  String get boxKindNegative => 'Colour negative';
+
+  @override
+  String get boxKindSlide => 'Slide';
+
+  @override
+  String get busySource =>
+      'While developing or copying, the source does not change.';
+
+  @override
+  String get camera => 'Camera';
+
+  @override
+  String cameraByCable(String name) {
+    return '$name on the cable';
+  }
+
+  @override
+  String get cameraKicker => 'Camera on a cable';
+
+  @override
+  String get cameraSettingSub =>
+      'Connect the camera with a USB cable (OTG): it shows up among the sources and its rolls are only read. Rewinding and deleting stay with the card.';
+
+  @override
+  String cardNamed(String name) {
+    return 'Card $name';
+  }
+
+  @override
+  String get chooseAFilm => 'Choose a film';
+
+  @override
+  String get chooseShort => 'Choose';
+
+  @override
+  String get chooseSourceTip => 'Where the rolls come from';
+
+  @override
+  String chosenOf(int count, int total) {
+    return '$count of $total';
+  }
+
+  @override
+  String get contactSheet => 'Contact sheet';
+
+  @override
+  String get contactSheetSub =>
+      'After developing, one JPEG with all the roll\'s prints, their numbers, the film and the date, in the roll\'s folder.';
+
+  @override
+  String darkerBy(String stops) {
+    return 'Darker, $stops stop';
+  }
+
+  @override
+  String get decimalMark => '.';
+
+  @override
+  String get deleteFromCardSub =>
+      'The RAW files and the log · cannot be undone';
+
+  @override
+  String get deleteFromPhoneSub => 'Only the RAW copies, or the whole folder';
+
+  @override
+  String get developAgainSub => 'the developed frames are replaced';
+
+  @override
+  String developWith(String film) {
+    return 'Develop with $film';
+  }
+
+  @override
+  String developedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count developed photos',
+      one: '1 developed photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get developingNow => 'Developing';
+
+  @override
+  String get errorCameraRefused =>
+      'The camera did not open: allow the access, or it does not speak PTP.';
+
+  @override
+  String exposeFrames(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Expose $count frames',
+      one: 'Expose 1 frame',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get extraBorder => 'border';
+
+  @override
+  String get extraDate => 'date';
+
+  @override
+  String get extraDust => 'dust';
+
+  @override
+  String get extraSheet => 'contact sheet';
+
+  @override
+  String filmNowAndOwn(String now, String own) {
+    return 'now $now · on the roll: $own';
+  }
+
+  @override
+  String filmOwn(String film) {
+    return 'the roll\'s: $film';
+  }
+
+  @override
+  String filmUnknownWarning(String film) {
+    return 'This version does not know the roll\'s film ($film): choose what to develop it as.';
+  }
+
+  @override
+  String get filmWarningBefore => 'The camera shot with the settings for ';
+
+  @override
+  String get filmWarningAfter =>
+      '. With another film the result will not look as true.';
+
+  @override
+  String get folderOfChoice => 'Folder of your choice…';
+
+  @override
+  String get folderOfChoiceSub => 'A copy of a card, or a folder with DCIM';
+
+  @override
+  String frameCaption(String frame, String format, String size) {
+    return 'FRAME $frame · $format · $size';
+  }
+
+  @override
+  String frameCaptionNumber(String frame) {
+    return 'FRAME $frame';
+  }
+
+  @override
+  String frameDidNotComeOut(int frame, String why) {
+    return 'Frame $frame did not come out: $why.';
+  }
+
+  @override
+  String frameStops(String stops) {
+    return '$stops stop';
+  }
+
+  @override
+  String get framesKicker => 'Frames';
+
+  @override
+  String get goBack => 'Back';
+
+  @override
+  String get groupCinema => 'Cinema';
+
+  @override
+  String get groupColour => 'Colour';
+
+  @override
+  String get groupSlide => 'Slide';
+
+  @override
+  String get inCameraShort => 'in the camera';
+
+  @override
+  String get inTheCamera => 'in the camera';
+
+  @override
+  String get inTheGallery => 'In the gallery';
+
+  @override
+  String get keepRawAlready => 'already on the phone';
+
+  @override
+  String keepRawSub(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0, $size · then the roll opens without the card';
+  }
+
+  @override
+  String get lampLooking => 'the red lamp is on · looking for a card';
+
+  @override
+  String get lampOn => 'The lamp is on';
+
+  @override
+  String get lampReading => 'the red lamp is on · reading the card';
+
+  @override
+  String get needsAccessShort => 'Choose its main folder (the one with DCIM)';
+
+  @override
+  String get newVersionKicker => 'New version';
+
+  @override
+  String nextRoll(String roll, String film) {
+    return 'Next roll: $roll $film';
+  }
+
+  @override
+  String get noPrintsYet => 'nothing developed yet';
+
+  @override
+  String get noRollInEnlarger => 'No roll in the enlarger';
+
+  @override
+  String get noRollLede =>
+      'Connect the camera with a cable or put the card in a reader on the phone. The rolls show up by themselves.';
+
+  @override
+  String get noRollsOnPhoneYet => 'none yet';
+
+  @override
+  String get nothingChosen => 'No frames ticked';
+
+  @override
+  String get nothingToKeep => 'nothing to copy';
+
+  @override
+  String get nowOpen => 'now';
+
+  @override
+  String get onlyOnCard => 'only with a card';
+
+  @override
+  String get openStaysOpen =>
+      'What is open stays open until you choose something else.';
+
+  @override
+  String get otherFilmMenu => 'Another film…';
+
+  @override
+  String get otherFilmTag => 'other film';
+
+  @override
+  String get pace => 'Pace';
+
+  @override
+  String get paperFull => 'Full sheet';
+
+  @override
+  String get paperHalf => 'Half sheet';
+
+  @override
+  String get photosInGalleryBefore => 'The photos are in the gallery, in ';
+
+  @override
+  String get photosKicker => 'The photos';
+
+  @override
+  String get printSettingsLink => 'Size, pace, extras';
+
+  @override
+  String get printSheetTitle => 'The print';
+
+  @override
+  String printsInTime(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count prints in $time',
+      one: '1 print in $time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get readOnlyShort => 'read only';
+
+  @override
+  String get rewindSub => 'as “Rewind roll” in the camera';
+
+  @override
+  String rollBoxLabel(String roll, String film, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rolls',
+      one: '1 roll',
+    );
+    return 'Roll $roll, $film. Change the roll ($_temp0)';
+  }
+
+  @override
+  String get rollEvExplain =>
+      'Added to each frame\'s own correction: roll +1 and frame −½ develop at +½.';
+
+  @override
+  String get rollMoreTip =>
+      'More for the roll: keep the RAW files, open the folder, rewind, delete';
+
+  @override
+  String rollStops(String stops) {
+    return 'roll $stops';
+  }
+
+  @override
+  String rollTime(String secs) {
+    return 'roll $secs s';
+  }
+
+  @override
+  String rollsWithRawCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rolls',
+      one: '1 roll',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get screenStaysOn =>
+      'The screen stays on while developing: on iPhone developing goes on only while the app is in front.';
+
+  @override
+  String get sdCardLabel => 'A card from the camera going into the reader';
+
+  @override
+  String searchAmongFilms(int count) {
+    return 'Search among $count films';
+  }
+
+  @override
+  String secondsShort(String secs) {
+    return '$secs s';
+  }
+
+  @override
+  String get shareSheet => 'Share the sheet';
+
+  @override
+  String get sheetMaking => 'Making the sheet…';
+
+  @override
+  String get sheetNotMade => 'The contact sheet was not made.';
+
+  @override
+  String sheetSavedAt(String path) {
+    return 'The contact sheet is in $path.';
+  }
+
+  @override
+  String get sourceLabel => 'Source';
+
+  @override
+  String get speedFast => 'Fast';
+
+  @override
+  String get speedFastLower => 'fast';
+
+  @override
+  String get speedFastSub => 'All the cores: the fastest; the phone gets warm.';
+
+  @override
+  String get speedLight => 'Light';
+
+  @override
+  String get speedLightLower => 'light';
+
+  @override
+  String get speedLightSub =>
+      'A quarter of the cores: slower; the phone stays cool and the battery lasts longer.';
+
+  @override
+  String get speedMedium => 'Moderate';
+
+  @override
+  String get speedMediumLower => 'moderate';
+
+  @override
+  String get speedMediumSub => 'Half the cores.';
+
+  @override
+  String get statReady => 'ready';
+
+  @override
+  String get stateDeveloped => 'developed';
+
+  @override
+  String get stateJpeg => 'JPEG only';
+
+  @override
+  String get stateNoRaw => 'no RAW';
+
+  @override
+  String get stillInCameraShort =>
+      'the roll is still in the camera: rewind it first';
+
+  @override
+  String get stopAfterFrame => 'Stop after this frame';
+
+  @override
+  String get stopNow => 'Stop now';
+
+  @override
+  String get swipeFramesHint => 'Swipe for the next or the previous frame';
+
+  @override
+  String timerLabel(String secs, String stops) {
+    return 'Timer: $secs seconds, $stops stop';
+  }
+
+  @override
+  String get updateCheckFailed => 'Google Play did not answer.';
+
+  @override
+  String get updateCheckNow => 'Look now';
+
+  @override
+  String get updateChecking => 'Looking…';
+
+  @override
+  String get updateInstall => 'Update';
+
+  @override
+  String get updatesOnOpen => 'Look when the app opens';
+
+  @override
+  String get updatesOnOpenSub =>
+      'Asks Google Play when the app opens; Play downloads the new version and installs it when you restart the app.';
+
+  @override
+  String get usbHelp =>
+      'A camera shows up as a still image device (PTP). If it is not here, check the cable (it must carry data) and the camera\'s USB mode.';
+
+  @override
+  String get usbNothing => 'Nothing on the USB port.';
+
+  @override
+  String get usbOtg => 'USB OTG';
+
+  @override
+  String get whatPhoneSees => 'What does the phone see?';
+
+  @override
+  String get whereFrom => 'Where do we load from?';
+
+  @override
+  String get whereFromLede => 'Choose where the rolls are.';
+
+  @override
+  String get withoutTheCard => 'without the card';
+
+  @override
+  String lighterBy(String stops) {
+    return 'Lighter, $stops stop';
+  }
+
+  @override
+  String minutesSeconds(int min, int sec) {
+    return '$min min $sec s';
+  }
+
+  @override
+  String minutesOnly(int min) {
+    return '$min min';
+  }
+
+  @override
+  String get rawlessNote =>
+      'Only the developed photos are here: without the RAW files the roll cannot be developed again.';
+
+  @override
+  String get noRawToDevelop => 'no RAW files on the phone';
+
+  @override
+  String get finishingFrame =>
+      'Finishing the frame in the developer; no new one is started.';
+
+  @override
+  String get reopenMenu => 'Put back in the camera to finish…';
+
+  @override
+  String get reopenSub => 'to shoot the frames left';
+
+  @override
+  String get reopenWhyCard => 'only for a roll on the card';
+
+  @override
+  String get reopenNotLast =>
+      'Only the last roll on the card can go back in the camera.';
+
+  @override
+  String get reopenFull =>
+      'Every frame of the roll is shot: there is nothing left to finish.';
+
+  @override
+  String get reopenOpen => 'The roll is still in the camera.';
+
+  @override
+  String get reopenNoCfg =>
+      'The card has no camera settings (ML/SETTINGS/FILMOS.CFG).';
+
+  @override
+  String reopenSpan(int count, int a, int b) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'frames $a–$b',
+      one: 'frame $a',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reopenTitle(String roll) {
+    return 'Roll $roll back in the camera';
+  }
+
+  @override
+  String frameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count frames',
+      one: '1 frame',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reopenText(int from, String left) {
+    return 'The camera goes on with the roll from frame $from, so the remaining $left can be shot.';
+  }
+
+  @override
+  String reopenShotNow(int n) {
+    return ' (the camera counts $n)';
+  }
+
+  @override
+  String reopenRemoved(String span) {
+    return 'Taken out of the roll\'s log: $span';
+  }
+
+  @override
+  String get reopenNotOnCard => 'not on the card';
+
+  @override
+  String get reopenRemoveRewound => 'Taken out: the “rewound” line';
+
+  @override
+  String get reopenLoaded => 'The camera: the roll is loaded';
+
+  @override
+  String reopenWarn(int count, String span) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$span were counted by the camera with no photos for them: the camera counts every file made while the roll is loaded (a test shot with the roll inside, for example).',
+      one:
+          '$span was counted by the camera with no photo for it: the camera counts every file made while the roll is loaded (a test shot with the roll inside, for example).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reopenFinal =>
+      'Put the card in the camera while it is switched off. The photos on the card are not touched.';
+
+  @override
+  String get reopenGo => 'Put back in the camera';
+
+  @override
+  String reopenFailed(String roll) {
+    return 'Roll $roll was not put back.';
+  }
+
+  @override
+  String reopenFailedCfg(String roll) {
+    return 'Roll $roll was not put back: the log is fixed, but the camera\'s settings could not be written.';
+  }
+
+  @override
+  String reopenDone(String roll, int from) {
+    return 'Roll $roll is back in the camera: it goes on from frame $from.';
+  }
+
+  @override
+  String get updateAvailableShort => 'There is a new version in Google Play.';
+
+  @override
+  String get updateNoneShort => 'This is the latest version.';
+
+  @override
+  String get updateDownloaded =>
+      'The new version is downloaded: it is installed when the app restarts.';
+
+  @override
+  String get updateRestart => 'Restart with the new version';
+
+  @override
+  String noticeTitle(int done, int total) {
+    return 'Developing: $done of $total';
+  }
+
+  @override
+  String get noticeText => 'Enlarger goes on with the screen locked.';
+
+  @override
+  String get noticeTimeout =>
+      'Android lets an app develop in the background for 6 hours a day, and they are up: Enlarger stops after the frame in the developer. Open it to develop the rest.';
+
+  @override
+  String get timeoutFinishing =>
+      'Android\'s 6 hours a day for developing in the background are up: finishing the frame in the developer; no new one is started.';
+
+  @override
+  String get stoppedTimeout =>
+      'Stopped: Android lets an app develop in the background for 6 hours a day. With Enlarger open, the rest can be developed now.';
+
+  @override
+  String get goesOnLocked =>
+      'Developing goes on with the screen locked and in another app; the notification says how far it is.';
+
+  @override
+  String moveTitle(String path) {
+    return 'The photos move to $path';
+  }
+
+  @override
+  String moveBody(int count, String old, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rolls are',
+      one: '1 roll is',
+    );
+    return '$_temp0 still in $old. Move them to $path? Nothing is copied and nothing is lost; the gallery shows them there.';
+  }
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get moveGo => 'Move';
+
+  @override
+  String moveProgress(int done, int total) {
+    return 'Moving the photos: roll $done of $total…';
+  }
+
+  @override
+  String moveDone(int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rolls are',
+      one: '1 roll is',
+    );
+    return '$_temp0 in $path now.';
+  }
+
+  @override
+  String moveLeft(int rolls, int count, String old) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rolls,
+      locale: localeName,
+      other: '$rolls rolls moved',
+      one: '1 roll moved',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos stayed',
+      one: '1 photo stayed',
+    );
+    return '$_temp0; $_temp1 in $old (its name is taken, or it may not be moved).';
+  }
+
+  @override
+  String moveDeclined(String old) {
+    return 'Nothing moved: the photos stay in $old. Asked again the next time.';
+  }
+
+  @override
+  String get moveFailed => 'The photos could not be moved.';
+
+  @override
+  String moveStill(int count, String old) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rolls are',
+      one: '1 roll is',
+    );
+    return '$_temp0 still in $old.';
+  }
+
+  @override
+  String get boxKindOwn => 'Own';
+
+  @override
+  String get groupOwn => 'Own';
+
+  @override
+  String get newProfile => 'New profile…';
+
+  @override
+  String chooseThisFilm(String film) {
+    return 'Choose $film';
+  }
+
+  @override
+  String get lutErrOpen => 'The file could not be read.';
+
+  @override
+  String get lutErrTooBig => 'The table is too big.';
+
+  @override
+  String get lutErrInput => 'The input encoding is not known.';
+
+  @override
+  String get lutErrFormat => 'This is not a .cube file the darkroom can use.';
+
+  @override
+  String lutErrLine(String why, int line) {
+    return '$why (line $line)';
+  }
+
+  @override
+  String lutTooBigForPhone(String size) {
+    return 'This LUT needs about $size of memory, more than the phone has free now. Choose a smaller one (33 or 65 points a side).';
+  }
+
+  @override
+  String lutTight(String size) {
+    return 'This LUT needs about $size of memory: close to what the phone has free. Developing may stop if other apps take memory.';
+  }
+
+  @override
+  String get profileNeedsName => 'Give the profile a name.';
+
+  @override
+  String profileSaved(String name) {
+    return 'The profile “$name” is saved.';
+  }
+
+  @override
+  String profileDeleteTitle(String name) {
+    return 'Take away “$name”';
+  }
+
+  @override
+  String get profileDeleteBody =>
+      'The profile and its LUT leave the app. Rolls set to it go back to their own film; photos developed with it stay.';
+
+  @override
+  String get profileDelete => 'Take the profile away';
+
+  @override
+  String get newProfileName => 'My film';
+
+  @override
+  String get newProfileTitle => 'New profile';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get profileName => 'Name';
+
+  @override
+  String get profileBase => 'Base film';
+
+  @override
+  String get profileBaseSub =>
+      'The stock film it starts from: its grain (from scans of real film), halation, softness and white balance. The stock film itself never changes.';
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get profileLut => 'Own LUT';
+
+  @override
+  String get profileLutSub =>
+      'A .cube file in place of the base film\'s colours; the grain and the rest stay the base\'s.';
+
+  @override
+  String get profileNoLut => 'No LUT: the base film\'s colours';
+
+  @override
+  String get profileNoLutSub => 'Choose a .cube file…';
+
+  @override
+  String profileLutSize(int size, String memory) {
+    return '$size points a side · about $memory of memory';
+  }
+
+  @override
+  String get profileRemoveLut => 'No LUT';
+
+  @override
+  String get profileBox => 'The box';
+
+  @override
+  String get profileLook => 'Against the base';
+
+  @override
+  String get profileLookSub => '×1 is the base film as it is.';
+
+  @override
+  String get noGrain => 'No grain';
+
+  @override
+  String get grainSize => 'Grain size';
+
+  @override
+  String get grainAmount => 'Grain strength';
+
+  @override
+  String get halation => 'Halation';
+
+  @override
+  String get softness => 'Softness';
+
+  @override
+  String get whiteBalanceAsBase => 'White balance as the base';
+
+  @override
+  String get whiteBalance => 'White balance';
+
+  @override
+  String get profileNoIso =>
+      'The speed (ISO) is only the label on the box: the darkroom measures each frame\'s noise.';
+
+  @override
+  String get lutLinear => 'Linear';
+
+  @override
+  String get ownProfiles => 'Own profiles';
+
+  @override
+  String get ownProfilesSub =>
+      'Your own looks on a stock film: a LUT, the grain, halation, softness, white balance. They are in the film choice, under “Own”.';
+
+  @override
+  String unrolledTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos without a roll',
+      one: '1 photo without a roll',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unrolledSub => 'From a camera without M-Film: load them as a roll';
+
+  @override
+  String get loadRollTitle => 'Load a roll';
+
+  @override
+  String get loadRollLede =>
+      'Choose the film and up to 36 photos; they are developed in the order they were shot, with the film\'s white balance. Nothing on the card changes.';
+
+  @override
+  String get loadRollFilm => 'Film';
+
+  @override
+  String loadRollPhotos(int count, int max) {
+    return '$count of $max photos';
+  }
+
+  @override
+  String loadRollGo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Load $count photos as a roll',
+      one: 'Load 1 photo as a roll',
+      zero: 'Choose photos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loadRollDone(String roll) {
+    return 'Roll $roll is loaded.';
+  }
+
+  @override
+  String get loadRollFailed => 'The roll was not loaded.';
+
+  @override
+  String get loadRollMax => 'At most 36 photos.';
+
+  @override
+  String get unloadRoll => 'Take the roll away';
+
+  @override
+  String get unloadRollSub => 'loaded by hand · the photos and prints stay';
+
+  @override
+  String unloadedRoll(String roll) {
+    return 'Roll $roll is taken away; its photos and prints stay.';
+  }
+
+  @override
+  String get manualShort => 'loaded by hand';
 }

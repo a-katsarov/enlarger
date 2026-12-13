@@ -10,7 +10,9 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --linux AppImage --x64 --publish never"
+    "dist": "electron-builder --linux AppImage --x64 --publish never",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --publish never"
   },
   "devDependencies": {
     "electron": "^45.6.1",
@@ -48,6 +50,46 @@
       "synopsis": "M-Film rolls developed at the RAW's full resolution",
       "executableName": "enlarger",
       "artifactName": "${productName}-${version}-${arch}.AppImage"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "img/enlarger-app.png",
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}",
+      "extraResources": [
+        {
+          "from": "../tools/camera/build/enlarger-camera.exe",
+          "to": "camera/enlarger-camera.exe"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Enlarger",
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "img/enlarger-app.png",
+      "category": "public.app-category.photography",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "../tools/mac/entitlements.plist",
+      "entitlementsInherit": "../tools/mac/entitlements.plist",
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}",
+      "extraResources": [
+        {
+          "from": "../tools/camera/build/enlarger-camera",
+          "to": "camera/enlarger-camera"
+        }
+      ]
     }
   }
 }

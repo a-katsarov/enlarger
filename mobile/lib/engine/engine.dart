@@ -21,10 +21,15 @@ class DevelopOptions {
                              // under another name: the grain's seed is darkroom.frame_seed(name, size)
   final String? when;        // the date to stamp with [date] ("YYYY-MM-DD HH:MM:SS", the roll log's
                              // time as develop.py uses it); null = the RAW's DateTimeOriginal
+  final String? lut;         // an own LUT (.cube, a local file) in place of the film's colour table
+  final String? lutInput;    // its input: logc3, slog3, slog3sg3, cineon, rec709, srgb, linear (mfdev_lut_inputs)
+  /// More keys for the core's JSON: an own profile's (grain_size, grain_amount, halation, softness,
+  /// no_grain, kelvin), film_wb for other makes' RAWs, lut_max_size (core/include/mfdev.h).
+  final Map<String, Object?> extra;
   const DevelopOptions({
     required this.filmKey, this.ev = 0, this.half = false, this.quality = 95,
     this.dust = false, this.border = false, this.date = false, this.demosaic = 'AHD',
-    this.filmNote = '', this.frameName, this.when,
+    this.filmNote = '', this.frameName, this.when, this.lut, this.lutInput, this.extra = const {},
   });
 }
 
@@ -36,6 +41,39 @@ class DevelopProgress {
   const DevelopProgress(this.fraction, this.stage, {this.outPath, this.error});
 }
 
+/// A frame being read ahead for its preview ([DarkroomEngine.prefetchPreview]).
+class PreviewPrefetch {
+  PreviewPrefetch(this.done, this._cancel);
+
+  /// A prefetch that does nothing (an engine or a core without it).
+  PreviewPrefetch.none() : done = Future.value(false), _cancel = _nothing;
+
+  /// true when the frame was read and kept; false when kept already, cancelled or failed.
+  final Future<bool> done;
+  final void Function() _cancel;
+
+  /// Stops the read (the core stops once the RAW is unpacked).
+  void cancel() => _cancel();
+
+  static void _nothing() {}
+}
+
+/// The print a RAW gives (the core's mfdev_frame_size, from the RAW's tags): the frame as it is developed before the
+/// border and the half size, an upright one upright ([w] x [h]), and the film border's width on each side.
+class FrameSize {
+  final int w, h, border;
+  const FrameSize(this.w, this.h, this.border);
+
+  @override
+  bool operator ==(Object other) => other is FrameSize && other.w == w && other.h == h && other.border == border;
+
+  @override
+  int get hashCode => Object.hash(w, h, border);
+
+  @override
+  String toString() => 'FrameSize($w x $h, border $border)';
+}
+
 abstract class DarkroomEngine {
   /// dataDir holds films.json and tables/ (unpacked from the app's assets).
   Future<void> init(String dataDir);
@@ -43,9 +81,25 @@ abstract class DarkroomEngine {
   /// The JPEG the camera embedded in the RAW (gui_api.embedded_jpeg), or null.
   Future<Uint8List?> embeddedJpeg(String rawPath);
 
-  /// A quick small print for the enlarger view (gui_api.preview): film look at reduced size.
-  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200});
+  /// A quick small print for the enlarger view (gui_api.preview): film look at reduced size. [options]: more
+  /// keys for the core (an own profile's, lut, lut_input, lut_max_size, film_wb).
+  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200, Map<String, Object?> options = const {}});
+
+  /// The frame read small and kept for its [preview] with the same [filmKey], [longEdge] and [options] (the
+  /// white balance comes from them), without developing it: its preview then takes only the developing.
+  PreviewPrefetch prefetchPreview(String rawPath, String filmKey, {int longEdge = 1200, Map<String, Object?> options = const {}});
+
+  /// The print [rawPath] gives, from its tags (mfdev_frame_size: the RAW is not unpacked, and one just read for its
+  /// preview is not opened again); null when it cannot be told.
+  Future<FrameSize?> frameSize(String rawPath);
+
+  /// Checks an own LUT (.cube) for [input]: {"ok": true, "size", "bytes", "kind", ...} or {"ok": false,
+  /// "error": CODE, "line": N, "detail": the core's words}.
+  Future<Map<String, dynamic>> lutCheck(String cubePath, String input);
 
   /// Full develop of one frame to outPath (JPEG with EXIF), same output as darkroom.develop.
   Stream<DevelopProgress> develop(String rawPath, String outPath, DevelopOptions options);
+
+  /// How many threads the core may use for a frame (the speed setting); 0: as many as there are cores.
+  void setThreads(int threads);
 }

@@ -35,7 +35,7 @@ Locale resolveLocale(List<Locale>? preferred) =>
     preferred != null && preferred.isNotEmpty && preferred.first.languageCode == 'bg' ? const Locale('bg') : const Locale('en');
 
 /// The settings' language choices, each language named in its own language.
-List<(String, String)> languageChoices(AppLocalizations l) => [('system', l.languageSystem), ('en', 'English'), ('bg', 'Български')];
+List<(String, String)> languageChoices(AppLocalizations l) => [('system', l.languageSystem), ('bg', 'Български'), ('en', 'English')];
 
 /// Why a source could not be opened.
 String sourceErrorText(AppLocalizations l, SourceError e) => switch (e) {
@@ -44,7 +44,16 @@ String sourceErrorText(AppLocalizations l, SourceError e) => switch (e) {
       SourceError.noKept => l.errorNoKept,
       SourceError.unreadable => l.errorUnreadable,
       SourceError.unreadableAgain => l.errorUnreadableAgain,
+      SourceError.cameraRefused => l.errorCameraRefused,
     };
+
+/// The open source's name: the card's, the camera's, or “On the phone”.
+String sourceName(AppLocalizations l, EnlargerController c) {
+  final scan = c.scan;
+  if (scan == null) return '';
+  if (scan.source == ScanSource.library) return l.onThePhone;
+  return cardName(l, scan.name);
+}
 
 /// A card's name, or “Card” when the system gave none.
 String cardName(AppLocalizations l, String name) => name.isEmpty ? l.cardName : name;

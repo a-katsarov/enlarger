@@ -10,32 +10,15 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <img src="img/enlarger.svg" alt="" class="logo">
-    <span class="word">ENLARGER</span>
-    <span class="sep"></span>
-    <span class="sub" data-i18n-html="top.sub">FOR <em>M-FILM</em> ROLLS</span>
-  </div>
-  <button id="source-pill" class="pill hidden" title="Change the source" data-i18n-title="top.source">
-    <i class="dot"></i><b id="source-name"></b><span id="source-count"></span>
-  </button>
-  <div class="top-acts">
-  <button id="settings-btn" class="icon-btn" title="Settings" data-i18n-title="top.settings">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-  </button>
-  <button id="refresh" class="icon-btn" title="Read the card again" data-i18n-title="top.refresh">
-    <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>
-  </button>
-  </div>
-</header>
+<!-- the header's three parts are drawn by each screen (app.js setTop) -->
+<header class="top" id="top"></header>
 
 <main id="app"></main>
 
 <div id="modal-root"></div>
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script src="i18n.js"></script>
-<script src="canister.js"></script>
+<script src="print_format.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

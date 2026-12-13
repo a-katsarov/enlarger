@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include "fileio.h"
 #include "nprandom.h"
 #include "params.h"
 #include "pil.h"
@@ -613,7 +614,7 @@ static std::vector<std::vector<uint16_t>> fp_fields(const Film& film, int h, int
                                                     const std::vector<uint8_t>& tone) {
   const Film::Fp& F = film.fp;
   const int nb = F.nb, nq = F.nq;
-  const double scale = (double)frame_long / P::FP_SIDE;
+  const double scale = (double)frame_long / P::FP_SIDE * F.size;
   double sf[17];
   for (int j = 0; j <= nb; j++) sf[j] = F.sigma[j] * scale;
   // the bands' covariances, from the same procedure on a 384 x 384 patch of its own noise
@@ -1014,9 +1015,11 @@ static pil::L8 dust_mask(int h, int w, NpRng& rng, double scale) {
   return m;
 }
 
+int border_width(double scale) { return (int)pyround(P::BORDER_W * scale); }
+
 static RGB8 add_border(const RGB8& img, double scale, NpRng& rng) {
   int H = img.h, W = img.w;
-  int b = (int)pyround(P::BORDER_W * scale);
+  int b = border_width(scale);
   int OH = H + 2 * b, OW = W + 2 * b;
   auto wobble = [&](int n) {
     std::vector<float> t(n), out(n, 0.0f);
@@ -1120,17 +1123,13 @@ uint32_t crc32(const void* data, size_t n) {
 }
 
 uint32_t frame_seed(const std::string& path) {
-  size_t slash = path.find_last_of('/');
+  size_t slash = path.find_last_of(PATH_SEPARATORS);
   return frame_seed(path, slash == std::string::npos ? path : path.substr(slash + 1));
 }
 
 uint32_t frame_seed(const std::string& path, const std::string& base) {
-  long long size = 0;
-  if (FILE* f = std::fopen(path.c_str(), "rb")) {
-    std::fseek(f, 0, SEEK_END);
-    size = std::ftell(f);
-    std::fclose(f);
-  }
+  long long size = file_size(path);
+  if (size < 0) size = 0;
   std::string s = base + ":" + std::to_string(size);
   return crc32(s.data(), s.size());
 }

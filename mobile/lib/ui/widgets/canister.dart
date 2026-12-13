@@ -39,6 +39,9 @@ final _looks = <(RegExp, List<int>)>[
   (RegExp(r'^(xproslide|superia200xpro|elite100xpro)'), [0xe2463a, 0x1b1a18, 0xf4f1ea, 0xfff1e8]),
 ];
 
+/// A film's colours on its canister: body, band, ink on the band, ink of the number.
+List<Color> canisterColors(String key) => _look(key);
+
 List<Color> _look(String key) {
   for (final (re, c) in _looks) {
     if (re.hasMatch(key)) return [for (final v in c) Color(0xFF000000 | v)];

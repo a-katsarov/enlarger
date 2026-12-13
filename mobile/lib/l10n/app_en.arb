@@ -94,7 +94,7 @@
   },
   "errorPickedNoDcim": "This folder has no DCIM: it is not a camera card.",
   "errorNoDcim": "There is no DCIM here: it is not a camera card.",
-  "errorNoKept": "There are no rolls with copied RAW files on the phone yet.",
+  "errorNoKept": "There are no rolls on the phone yet.",
   "errorUnreadable": "The card could not be read.",
   "errorUnreadableAgain": "The card could not be read again.",
   "brandBefore": "FOR ",
@@ -116,8 +116,8 @@
   "tapForOtherSource": "Tap for another source.",
   "cardInPhoneTapOther": "The card is in the phone. Tap for another source.",
   "chooseCard": "Choose the card…",
-  "foundIt": "Found it",
-  "openingIt": "Opening it.",
+  "foundIt": "The card is in",
+  "openingIt": "Reading its rolls.",
   "theCard": "The card",
   "readingRolls": "Reading the rolls…",
   "whichCard": "Which card?",
@@ -169,8 +169,8 @@
       }
     }
   },
-  "otherSource": "Another source",
-  "foldersLike": "Folders like {name}",
+  "otherSource": "Change the source…",
+  "foldersLike": "A folder for each roll: {name}",
   "@foldersLike": {
     "placeholders": {
       "name": {
@@ -747,7 +747,7 @@
   "sizeFull": "Full",
   "sizeHalf": "Half",
   "jpegQuality": "JPEG quality",
-  "jpegQualitySub": "Colour is kept at full resolution (4:4:4). 95 is a good place to stop.",
+  "jpegQualitySub": "Colour at full resolution (4:4:4). Above 95 the file grows and the difference hardly shows.",
   "extras": "Extras",
   "dust": "Dust and hairs",
   "dustSub": "Specks of dust and hairs on the film, different on every frame.",
@@ -982,5 +982,739 @@
   },
   "@licencesLegalese": {
     "description": "Under the app's name on the licence page."
-  }
+  },
+  "again": "Again",
+  "alreadyRewoundShort": "already rewound",
+  "backToOwnFilm": "Back to {film}",
+  "@backToOwnFilm": {
+    "placeholders": {
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "backToZero": "Back to ±0",
+  "boxKindCinema": "Cinema",
+  "boxKindCross": "Slide · cross",
+  "boxKindMono": "Black and white",
+  "boxKindNegative": "Colour negative",
+  "boxKindSlide": "Slide",
+  "busySource": "While developing or copying, the source does not change.",
+  "camera": "Camera",
+  "cameraByCable": "{name} on the cable",
+  "@cameraByCable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraKicker": "Camera on a cable",
+  "cameraSettingSub": "Connect the camera with a USB cable (OTG): it shows up among the sources and its rolls are only read. Rewinding and deleting stay with the card.",
+  "cardNamed": "Card {name}",
+  "@cardNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseAFilm": "Choose a film",
+  "chooseShort": "Choose",
+  "chooseSourceTip": "Where the rolls come from",
+  "chosenOf": "{count} of {total}",
+  "@chosenOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "contactSheet": "Contact sheet",
+  "contactSheetSub": "After developing, one JPEG with all the roll's prints, their numbers, the film and the date, in the roll's folder.",
+  "darkerBy": "Darker, {stops} stop",
+  "@darkerBy": {
+    "placeholders": {
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "decimalMark": ".",
+  "deleteFromCardSub": "The RAW files and the log · cannot be undone",
+  "deleteFromPhoneSub": "Only the RAW copies, or the whole folder",
+  "developAgainSub": "the developed frames are replaced",
+  "developWith": "Develop with {film}",
+  "@developWith": {
+    "placeholders": {
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "developedCount": "{count, plural, =1{1 developed photo} other{{count} developed photos}}",
+  "@developedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "developingNow": "Developing",
+  "errorCameraRefused": "The camera did not open: allow the access, or it does not speak PTP.",
+  "exposeFrames": "{count, plural, =1{Expose 1 frame} other{Expose {count} frames}}",
+  "@exposeFrames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extraBorder": "border",
+  "extraDate": "date",
+  "extraDust": "dust",
+  "extraSheet": "contact sheet",
+  "filmNowAndOwn": "now {now} · on the roll: {own}",
+  "@filmNowAndOwn": {
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "own": {
+        "type": "String"
+      }
+    }
+  },
+  "filmOwn": "the roll's: {film}",
+  "@filmOwn": {
+    "placeholders": {
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "filmUnknownWarning": "This version does not know the roll's film ({film}): choose what to develop it as.",
+  "@filmUnknownWarning": {
+    "placeholders": {
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "filmWarningBefore": "The camera shot with the settings for ",
+  "filmWarningAfter": ". With another film the result will not look as true.",
+  "folderOfChoice": "Folder of your choice…",
+  "folderOfChoiceSub": "A copy of a card, or a folder with DCIM",
+  "frameCaption": "FRAME {frame} · {format} · {size}",
+  "@frameCaption": {
+    "description": "Under the frame on the enlarger: the print's format (3:2) and size in pixels (5184 × 3456) as it will come out.",
+    "placeholders": {
+      "frame": {
+        "type": "String"
+      },
+      "format": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "frameCaptionNumber": "FRAME {frame}",
+  "@frameCaptionNumber": {
+    "description": "Under the frame on the enlarger until its print's size is known.",
+    "placeholders": {
+      "frame": {
+        "type": "String"
+      }
+    }
+  },
+  "frameDidNotComeOut": "Frame {frame} did not come out: {why}.",
+  "@frameDidNotComeOut": {
+    "placeholders": {
+      "frame": {
+        "type": "int"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "frameStops": "{stops} stop",
+  "@frameStops": {
+    "placeholders": {
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "framesKicker": "Frames",
+  "goBack": "Back",
+  "groupCinema": "Cinema",
+  "groupColour": "Colour",
+  "groupSlide": "Slide",
+  "inCameraShort": "in the camera",
+  "inTheCamera": "in the camera",
+  "inTheGallery": "In the gallery",
+  "keepRawAlready": "already on the phone",
+  "keepRawSub": "{count, plural, =1{1 file} other{{count} files}}, {size} · then the roll opens without the card",
+  "@keepRawSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lampLooking": "the red lamp is on · looking for a card",
+  "lampOn": "The lamp is on",
+  "lampReading": "the red lamp is on · reading the card",
+  "needsAccessShort": "Choose its main folder (the one with DCIM)",
+  "newVersionKicker": "New version",
+  "nextRoll": "Next roll: {roll} {film}",
+  "@nextRoll": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "noPrintsYet": "nothing developed yet",
+  "noRollInEnlarger": "No roll in the enlarger",
+  "noRollLede": "Connect the camera with a cable or put the card in a reader on the phone. The rolls show up by themselves.",
+  "noRollsOnPhoneYet": "none yet",
+  "nothingChosen": "No frames ticked",
+  "nothingToKeep": "nothing to copy",
+  "nowOpen": "now",
+  "onlyOnCard": "only with a card",
+  "openStaysOpen": "What is open stays open until you choose something else.",
+  "otherFilmMenu": "Another film…",
+  "otherFilmTag": "other film",
+  "pace": "Pace",
+  "paperFull": "Full sheet",
+  "paperHalf": "Half sheet",
+  "photosInGalleryBefore": "The photos are in the gallery, in ",
+  "photosKicker": "The photos",
+  "printSettingsLink": "Size, pace, extras",
+  "printSheetTitle": "The print",
+  "printsInTime": "{count, plural, =1{1 print in {time}} other{{count} prints in {time}}}",
+  "@printsInTime": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "readOnlyShort": "read only",
+  "rewindSub": "as “Rewind roll” in the camera",
+  "rollBoxLabel": "Roll {roll}, {film}. Change the roll ({count, plural, =1{1 roll} other{{count} rolls}})",
+  "@rollBoxLabel": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "film": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rollEvExplain": "Added to each frame's own correction: roll +1 and frame −½ develop at +½.",
+  "rollMoreTip": "More for the roll: keep the RAW files, open the folder, rewind, delete",
+  "rollStops": "roll {stops}",
+  "@rollStops": {
+    "placeholders": {
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "rollTime": "roll {secs} s",
+  "@rollTime": {
+    "placeholders": {
+      "secs": {
+        "type": "String"
+      }
+    }
+  },
+  "rollsWithRawCopies": "{count, plural, =1{1 roll} other{{count} rolls}}",
+  "@rollsWithRawCopies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "screenStaysOn": "The screen stays on while developing: on iPhone developing goes on only while the app is in front.",
+  "sdCardLabel": "A card from the camera going into the reader",
+  "searchAmongFilms": "Search among {count} films",
+  "@searchAmongFilms": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secondsShort": "{secs} s",
+  "@secondsShort": {
+    "placeholders": {
+      "secs": {
+        "type": "String"
+      }
+    }
+  },
+  "shareSheet": "Share the sheet",
+  "sheetMaking": "Making the sheet…",
+  "sheetNotMade": "The contact sheet was not made.",
+  "sheetSavedAt": "The contact sheet is in {path}.",
+  "@sheetSavedAt": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceLabel": "Source",
+  "speedFast": "Fast",
+  "speedFastLower": "fast",
+  "speedFastSub": "All the cores: the fastest; the phone gets warm.",
+  "speedLight": "Light",
+  "speedLightLower": "light",
+  "speedLightSub": "A quarter of the cores: slower; the phone stays cool and the battery lasts longer.",
+  "speedMedium": "Moderate",
+  "speedMediumLower": "moderate",
+  "speedMediumSub": "Half the cores.",
+  "statReady": "ready",
+  "stateDeveloped": "developed",
+  "stateJpeg": "JPEG only",
+  "stateNoRaw": "no RAW",
+  "stillInCameraShort": "the roll is still in the camera: rewind it first",
+  "stopAfterFrame": "Stop after this frame",
+  "stopNow": "Stop now",
+  "swipeFramesHint": "Swipe for the next or the previous frame",
+  "timerLabel": "Timer: {secs} seconds, {stops} stop",
+  "@timerLabel": {
+    "placeholders": {
+      "secs": {
+        "type": "String"
+      },
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCheckFailed": "Google Play did not answer.",
+  "updateCheckNow": "Look now",
+  "updateChecking": "Looking…",
+  "updateInstall": "Update",
+  "updatesOnOpen": "Look when the app opens",
+  "updatesOnOpenSub": "Asks Google Play when the app opens; Play downloads the new version and installs it when you restart the app.",
+  "usbHelp": "A camera shows up as a still image device (PTP). If it is not here, check the cable (it must carry data) and the camera's USB mode.",
+  "usbNothing": "Nothing on the USB port.",
+  "usbOtg": "USB OTG",
+  "whatPhoneSees": "What does the phone see?",
+  "whereFrom": "Where do we load from?",
+  "whereFromLede": "Choose where the rolls are.",
+  "withoutTheCard": "without the card",
+  "lighterBy": "Lighter, {stops} stop",
+  "@lighterBy": {
+    "placeholders": {
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesSeconds": "{min} min {sec} s",
+  "@minutesSeconds": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesOnly": "{min} min",
+  "@minutesOnly": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "rawlessNote": "Only the developed photos are here: without the RAW files the roll cannot be developed again.",
+  "noRawToDevelop": "no RAW files on the phone",
+  "finishingFrame": "Finishing the frame in the developer; no new one is started.",
+  "reopenMenu": "Put back in the camera to finish…",
+  "reopenSub": "to shoot the frames left",
+  "reopenWhyCard": "only for a roll on the card",
+  "reopenNotLast": "Only the last roll on the card can go back in the camera.",
+  "reopenFull": "Every frame of the roll is shot: there is nothing left to finish.",
+  "reopenOpen": "The roll is still in the camera.",
+  "reopenNoCfg": "The card has no camera settings (ML/SETTINGS/FILMOS.CFG).",
+  "reopenSpan": "{count, plural, =1{frame {a}} other{frames {a}–{b}}}",
+  "@reopenSpan": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "a": {
+        "type": "int"
+      },
+      "b": {
+        "type": "int"
+      }
+    }
+  },
+  "reopenTitle": "Roll {roll} back in the camera",
+  "@reopenTitle": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "frameCount": "{count, plural, =1{1 frame} other{{count} frames}}",
+  "@frameCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reopenText": "The camera goes on with the roll from frame {from}, so the remaining {left} can be shot.",
+  "@reopenText": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "reopenShotNow": " (the camera counts {n})",
+  "@reopenShotNow": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reopenRemoved": "Taken out of the roll's log: {span}",
+  "@reopenRemoved": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "reopenNotOnCard": "not on the card",
+  "reopenRemoveRewound": "Taken out: the “rewound” line",
+  "reopenLoaded": "The camera: the roll is loaded",
+  "reopenWarn": "{count, plural, =1{{span} was counted by the camera with no photo for it: the camera counts every file made while the roll is loaded (a test shot with the roll inside, for example).} other{{span} were counted by the camera with no photos for them: the camera counts every file made while the roll is loaded (a test shot with the roll inside, for example).}}",
+  "@reopenWarn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "reopenFinal": "Put the card in the camera while it is switched off. The photos on the card are not touched.",
+  "reopenGo": "Put back in the camera",
+  "reopenFailed": "Roll {roll} was not put back.",
+  "@reopenFailed": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "reopenFailedCfg": "Roll {roll} was not put back: the log is fixed, but the camera's settings could not be written.",
+  "@reopenFailedCfg": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "reopenDone": "Roll {roll} is back in the camera: it goes on from frame {from}.",
+  "@reopenDone": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      },
+      "from": {
+        "type": "int"
+      }
+    }
+  },
+  "updateAvailableShort": "There is a new version in Google Play.",
+  "updateNoneShort": "This is the latest version.",
+  "updateDownloaded": "The new version is downloaded: it is installed when the app restarts.",
+  "updateRestart": "Restart with the new version",
+  "noticeTitle": "Developing: {done} of {total}",
+  "@noticeTitle": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "noticeText": "Enlarger goes on with the screen locked.",
+  "noticeTimeout": "Android lets an app develop in the background for 6 hours a day, and they are up: Enlarger stops after the frame in the developer. Open it to develop the rest.",
+  "timeoutFinishing": "Android's 6 hours a day for developing in the background are up: finishing the frame in the developer; no new one is started.",
+  "stoppedTimeout": "Stopped: Android lets an app develop in the background for 6 hours a day. With Enlarger open, the rest can be developed now.",
+  "goesOnLocked": "Developing goes on with the screen locked and in another app; the notification says how far it is.",
+  "moveTitle": "The photos move to {path}",
+  "@moveTitle": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "moveBody": "{count, plural, =1{1 roll is} other{{count} rolls are}} still in {old}. Move them to {path}? Nothing is copied and nothing is lost; the gallery shows them there.",
+  "@moveBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "old": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "notNow": "Not now",
+  "moveGo": "Move",
+  "moveProgress": "Moving the photos: roll {done} of {total}…",
+  "@moveProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "moveDone": "{count, plural, =1{1 roll is} other{{count} rolls are}} in {path} now.",
+  "@moveDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "moveLeft": "{rolls, plural, =1{1 roll moved} other{{rolls} rolls moved}}; {count, plural, =1{1 photo stayed} other{{count} photos stayed}} in {old} (its name is taken, or it may not be moved).",
+  "@moveLeft": {
+    "placeholders": {
+      "rolls": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "old": {
+        "type": "String"
+      }
+    }
+  },
+  "moveDeclined": "Nothing moved: the photos stay in {old}. Asked again the next time.",
+  "@moveDeclined": {
+    "placeholders": {
+      "old": {
+        "type": "String"
+      }
+    }
+  },
+  "moveFailed": "The photos could not be moved.",
+  "moveStill": "{count, plural, =1{1 roll is} other{{count} rolls are}} still in {old}.",
+  "@moveStill": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "old": {
+        "type": "String"
+      }
+    }
+  },
+  "boxKindOwn": "Own",
+  "groupOwn": "Own",
+  "newProfile": "New profile…",
+  "chooseThisFilm": "Choose {film}",
+  "@chooseThisFilm": {
+    "placeholders": {
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "lutErrOpen": "The file could not be read.",
+  "lutErrTooBig": "The table is too big.",
+  "lutErrInput": "The input encoding is not known.",
+  "lutErrFormat": "This is not a .cube file the darkroom can use.",
+  "lutErrLine": "{why} (line {line})",
+  "@lutErrLine": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "lutTooBigForPhone": "This LUT needs about {size} of memory, more than the phone has free now. Choose a smaller one (33 or 65 points a side).",
+  "@lutTooBigForPhone": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lutTight": "This LUT needs about {size} of memory: close to what the phone has free. Developing may stop if other apps take memory.",
+  "@lutTight": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "profileNeedsName": "Give the profile a name.",
+  "profileSaved": "The profile “{name}” is saved.",
+  "@profileSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileDeleteTitle": "Take away “{name}”",
+  "@profileDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileDeleteBody": "The profile and its LUT leave the app. Rolls set to it go back to their own film; photos developed with it stay.",
+  "profileDelete": "Take the profile away",
+  "newProfileName": "My film",
+  "newProfileTitle": "New profile",
+  "profileTitle": "Profile",
+  "save": "Save",
+  "profileName": "Name",
+  "profileBase": "Base film",
+  "profileBaseSub": "The stock film it starts from: its grain (from scans of real film), halation, softness and white balance. The stock film itself never changes.",
+  "change": "Change",
+  "profileLut": "Own LUT",
+  "profileLutSub": "A .cube file in place of the base film's colours; the grain and the rest stay the base's.",
+  "profileNoLut": "No LUT: the base film's colours",
+  "profileNoLutSub": "Choose a .cube file…",
+  "profileLutSize": "{size} points a side · about {memory} of memory",
+  "@profileLutSize": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      },
+      "memory": {
+        "type": "String"
+      }
+    }
+  },
+  "profileRemoveLut": "No LUT",
+  "profileBox": "The box",
+  "profileLook": "Against the base",
+  "profileLookSub": "×1 is the base film as it is.",
+  "noGrain": "No grain",
+  "grainSize": "Grain size",
+  "grainAmount": "Grain strength",
+  "halation": "Halation",
+  "softness": "Softness",
+  "whiteBalanceAsBase": "White balance as the base",
+  "whiteBalance": "White balance",
+  "profileNoIso": "The speed (ISO) is only the label on the box: the darkroom measures each frame's noise.",
+  "lutLinear": "Linear",
+  "ownProfiles": "Own profiles",
+  "ownProfilesSub": "Your own looks on a stock film: a LUT, the grain, halation, softness, white balance. They are in the film choice, under “Own”.",
+  "unrolledTitle": "{count, plural, =1{1 photo without a roll} other{{count} photos without a roll}}",
+  "@unrolledTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unrolledSub": "From a camera without M-Film: load them as a roll",
+  "loadRollTitle": "Load a roll",
+  "loadRollLede": "Choose the film and up to 36 photos; they are developed in the order they were shot, with the film's white balance. Nothing on the card changes.",
+  "loadRollFilm": "Film",
+  "loadRollPhotos": "{count} of {max} photos",
+  "@loadRollPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "loadRollGo": "{count, plural, =0{Choose photos} =1{Load 1 photo as a roll} other{Load {count} photos as a roll}}",
+  "@loadRollGo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loadRollDone": "Roll {roll} is loaded.",
+  "@loadRollDone": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "loadRollFailed": "The roll was not loaded.",
+  "loadRollMax": "At most 36 photos.",
+  "unloadRoll": "Take the roll away",
+  "unloadRollSub": "loaded by hand · the photos and prints stay",
+  "unloadedRoll": "Roll {roll} is taken away; its photos and prints stay.",
+  "@unloadedRoll": {
+    "placeholders": {
+      "roll": {
+        "type": "String"
+      }
+    }
+  },
+  "manualShort": "loaded by hand"
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     The artifact configuration of the SignPath project (SignPath > Projects > enlarger > Artifact
+     configurations, pasted in by the owner; its slug goes into the variable SIGNPATH_ARTIFACT_CONFIGURATION_SLUG).
+     What .github/workflows/release.yml sends is a GitHub artifact: a zip with the one NSIS installer
+     Enlarger-Setup-X.Y.Z-x64.exe, which is signed with Authenticode. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="Enlarger-Setup-*-x64.exe">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

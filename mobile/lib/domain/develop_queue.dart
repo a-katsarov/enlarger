@@ -45,12 +45,16 @@ class DevelopJob {
 
 /// A frame the run will develop.
 class PlannedFrame {
-  final int roll;
+  /// The roll's key ([Roll.key], its folder): what tells it from another roll of the same [number].
+  final String roll;
+
+  /// The roll's number, as shown.
+  final int number;
   final int no;
   final String name;
   final Frame frame;
   final String jpgPath;
-  const PlannedFrame(this.roll, this.no, this.name, this.frame, this.jpgPath);
+  const PlannedFrame(this.roll, this.number, this.no, this.name, this.frame, this.jpgPath);
 }
 
 sealed class DevelopEvent {
@@ -157,10 +161,14 @@ class DevelopRun {
   final Stream<DevelopEvent> events;
   final Future<DevelopFinished> done;
   final void Function() _cancel;
-  DevelopRun._(this.events, this.done, this._cancel);
+  final void Function() _finish;
+  DevelopRun._(this.events, this.done, this._cancel, this._finish);
 
   /// Stops after the frame in the developer is abandoned; nothing half-made is left behind.
   void cancel() => _cancel();
+
+  /// Stops once the frame in the developer is done (“Stop after this frame”): it is finished and kept.
+  void stopAfterCurrent() => _finish();
 }
 
 class DevelopQueue {
@@ -172,6 +180,9 @@ class DevelopQueue {
   /// Where the engine writes a print before it is put in the library.
   final Directory workDir;
 
+  /// An own profile's key -> its base film and its keys for the core (null: a stock film).
+  ({String base, Map<String, Object?> options})? Function(String key)? resolve;
+
   DevelopQueue({required this.engine, required this.library, required this.films, required this.staging, required this.workDir});
 
   /// Starts developing [jobs]. [card]: the card's tree (null when developing from the library only).
@@ -179,6 +190,8 @@ class DevelopQueue {
     final ctl = StreamController<DevelopEvent>.broadcast();
     final done = Completer<DevelopFinished>();
     var stopped = false;
+    // “Stop after this frame”: no frame after the one in the developer
+    var finishing = false;
     StreamSubscription<DevelopProgress>? current;
     Completer<void>? currentDone;
     void cancel() {
@@ -228,10 +241,10 @@ class DevelopQueue {
           }
           final jpg = '${r.dirName}/${fr.name}.jpg';
           if (await prints.exists(jpg) && !j.force) continue;
-          work.add((j, PlannedFrame(r.number, fr.no, fr.name, fr, library.printPath(r.dirName, '${fr.name}.jpg')), film));
+          work.add((j, PlannedFrame(r.key, r.number, fr.no, fr.name, fr, library.printPath(r.dirName, '${fr.name}.jpg')), film));
           todo++;
         }
-        if (keep && todo > 0 && onCard) {
+        if (keep && todo > 0 && onCard && !r.manual) {
           // the roll's log beside its RAW copies, so it opens without the card
           try {
             await keeper.keepLogs(cardIdx, _logFor(r, RollLog(r.number)));
@@ -243,7 +256,7 @@ class DevelopQueue {
       ctl.add(DevelopStarted([for (final w in work) w.$2]));
       var failed = 0, developed = 0;
       await workDir.create(recursive: true);
-      for (var i = 0; i < work.length && !stopped; i++) {
+      for (var i = 0; i < work.length && !stopped && !finishing; i++) {
         final (j, pf, film) = work[i];
         final r = j.roll, fr = pf.frame;
         final t0 = DateTime.now();
@@ -259,7 +272,7 @@ class DevelopQueue {
           if (src is CardFile && card != null && r.origin == RollOrigin.card) {
             final local = '${r.dirName}/$rawDirName/$rawName';
             final size = await cardIdx!.size(src.path);
-            if (keep && size != null) {
+            if (keep && size != null && !r.manual) {
               final lf = LogFrame(fr.no, src.path, fr.when, fr.fstop);
               raw = await keeper.keepRaw(cardIdx, _logFor(r, RollLog(r.number)..loaded = r.loaded), lf,
                   onBytes: (b) => copying(b, size));
@@ -278,8 +291,11 @@ class DevelopQueue {
             raw = src.path;
           }
           if (stopped) break;
+          // an own profile: its base film and its keys; another make's photos: the film's white balance
+          final own = resolve?.call(film.key);
           final opts = DevelopOptions(
-            filmKey: film.key,
+            filmKey: own?.base ?? film.key,
+            extra: {...?own?.options, if (r.manual) 'film_wb': true},
             ev: j.evOf(fr.name),
             half: settings.half,
             quality: settings.quality,
@@ -331,7 +347,7 @@ class DevelopQueue {
           }
         }
       }
-      final fin = DevelopFinished(total: work.length, developed: developed, failed: failed, stopped: stopped);
+      final fin = DevelopFinished(total: work.length, developed: developed, failed: failed, stopped: stopped || finishing);
       ctl.add(fin);
       done.complete(fin);
       await ctl.close();
@@ -347,11 +363,12 @@ class DevelopQueue {
           }
           if (!done.isCompleted) done.complete(fin);
         }));
-    return DevelopRun._(ctl.stream, done.future, cancel);
+    return DevelopRun._(ctl.stream, done.future, cancel, () => finishing = true);
   }
 
   /// A RollLog with what RawKeeper needs of the roll (number and folder name).
   RollLog _logFor(Roll r, RollLog log) {
+    log.outDir ??= r.dirName;           // its folder as the scan chose it (-2 and on)
     if (log.loaded.isEmpty && r.loaded.isNotEmpty) log.loaded = r.loaded;
     if (log.loaded.isEmpty && r.frames.isNotEmpty) {
       log.frames.add(LogFrame(r.frames.first.no, r.frames.first.source.path, r.frames.first.when, r.frames.first.fstop));

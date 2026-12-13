@@ -17,6 +17,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.hardware.usb.UsbManager
@@ -40,8 +41,10 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class StorageChannel(private val activity: Activity, messenger: BinaryMessenger) :
     MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
@@ -50,7 +53,30 @@ class StorageChannel(private val activity: Activity, messenger: BinaryMessenger)
         const val REQ_PICK = 4701
         const val REQ_TRASH = 4702
         const val REQ_PERM = 4703
+        const val REQ_WRITE = 4704
         private const val OCTET = "application/octet-stream"
+        // how long a worker waits for the user's answer to the system's question before taking it as no
+        private const val ASK_MS = 10 * 60 * 1000L
+    }
+
+    /** A question the system puts to the user for a worker thread (MediaStore's write or trash request): the
+     *  worker waits for its answer, at most ASK_MS; the activity going away (dispose) answers no. */
+    private class Ask {
+        private val answered = CountDownLatch(1)
+        @Volatile private var answer = false
+
+        fun give(ok: Boolean) = synchronized(this) {
+            if (answered.count > 0) {
+                answer = ok
+                answered.countDown()
+            }
+        }
+
+        /** The answer; no answer in [ms] is no (and a later one is not taken). */
+        fun await(ms: Long): Boolean {
+            if (!answered.await(ms, TimeUnit.MILLISECONDS)) give(false)
+            return answer
+        }
     }
 
     private val ctx: Context = activity.applicationContext
@@ -61,8 +87,9 @@ class StorageChannel(private val activity: Activity, messenger: BinaryMessenger)
     private val events = EventChannel(messenger, "mfilm/storage/events")
 
     private var pickResult: MethodChannel.Result? = null
-    private var trashResult: ((Boolean) -> Unit)? = null
     private var permResult: MethodChannel.Result? = null
+    // the system's questions waiting for the user, by their request code (REQ_TRASH, REQ_WRITE): each its own
+    private val asks = HashMap<Int, Ask>()
 
     // "tree|path" -> document id; children are cached as their folder is listed
     private val ids = HashMap<String, String>()
@@ -73,6 +100,12 @@ class StorageChannel(private val activity: Activity, messenger: BinaryMessenger)
     }
 
     fun dispose() {
+        // a question still open is answered no: the activity that would hear the answer is gone (recreated or
+        // closed), and its worker must not wait for it
+        synchronized(asks) {
+            asks.values.forEach { it.give(false) }
+            asks.clear()
+        }
         methods.setMethodCallHandler(null)
         events.setStreamHandler(null)
         onCancel(null)
@@ -118,6 +151,9 @@ class StorageChannel(private val activity: Activity, messenger: BinaryMessenger)
             "freeBytes" -> try { StatFs(call.argument<String>("path")!!).availableBytes } catch (_: Exception) { null }
             "publishImage" -> publishImage(call.argument<String>("dir")!!, call.argument<String>("name")!!, call.argument<String>("src")!!)
             "trashImages" -> trashImages(call.argument<String>("dir")!!)
+            "legacyRolls" -> legacyRolls(call.argument<String>("from")!!)
+            "askToMove" -> askToMove(call.argument<String>("from")!!)
+            "moveRoll" -> moveRoll(call.argument<String>("from")!!, call.argument<String>("to")!!, call.argument<String>("dir")!!)
             else -> throw NotImplementedError(call.method)
         }
     }
@@ -201,10 +237,8 @@ class StorageChannel(private val activity: Activity, messenger: BinaryMessenger)
                 r.success(mapOf("uri" to uri.toString(), "name" to treeName(uri)))
                 return true
             }
-            REQ_TRASH -> {
-                val t = trashResult
-                trashResult = null
-                t?.invoke(resultCode == Activity.RESULT_OK)
+            REQ_TRASH, REQ_WRITE -> {
+                synchronized(asks) { asks.remove(requestCode) }?.give(resultCode == Activity.RESULT_OK)
                 return true
             }
         }
@@ -601,6 +635,119 @@ class StorageChannel(private val activity: Activity, messenger: BinaryMessenger)
         return File(Environment.getExternalStorageDirectory(), rel + finalName).absolutePath
     }
 
+    // ------------------------------------------------------------ moving the prints to another folder
+
+    private val rollDir = Regex("^\\d{3}-\\d{4}-\\d{2}-\\d{2}$")
+
+    /** The roll folders (NNN-YYYY-MM-DD) with pictures in [from] (Pictures/M-Film, the old folder). */
+    private fun legacyRolls(from: String): List<String> {
+        val base = from.trimEnd('/') + "/"
+        val out = sortedSetOf<String>()
+        if (Build.VERSION.SDK_INT < 29) {
+            File(Environment.getExternalStorageDirectory(), base).listFiles()?.forEach { d ->
+                if (d.isDirectory && rollDir.matches(d.name) && (d.listFiles()?.any { it.isFile } == true)) out.add(d.name)
+            }
+            return out.toList()
+        }
+        val coll = picturesCollection()
+        resolver.query(coll, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+            arrayOf("$base%"), null)?.use {
+            while (it.moveToNext()) {
+                val rest = (it.getString(0) ?: continue).removePrefix(base).trimEnd('/')
+                if (rollDir.matches(rest)) out.add(rest)
+            }
+        }
+        return out.toList()
+    }
+
+    /** The pictures under [base] (a RELATIVE_PATH prefix) this install did not make: they need the user's yes. */
+    private fun notOurs(base: String): List<Uri> {
+        val coll = picturesCollection()
+        val out = ArrayList<Uri>()
+        resolver.query(coll, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.OWNER_PACKAGE_NAME),
+            "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf("$base%"), null)?.use {
+            while (it.moveToNext()) if (it.getString(1) != ctx.packageName) out.add(ContentUris.withAppendedId(coll, it.getLong(0)))
+        }
+        return out
+    }
+
+    /** The system's question [req] (its intent from [sender], made on the main thread), asked from a worker
+     *  thread: true if the user said yes; no answer in ASK_MS, or the activity gone, is no. */
+    private fun askSystem(req: Int, sender: () -> IntentSender): Boolean {
+        val ask = Ask()
+        synchronized(asks) {
+            asks.remove(req)?.give(false)            // one question of a kind at a time: an older one is over
+            asks[req] = ask
+        }
+        main.post {
+            try {
+                activity.startIntentSenderForResult(sender(), req, null, 0, 0, 0)
+            } catch (e: Exception) {
+                ask.give(false)
+            }
+        }
+        val ok = ask.await(ASK_MS)
+        synchronized(asks) { if (asks[req] === ask) asks.remove(req) }
+        return ok
+    }
+
+    /** Android 11+: one question for all the old folder's pictures the app did not make itself (made before it
+     *  was installed again). True when there is nothing to ask or the user said yes. */
+    private fun askToMove(from: String): Boolean {
+        if (Build.VERSION.SDK_INT < 30) return true
+        val uris = notOurs(from.trimEnd('/') + "/")
+        if (uris.isEmpty()) return true
+        return askSystem(REQ_WRITE) { MediaStore.createWriteRequest(resolver, uris).intentSender }
+    }
+
+    /** Moves one roll's pictures from [from]/[dir] to [to]/[dir] without copying them where the system allows
+     *  (MediaStore: a new RELATIVE_PATH; Android 7-9: a rename). A picture whose name is taken in the new
+     *  folder, or that may not be moved, stays where it is (counted in "left"): nothing is lost. */
+    private fun moveRoll(from: String, to: String, dir: String): Map<String, Any> {
+        val src = from.trimEnd('/') + "/" + dir + "/"
+        val dst = to.trimEnd('/') + "/" + dir + "/"
+        var moved = 0
+        var left = 0
+        if (Build.VERSION.SDK_INT < 29) {
+            val a = File(Environment.getExternalStorageDirectory(), src)
+            val b = File(Environment.getExternalStorageDirectory(), dst)
+            b.mkdirs()
+            a.listFiles()?.filter { it.isFile }?.forEach { f ->
+                val t = File(b, f.name)
+                if (!t.exists() && f.renameTo(t)) {
+                    moved++
+                    MediaScannerConnection.scanFile(ctx, arrayOf(f.absolutePath, t.absolutePath), null, null)
+                } else {
+                    left++
+                }
+            }
+            if (a.listFiles()?.isEmpty() == true) a.delete()
+            return mapOf("moved" to moved, "left" to left)
+        }
+        val coll = picturesCollection()
+        val taken = HashSet<String>()
+        resolver.query(coll, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), "${MediaStore.MediaColumns.RELATIVE_PATH}=?", arrayOf(dst), null)?.use {
+            while (it.moveToNext()) it.getString(0)?.let { n -> taken.add(n) }
+        }
+        val items = ArrayList<Pair<Uri, String>>()
+        resolver.query(coll, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME),
+            "${MediaStore.MediaColumns.RELATIVE_PATH}=?", arrayOf(src), null)?.use {
+            while (it.moveToNext()) items.add(ContentUris.withAppendedId(coll, it.getLong(0)) to (it.getString(1) ?: ""))
+        }
+        for ((u, name) in items) {
+            if (name in taken) {
+                left++
+                continue
+            }
+            try {
+                if (resolver.update(u, ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, dst) }, null, null) > 0) moved++ else left++
+            } catch (_: SecurityException) {
+                left++
+            }
+        }
+        return mapOf("moved" to moved, "left" to left)
+    }
+
     /** The images of a Pictures/... folder into the gallery's trash (Android 11+), or deleted. */
     private fun trashImages(dir: String): Map<String, Any?> {
         val rel = dir.trimEnd('/') + "/"
@@ -637,19 +784,11 @@ class StorageChannel(private val activity: Activity, messenger: BinaryMessenger)
         var declined = false
         if (notOurs.isNotEmpty() && Build.VERSION.SDK_INT >= 30) {
             // the system asks the user about files the app did not make
-            val lock = Object()
-            var answer: Boolean? = null
-            main.post {
-                try {
-                    val pi = MediaStore.createTrashRequest(resolver, notOurs, true)
-                    trashResult = { ok -> synchronized(lock) { answer = ok; lock.notifyAll() } }
-                    activity.startIntentSenderForResult(pi.intentSender, REQ_TRASH, null, 0, 0, 0)
-                } catch (e: Exception) {
-                    synchronized(lock) { answer = false; lock.notifyAll() }
-                }
+            if (askSystem(REQ_TRASH) { MediaStore.createTrashRequest(resolver, notOurs, true).intentSender }) {
+                trashed += notOurs.size
+            } else {
+                declined = true
             }
-            synchronized(lock) { while (answer == null) lock.wait() }
-            if (answer == true) trashed += notOurs.size else declined = true
         } else if (notOurs.isNotEmpty()) {
             declined = true
         }

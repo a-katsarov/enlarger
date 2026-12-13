@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
+#
+# Every pull request (and every push to master): the tests on Linux, and the core with the frozen backend
+# built and tried on macOS (arm64 and x64) and Windows. Nothing is signed or published here.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: '3.12'
+  NODE_VERSION: '24'
+  # the Flutter the mobile app is made with (mobile/pubspec.yaml asks for Dart ^3.14.2)
+  FLUTTER_VERSION: '3.50.2'
+
+jobs:
+  desktop-linux:
+    name: Core and desktop (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Python packages (numpy, Pillow, pytest)
+        run: python -m pip install --disable-pip-version-check numpy pillow pytest
+      - name: The core (core/tools/test_host.sh)
+        run: core/tools/test_host.sh
+        env:
+          PYTHON: python
+      - name: The desktop's Python (pytest)
+        working-directory: desktop
+        run: python -m pytest -q -p no:cacheprovider tests
+      - name: The new version, offline (node --test)
+        working-directory: desktop
+        run: node --test tests/
+
+  mobile:
+    name: Mobile (flutter analyze, flutter test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  backend-macos:
+    name: Core and backend (macOS ${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, runner: macos-15 }
+          - { arch: x64, runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: numpy for the core's Python check
+        run: python -m pip install --disable-pip-version-check numpy
+      - name: The core (libmfdev.dylib, core/tools/test_host.sh)
+        run: core/tools/test_host.sh
+        env:
+          PYTHON: python
+      - name: The frozen backend (tools/build_package.sh --backend-only)
+        run: desktop/tools/build_package.sh --backend-only
+        env:
+          PYTHON: python
+
+  backend-windows:
+    name: Core and backend (Windows x64)
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Line endings as in the repository (the shell scripts need LF)
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          path-type: inherit
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-zlib
+      - name: The core (libmfdev.dll, core/tools/test_host.sh)
+        env:
+          PYTHON_EXE: ${{ steps.py.outputs.python-path }}
+        run: |
+          PYTHON="$(cygpath -u "$PYTHON_EXE")"
+          export PYTHON
+          "$PYTHON" -m pip install --disable-pip-version-check numpy
+          core/tools/test_host.sh
+      - name: The frozen backend (tools/build_package.sh --backend-only)
+        env:
+          PYTHON_EXE: ${{ steps.py.outputs.python-path }}
+        run: |
+          PYTHON="$(cygpath -u "$PYTHON_EXE")"
+          export PYTHON
+          desktop/tools/build_package.sh --backend-only

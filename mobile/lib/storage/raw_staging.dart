@@ -4,6 +4,10 @@
 // Local copies of RAWs on the card for the developing engine, which reads local files only. A RAW copied
 // for a preview is used again to develop it, so the card is read once; the last few are kept, the rest
 // removed. (With “Keep a copy” the RAW goes to the library's RAW/ instead, see RawKeeper.)
+//
+// A copy keeps its name, size and time once made: the core keeps the frames it has read small by them (its
+// preview cache), so a copy used again finds its frame read already (the preview, and the frame read ahead).
+// Which copies were used last is kept here, not in their times.
 import 'dart:async';
 import 'dart:io';
 
@@ -22,6 +26,10 @@ class RawStaging {
 
   /// Copies being made: a second stage of the same RAW waits for the first (they would share the .part).
   final Map<String, Future<void>> _copying = {};
+
+  /// When each copy was last used in this run of the app (the oldest go first; a copy not used yet counts
+  /// from when it was made).
+  final Map<String, DateTime> _used = {};
 
   String _key(StorageTree tree, String path, int size) {
     final ext = TreePath.suffix(path);
@@ -59,7 +67,7 @@ class RawStaging {
       mine.future.ignore();
       try {
         if (await f.exists() && await f.length() == size) {
-          await f.setLastModified(DateTime.now());
+          _used[f.path] = DateTime.now(); // its own time stays: the core's preview cache knows it by it
         } else {
           await _copy(tree, path, f, onBytes);
         }
@@ -83,7 +91,7 @@ class RawStaging {
     try {
       await tree.copyToLocal(path, tmp, onBytes: onBytes);
       await File(tmp).rename(f.path);
-      await f.setLastModified(DateTime.now()); // newest by use, not by the RAW's own time
+      await f.setLastModified(DateTime.now()); // made now (not the RAW's own time), and kept so
     } catch (_) {
       try {
         await File(tmp).delete();
@@ -92,6 +100,24 @@ class RawStaging {
       }
       rethrow;
     }
+  }
+
+  /// The copy of [path] on [tree] if a whole one is here already, held as [lease] holds it; null otherwise
+  /// (nothing is copied: the frames read ahead for their previews never fetch a RAW from the card).
+  Future<StagedRaw?> leaseIfStaged(StorageTree tree, String path, int size) async {
+    final f = File('${dir.path}/${_key(tree, path, size)}');
+    if (_copying.containsKey(f.path)) return null;
+    _hold(f.path);
+    try {
+      if (await f.exists() && await f.length() == size && !_copying.containsKey(f.path)) {
+        _used[f.path] = DateTime.now();
+        return StagedRaw._(f.path, this);
+      }
+    } on FileSystemException {
+      // gone meanwhile
+    }
+    _release(f.path);
+    return null;
   }
 
   void _hold(String p) => _leases[p] = (_leases[p] ?? 0) + 1;
@@ -118,7 +144,9 @@ class RawStaging {
     final dated = <(File, DateTime)>[];
     for (final f in files) {
       try {
-        dated.add((f, await f.lastModified()));
+        final made = await f.lastModified();
+        final used = _used[f.path];
+        dated.add((f, used != null && used.isAfter(made) ? used : made));
       } on FileSystemException {
         // gone meanwhile
       }
@@ -126,6 +154,7 @@ class RawStaging {
     dated.sort((a, b) => b.$2.compareTo(a.$2));
     for (final (f, _) in dated.skip(keep)) {
       if (_leases.containsKey(f.path) || _copying.containsKey(f.path)) continue;
+      _used.remove(f.path);
       try {
         await f.delete();
       } on FileSystemException {

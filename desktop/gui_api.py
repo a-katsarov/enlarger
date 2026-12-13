@@ -13,10 +13,25 @@
                                              delete rolls from the card (only rewound or broken ones):
                                              their logs, RAW files, RAW+JPEG JPEGs and the camera's prints
 
-    gui_api.py preview CACHE --film KEY [--ev E] FILE...
-                                             each frame developed small (PREVIEW_W wide) as the film, with the
-                                             exposure correction: what the print will look like; one JSON line
-                                             each as it is made
+    gui_api.py preview CACHE --film KEY [--ev E] [PROFILE] FILE...
+                                             each frame developed small (PREVIEW_W on its longer side) as the film, with the
+                                             exposure correction (the roll's and the frame's, added up) and, for an
+                                             own profile on the film, its options (develop.py's: --lut FILE
+                                             --lut-input FORMAT --grain-size X --grain-amount X --halation X
+                                             --softness X --kelvin K --no-grain --film-wb): what the print will
+                                             look like; one JSON line each as it is made (a LUT that cannot be read:
+                                             the film's own colours, and "lut_error" says why)
+
+    gui_api.py serve CACHE                   the same previews for as long as the window is open, asked for as JSON
+                                             lines on stdin (PreviewServer): the frames read small stay in memory, and
+                                             the roll in the enlarger is read in the background
+
+    gui_api.py speed                         frames at a time at each speed of developing (develop.py --speed)
+    gui_api.py lut-check FILE [--film KEY] [--input FORMAT]
+                                             whether a .cube file can stand in for a film's colour table
+    gui_api.py profile-check --film KEY [PROFILE]
+                                             whether an own profile can be made on the film with these options
+                                             (and its LUT, if it has one, read)
 
     gui_api.py keep --card DIR --out DIR --roll N [--roll N ...]
                                              copy the rolls' RAWs and logs to their folders (NNN-YYYY-MM-DD/RAW/)
@@ -39,12 +54,15 @@ import argparse
 import time
 import hashlib
 import io
+import itertools
 import json
 import os
 import re
 import shutil
 import struct
 import sys
+import threading
+from collections import OrderedDict, deque
 from pathlib import Path
 
 # develop.py finds the darkroom (core/python/darkroom.py, the shared C++ core) and its data
@@ -436,45 +454,547 @@ def delete(card, numbers, out, dry):
     return res
 
 
-PREVIEW_W = 1296          # a quarter of the RAW's width: grain and softness are scaled with it (darkroom.develop)
+# the preview's longer side, upright frames too, as on the phone: a quarter of the RAW's width. The grain and the
+# softness are scaled with the frame's width (darkroom.develop), so they keep their size against the picture
+PREVIEW_W = 1296
+# in the previews' names: made from the RAW read at half size (darkroom.preview_linear) and PREVIEW_W on the longer
+# side, so a print kept from before (the RAW read whole, an upright frame 1296 wide) is made again
+PV_READ = "half-long"
 
 
-def preview(cr2, film_key, ev, cache):
-    """A small print of cr2 as film_key, ev stops brighter or darker. The RAW read small (the slow part)
-    is kept in cache, so another exposure of the same frame takes a moment."""
-    import numpy as np
+def preview(cr2, film_key, ev, cache, lut=None, lut_input=None, adjust=None, small=None, cancel=None):
+    """A small print of cr2 as film_key, ev stops brighter or darker; with lut (a .cube file, read as
+    lut_input) in place of the film's colour table, and adjust, an own profile's changes to the film
+    (darkroom.Profile's keys: develop.profile_adjust). Kept in cache (pv-*.jpg), so it is made once.
+    The RAW read small (the slow part) comes from small(path, kelvin, cancel) when given (the preview
+    server's frames kept in memory, PreviewReads.get), else it is read here (darkroom.preview_linear, at
+    half size, as the phone reads it); kelvin is the white balance it is read at: the camera's (None), or
+    the profile's (its kelvin, or the film's with film_wb). cancel (darkroom.Cancel) stops it: it raises
+    darkroom.Cancelled."""
     from PIL import Image
 
     cache = Path(cache)
     cache.mkdir(parents=True, exist_ok=True)
     st = os.stat(cr2)
-    key = hashlib.sha1(f"{os.path.abspath(cr2)}|{st.st_size}|{int(st.st_mtime)}".encode()).hexdigest()[:20]
+    key = hashlib.sha1(f"{os.path.abspath(cr2)}|{st.st_size}|{int(st.st_mtime)}|{PV_READ}".encode()).hexdigest()[:20]
     data, films = develop.load_films()
     film = films[film_key]
-    out = cache / f"pv-{key}-{film_key}-{ev:+.2f}.jpg"
+    own, lut_tag = preview_lut(lut, lut_input)
+    table = own if own is not None else darkroom.load_table(darkroom.table_path(film))
+    adjust = dict(adjust or {})
+    if adjust:
+        table = darkroom.Profile(table, **adjust)
+        lut_tag += "-p" + hashlib.sha1(json.dumps(adjust, sort_keys=True).encode()).hexdigest()[:10]
+    kelvin = table.kelvin(film) if isinstance(table, darkroom.Profile) else None
+    out = cache / f"pv-{key}-{film_key}{lut_tag}-{ev:+.2f}.jpg"
     if out.exists():
         return out
-    # kept as float32, as the phone keeps it (mfdev_preview), so both preview the same picture
-    lin_file = cache / f"lin32-{key}-{PREVIEW_W}.npz"
-    if lin_file.exists():
-        z = np.load(lin_file)
-        lin = z["lin"]
-        info = json.loads(str(z["info"]))
-    else:
-        full, info = darkroom.linear(str(cr2), "LINEAR")
-        h = round(full.shape[0] * PREVIEW_W / full.shape[1])
-        lin = darkroom.shrink(full, PREVIEW_W, h)
-        del full
-        tmp = lin_file.with_suffix(".part.npz")
-        np.savez(tmp, lin=lin, info=json.dumps(info))
-        os.replace(tmp, lin_file)
-    f = darkroom.Film.of(film)
-    lut = darkroom.load_table(darkroom.table_path(film))
-    rgb, _ = darkroom.develop(str(cr2), f, lut, ev_offset=ev, linear_image=(lin, info))
+    lin, info = (small or read_small)(str(cr2), kelvin, cancel)
+    rgb, _ = darkroom.develop(str(cr2), darkroom.Film.of(film), table, ev_offset=ev, linear_image=(lin, info),
+                              cancel=cancel)
     tmp = out.with_suffix(".part")
     Image.fromarray(rgb, "RGB").save(tmp, "JPEG", quality=88)
     os.replace(tmp, out)
     return out
+
+
+def read_small(path, kelvin=None, cancel=None):
+    """The RAW read small for its preview, in the core (darkroom.preview_linear, PREVIEW_W on its longer side, as
+    the phone reads it): (lin, info)."""
+    return darkroom.preview_linear(path, PREVIEW_W, kelvin, cancel)
+
+
+def preview_kelvin(film_key, adjust):
+    """The white balance a frame is read at for a preview with these profile changes (None: the camera's)."""
+    if not adjust:
+        return None
+    _, films = develop.load_films()
+    film = films[film_key]
+    return darkroom.Profile(darkroom.load_table(darkroom.table_path(film)), **adjust).kelvin(film)
+
+
+def add_preview_args(ap):
+    """The film, the exposure and the own profile of a preview (gui_api.py preview, and each group of serve's)."""
+    ap.add_argument("--film", required=True)
+    ap.add_argument("--ev", type=float, default=0.0)
+    develop.add_profile_args(ap)
+
+
+def preview_lines(files, a, ap, cache, say, small=None, cancel=None):
+    """The previews of files with the options a (add_preview_args), one event each through say: {"cr2", "ev",
+    "preview"} or {"cr2", "ev", "error"}, with "lut_error" when the LUT could not be read (the film's own colours
+    then). Stops at cancel (darkroom.Cancel) without a word for the frames left."""
+    adjust = develop.profile_adjust(a, ap)
+    lut_error = None
+    if a.lut:
+        try:
+            preview_lut(a.lut, a.lut_input)
+        except develop.CubeError as e:         # the LUT went bad since it was added: the film's own colours
+            lut_error, a.lut = e.json(), None
+    served = {"small": small, "cancel": cancel} if small or cancel else {}
+    for p in files:
+        if cancel is not None and cancel.cancelled:
+            return
+        try:
+            say({"cr2": p, "ev": a.ev, "preview": str(preview(p, a.film, a.ev, cache, a.lut, a.lut_input, adjust,
+                                                              **served)),
+                 **({"lut_error": lut_error} if lut_error else {})})
+        except darkroom.Cancelled:
+            return
+        except Exception as e:
+            say({"cr2": p, "ev": a.ev, "error": str(e)})
+
+
+# ------------------------------------------------------------------ the preview server
+#
+# One process for the window's previews (gui_api.py serve), for as long as the window is open, in place of a new
+# Python for each: the frames read small stay in its memory, and the roll in the enlarger is read in the background
+# (prefetch) so a frame clicked shows in a moment. It reads JSON lines on stdin and answers JSON lines on stdout,
+# which works the same on Linux, Windows and macOS:
+#
+#   {"cmd": "preview", "id": N, "groups": [{"files": [...], "args": [--film, --ev, the profile's options], "film": K}]}
+#       each frame's preview, as gui_api.py preview gives it ({"cr2", "ev", "preview" | "error", "lut_error"?}),
+#       with "film": K (the window's name for the group's film); then {"event": "done", "id": N}. A newer request
+#       stops it: the frame being developed is cancelled in the core (darkroom.Cancel), a frame being read is read to
+#       the end (it is kept), and no more is said of it.
+#   {"cmd": "prefetch", "files": [...], "focus": PATH, "args": [--film and the profile's options]}
+#       the roll's frames read small in the background, the focused one first, then its neighbours outwards, in
+#       place of the roll before (its reads under way are cancelled); "files": [] stops it (while developing).
+#   {"cmd": "size", "files": [...]}
+#       each frame's print size, for the caption under the easel: {"event": "size", "cr2", "frame": [w, h, border]}
+#       (frame_size), "frame": null when it cannot be told. Answered on a thread of its own, beside the previews.
+#   {"cmd": "quit"}, or stdin closed: the process ends.
+
+PREVIEW_FRAME_BYTES = PREVIEW_W * 864 * 3 * 4   # one frame read small (3:2), as float32: about 13 MB
+PREVIEW_CACHE_MAX = 1 * 2**30                  # the frames kept in memory at most (two or three rolls of 36)
+PREVIEW_READ_MEMORY = 0.3 * 2**30              # one RAW being read at half size, at its peak (a 26 MB CR2)
+
+
+def preview_readers(cores=None, memory=None):
+    """RAWs the prefetch reads at once: up to 4, leaving two CPUs for the window and the frame asked for, and no
+    more than the free memory takes (develop.available_memory: None when it cannot be told)."""
+    cores = develop.cpu_count() if cores is None else cores
+    n = min(4, int(cores) - 2)
+    if memory is not None:
+        n = min(n, int((memory - develop.SPARE_MEMORY) // PREVIEW_READ_MEMORY))
+    return max(1, n)
+
+
+def preview_cache_bytes(memory=None):
+    """The memory for frames read small: a quarter of what is free beyond the spare (develop.SPARE_MEMORY), at
+    least 4 frames and at most PREVIEW_CACHE_MAX; 24 frames where the free memory cannot be told."""
+    if memory is None:
+        return 24 * PREVIEW_FRAME_BYTES
+    return int(min(PREVIEW_CACHE_MAX, max(4 * PREVIEW_FRAME_BYTES, (memory - develop.SPARE_MEMORY) / 4)))
+
+
+def prefetch_order(files, focus=None):
+    """The roll's frames in the order the prefetch reads them: the focused one, then the next and the one before,
+    and so on outwards (the next first: one looks through a roll forwards)."""
+    files = list(dict.fromkeys(files))
+    if focus not in files:
+        return files
+    i = files.index(focus)
+    out = [focus]
+    for d in range(1, len(files)):
+        out += [files[j] for j in (i + d, i - d) if 0 <= j < len(files)]
+    return out
+
+
+def prefetchable(path, layer=None):
+    """A frame the prefetch may read: a file on this computer or on a card, or a camera's copied into the cache;
+    not one of a camera read in place (gvfs), which would be fetched over the cable only to be looked at maybe."""
+    try:
+        if sources.is_camera_path(path, layer) and not sources.cameras_mod.is_cache_path(path):
+            return False
+        return os.path.isfile(path)
+    except OSError:
+        return False
+
+
+class _Read:
+    """One RAW being read small, waited for by whoever wants it."""
+
+    def __init__(self, key, path, kelvin, prio):
+        self.key, self.path, self.kelvin, self.prio = key, path, kelvin, prio
+        self.cancel = darkroom.Cancel()
+        self.done = threading.Event()
+        self.running = False
+        self.waiters = 0                    # previews asked for that wait for it
+        self.result = self.error = None
+
+
+class PreviewReads:
+    """The frames read small, kept in memory (at most budget bytes, the least recently used going first), and the
+    reads under way: a frame asked for (get) jumps the queue and is read at once on a thread kept for it; the
+    prefetch's frames (prefetch) are read in their order, at most `at_once` at a time and while there is room.
+    read(path, kelvin, cancel) reads one (read_small)."""
+
+    def __init__(self, at_once=1, budget=None, read=None):
+        self.at_once = max(1, int(at_once))
+        self.budget = preview_cache_bytes() if budget is None else int(budget)
+        self.read = read or read_small
+        self.cv = threading.Condition()
+        self.kept = OrderedDict()           # key -> (lin, info), the most recently used last
+        self.bytes = 0
+        self.frame_bytes = PREVIEW_FRAME_BYTES  # what the next frame will take: as much as the last one
+        self.reads = {}                     # key -> _Read, queued or under way
+        self.wanted = set()                 # the keys the prefetch wants now
+        self.running = 0
+        self.closed = False
+        self.seq = itertools.count()
+        self.started = deque(maxlen=256)    # (path, 0 asked for | 1 prefetch) as reads start: for the tests
+        # the prefetch's readers and two more, so a frame asked for never waits behind the prefetch
+        for _ in range(self.at_once + 2):
+            threading.Thread(target=self._work, daemon=True).start()
+
+    @staticmethod
+    def key(path, kelvin):
+        st = os.stat(path)
+        return (os.path.abspath(path), st.st_size, int(st.st_mtime), round(float(kelvin or 0), 3))
+
+    def has(self, path, kelvin=None):
+        with self.cv:
+            return self.key(path, kelvin) in self.kept
+
+    def get(self, path, kelvin=None, cancel=None):
+        """The frame read small (lin, info), read now if it is not kept; raises darkroom.Cancelled at cancel."""
+        key = self.key(path, kelvin)
+        while True:
+            with self.cv:
+                if key in self.kept:
+                    self.kept.move_to_end(key)
+                    return self.kept[key]
+                if self.closed:
+                    raise darkroom.Cancelled(f"previewing {path}: closed")
+                r = self.reads.get(key)
+                if r is None or r.cancel.cancelled:        # (one being cancelled is left to end on its own)
+                    r = self.reads[key] = _Read(key, path, kelvin, (0, next(self.seq)))
+                elif not r.running:
+                    r.prio = min(r.prio, (0, next(self.seq)))   # the prefetch's: asked for now
+                r.waiters += 1
+                self.cv.notify_all()
+            try:
+                while not r.done.wait(0.05):
+                    if cancel is not None and cancel.cancelled:
+                        raise darkroom.Cancelled(f"previewing {path}: cancelled")
+            finally:
+                with self.cv:
+                    r.waiters -= 1
+                    self._drop_unwanted(r)
+            if isinstance(r.error, darkroom.Cancelled) and not self.closed:
+                continue                                    # its read was stopped for another roll: read it again
+            if r.error is not None:
+                raise r.error
+            return r.result
+
+    def prefetch(self, items):
+        """items: [(path, kelvin)], in the order to read them, in place of the prefetch before: what it wanted and
+        nothing waits for leaves the queue, and its reads under way are cancelled (in the core)."""
+        with self.cv:
+            wanted = []
+            for i, (path, kelvin) in enumerate(items):
+                try:
+                    key = self.key(path, kelvin)
+                except OSError:
+                    continue
+                wanted.append(key)
+                if key in self.kept:
+                    continue
+                r = self.reads.get(key)
+                if r is None:
+                    self.reads[key] = _Read(key, path, kelvin, (1, i))
+                elif not r.running and r.prio[0] == 1:
+                    r.prio = (1, i)
+            self.wanted = set(wanted)
+            for r in list(self.reads.values()):
+                self._drop_unwanted(r)
+            self.cv.notify_all()
+
+    def _drop_unwanted(self, r):
+        # (cv held) a read nobody wants any more: out of the queue, or cancelled under way
+        if r.waiters or r.key in self.wanted or r.done.is_set():
+            return
+        if r.running:
+            if r.prio[0] == 1:                  # the prefetch's (a frame asked for and left is read to the end)
+                r.cancel.cancel()
+        else:
+            self.reads.pop(r.key, None)
+            r.error = darkroom.Cancelled(f"reading {r.path}: not wanted")
+            r.done.set()
+
+    def _room(self):
+        # (cv held) a frame more (as big as the last one read), and those being read, can be kept without putting out
+        # one the prefetch wants
+        if not self.kept and not self.running:
+            return True
+        if self.bytes + (self.running + 1) * self.frame_bytes <= self.budget:
+            return True
+        return bool(self.kept) and next(iter(self.kept)) not in self.wanted
+
+    def _next(self):
+        # (cv held) the read this thread starts now, or None
+        queued = [r for r in self.reads.values() if not r.running and not r.done.is_set()]
+        if not queued:
+            return None
+        r = min(queued, key=lambda x: x.prio)
+        if r.prio[0] == 1 and (self.running >= self.at_once or not self._room()):
+            return None
+        r.running = True
+        self.running += 1
+        self.started.append((r.path, r.prio[0]))
+        return r
+
+    def close(self):
+        """The readers end (after the reads under way); what waits for a read still queued is told Cancelled."""
+        with self.cv:
+            self.closed = True
+            for r in list(self.reads.values()):
+                if not r.running:
+                    self.reads.pop(r.key, None)
+                    r.error = darkroom.Cancelled(f"reading {r.path}: closed")
+                    r.done.set()
+            self.cv.notify_all()
+
+    def _work(self):
+        while True:
+            with self.cv:
+                r = None if self.closed else self._next()
+                while r is None:
+                    if self.closed:
+                        return
+                    self.cv.wait()
+                    r = self._next()
+            res = err = None
+            try:
+                res = self.read(r.path, r.kelvin, r.cancel)
+            except BaseException as e:          # darkroom.Cancelled is a KeyboardInterrupt
+                err = e
+            with self.cv:
+                self.running -= 1
+                r.running = False
+                if self.reads.get(r.key) is r:
+                    del self.reads[r.key]
+                if res is not None:
+                    self._keep(r.key, res)
+                r.result, r.error = res, err
+                r.done.set()
+                self.cv.notify_all()
+
+    def _keep(self, key, res):
+        # (cv held) the least recently used go while there is no room (never the one just read)
+        if key in self.kept:
+            self.bytes -= self.kept.pop(key)[0].nbytes
+        self.kept[key] = res
+        self.bytes += res[0].nbytes
+        self.frame_bytes = res[0].nbytes
+        while self.bytes > self.budget and len(self.kept) > 1:
+            _, (lin, _) = self.kept.popitem(last=False)
+            self.bytes -= lin.nbytes
+
+
+_FRAME_SIZES = {}
+_FRAME_SIZES_LOCK = threading.Lock()
+
+
+def frame_size(path):
+    """The print a RAW gives, from its tags (darkroom.frame_size: the RAW is not unpacked, and one just read for its
+    preview is not opened again): [w, h, border], the frame as it is developed before the film border and the half
+    size (an upright frame upright) and the border's width on each side; None when it cannot be told. Remembered by
+    the file's path, size and time."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    key = (os.path.abspath(path), st.st_size, int(st.st_mtime))
+    with _FRAME_SIZES_LOCK:
+        if key in _FRAME_SIZES:
+            return _FRAME_SIZES[key]
+    try:
+        got = darkroom.frame_size(str(path))
+    except Exception:
+        got = None
+    size = list(got) if got else None
+    with _FRAME_SIZES_LOCK:
+        _FRAME_SIZES[key] = size
+    return size
+
+
+class PreviewServer:
+    """gui_api.py serve: the requests from stdin, the answers through say (one JSON object a line)."""
+
+    def __init__(self, cache, say, reads=None):
+        self.cache = Path(cache)
+        self.say = say
+        self.reads = reads or PreviewReads(preview_readers(memory=develop.available_memory()),
+                                           preview_cache_bytes(develop.available_memory()))
+        self.cv = threading.Condition()
+        self.req = None
+        self.closed = False
+        threading.Thread(target=self._work, daemon=True).start()
+
+    def close(self):
+        """Stops the request under way and ends the threads (the readers' too)."""
+        with self.cv:
+            self.closed = True
+            if self.req is not None:
+                self.req["cancel"].cancel()
+            self.cv.notify_all()
+        self.reads.close()
+
+    @staticmethod
+    def _parse(args):
+        ap = argparse.ArgumentParser(prog="preview", exit_on_error=False)
+        add_preview_args(ap)
+        try:
+            a = ap.parse_args([str(x) for x in args])
+            develop.profile_adjust(a, ap)
+            return a, ap
+        except (argparse.ArgumentError, SystemExit) as e:
+            raise ValueError(f"bad options: {e}") from None
+
+    def handle(self, msg):
+        cmd = msg.get("cmd")
+        if cmd == "preview":
+            with self.cv:
+                if self.req is not None:
+                    self.req["cancel"].cancel()      # its frame being developed stops at the core's next look
+                self.req = {**msg, "cancel": darkroom.Cancel(), "taken": False}
+                self.cv.notify_all()
+        elif cmd == "prefetch":
+            self.prefetch(msg)
+        elif cmd == "size":
+            files = [str(f) for f in msg.get("files") or []]
+            threading.Thread(target=self._sizes, args=(files,), daemon=True).start()
+
+    def _sizes(self, files):
+        for p in files:
+            self.say({"event": "size", "cr2": p, "frame": frame_size(p)})
+
+    def prefetch(self, msg):
+        files = [str(f) for f in msg.get("files") or []]
+        kelvin = None
+        if files:
+            try:
+                a, ap = self._parse(msg.get("args") or [])
+                kelvin = preview_kelvin(a.film, develop.profile_adjust(a, ap))
+            except (ValueError, KeyError):
+                files = []
+        layer = sources.cameras_mod.camera_layer() if files else None
+        order = [p for p in prefetch_order(files, msg.get("focus")) if prefetchable(p, layer)]
+        self.reads.prefetch([(p, kelvin) for p in order])
+
+    def _work(self):
+        while True:
+            with self.cv:
+                while self.req is None or self.req["taken"]:
+                    if self.closed:
+                        return
+                    self.cv.wait()
+                req = self.req
+                req["taken"] = True
+            cancel = req["cancel"]
+            for g in req.get("groups") or []:
+                if cancel.cancelled:
+                    break
+                files, film = [str(f) for f in g.get("files") or []], g.get("film")
+                say = (lambda o, film=film: self.say({**o, **({"film": film} if film is not None else {})}))
+                try:
+                    a, ap = self._parse(g.get("args") or [])
+                except ValueError as e:
+                    for p in files:
+                        say({"cr2": p, "ev": g.get("ev", 0), "error": str(e)})
+                    continue
+                preview_lines(files, a, ap, self.cache, say, self.reads.get, cancel)
+            self.say({"event": "done", "id": req.get("id"), **({"cancelled": True} if cancel.cancelled else {})})
+
+
+def serve(cache, stdin=None, stdout=None):
+    """gui_api.py serve: previews until stdin ends or says quit."""
+    stdin = stdin or sys.stdin
+    stdout = stdout or sys.stdout
+    lock = threading.Lock()
+
+    def say(obj):
+        with lock:
+            stdout.write(json.dumps(obj) + "\n")
+            stdout.flush()
+
+    reads = PreviewReads(preview_readers(memory=develop.available_memory()),
+                         preview_cache_bytes(develop.available_memory()))
+    darkroom.set_raw_threads(reads.at_once + 2)
+    server = PreviewServer(cache, say, reads)
+    for line in stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except ValueError:
+            continue
+        if msg.get("cmd") == "quit":
+            break
+        server.handle(msg)
+    server.close()
+    return server
+
+
+# ------------------------------------------------------------------ developing: the speed and own LUTs
+
+def preview_lut(lut, lut_input):
+    """The core's LUT for a preview with this .cube (darkroom.load_lut, through develop.core_lut), in place of
+    the film's colour table, and what tells its previews apart from the film's own in the cache (the file's
+    name, size and time). (None, "") without one; raises develop.CubeError for one that cannot be used."""
+    if not lut:
+        return None, ""
+    try:
+        st = os.stat(lut)
+    except OSError as e:
+        raise develop.CubeError("open", None, str(e)) from None
+    tag = hashlib.sha1(f"{os.path.abspath(lut)}|{st.st_size}|{int(st.st_mtime)}|{lut_input}".encode()).hexdigest()[:10]
+    if tag not in _PREVIEW_LUTS:                # read and checked once for all the frames of a run
+        _PREVIEW_LUTS[tag] = develop.core_lut(lut, lut_input)
+    return _PREVIEW_LUTS[tag], f"-lut{tag}"
+
+
+_PREVIEW_LUTS = {}
+
+
+def lut_check(path, film=None, lut_input=None):
+    """{"ok": true, "title", "kind", "size", "domain_min", "domain_max"} when the .cube file can stand in for
+    a film's colour table (the core's check, darkroom.lut_check), else {"error": code, "line", "detail"}
+    (develop.CubeError's codes; also bad_film, bad_input)."""
+    if film is not None:
+        _, films = develop.load_films()
+        if film not in films:
+            return {"error": "bad_film", "line": None, "detail": film}
+    if lut_input is not None and lut_input not in develop.LUT_INPUTS:
+        return {"error": "bad_input", "line": None, "detail": lut_input}
+    try:
+        return {"ok": True, **develop.read_cube(path, lut_input)}
+    except develop.CubeError as e:
+        return e.json()
+
+
+def profile_check(film, lut=None, lut_input=None, adjust=None):
+    """{"ok": true[, the LUT's "title", "kind", "size", ...]} when an own profile can be made on film with these
+    options, else {"error": code, "line", "detail"}: bad_film, bad_input, bad_profile (a number out of its range,
+    detail says which), or the .cube's own codes (develop.CubeError)."""
+    _, films = develop.load_films()
+    if film not in films:
+        return {"error": "bad_film", "line": None, "detail": film}
+    if lut and lut_input not in develop.LUT_INPUTS:
+        return {"error": "bad_input", "line": None, "detail": lut_input}
+    try:
+        darkroom.Profile(darkroom.load_table(darkroom.table_path(films[film])), **(adjust or {}))
+    except ValueError as e:
+        return {"error": "bad_profile", "line": None, "detail": str(e)}
+    if not lut:
+        return {"ok": True}
+    try:
+        return {"ok": True, **develop.read_cube(lut, lut_input)}
+    except develop.CubeError as e:
+        return e.json()
 
 
 def keep(card, out, numbers):
@@ -696,6 +1216,150 @@ def reopen(card, n, out, dry):
     return res
 
 
+# ------------------------------------------------------------------ sources (sources.py)
+#
+# The cards of every system, the photos folder on the computer, a camera on a USB cable (only read), the photos
+# no roll log names (other brands) and the rolls loaded by hand for them.
+
+import sources  # noqa: E402
+
+SOURCE_COMMANDS = ("sources", "scan-computer", "scan-camera", "camera-diag", "load-roll", "unload-roll")
+
+
+def _film_list():
+    data, _ = develop.load_films()
+    src = tables_source()
+    return data, [{**f, "table": src.get(f["key"], "")} for f in data["films"]]
+
+
+def _with_exif(rolls, cache):
+    frames = [fr for r in rolls for fr in r["frames"] if fr["state"] == "ok" and "shutter" not in fr]
+    ex = shots_exif([fr["cr2"] for fr in frames], cache)
+    for fr in frames:
+        fr["shutter"], fr["iso"] = ex.get(fr["cr2"], ["", None])
+    return rolls
+
+
+def scan_source(card, out, cache=None, rolls=None):
+    """scan(), for the cards of any system (sources.find_cards), and with what a card has beyond its roll logs:
+    unrolled, the RAW photos no roll names, and the rolls loaded by hand for them (manual: true; rolls: where the
+    app keeps those)."""
+    found = sources.find_cards()
+    if not card and len(found) == 1:
+        card = found[0]
+    res = scan(card, out, cache)
+    res["cards"] = [str(c) for c in found]
+    res["unrolled"] = []
+    if not res.get("card") or res.get("source") != "card":
+        return res
+    manual = sources.manual_rolls(rolls, res["card"]) if rolls else []
+    res["unrolled"] = sources.unrolled(res["card"], manual)
+    if manual:
+        films = {f["key"] for f in res["films"]}
+        store = sources._store(rolls, res["card"])
+        res["rolls"] += _with_exif([sources.roll_entry(r, store, out, True, films, manual=True) for r in manual], cache)
+    return res
+
+
+def scan_computer(out, cache=None):
+    """scan() of the photos folder: the rolls with their RAWs kept (as scan(out) reads them), and the rolls with
+    prints only (rawless: true, for looking at; their number, day and film from the folder and the prints)."""
+    out = Path(out)
+    res = scan(out, out, cache)
+    res.pop("error", None)
+    res.update(source="kept", computer=True, card_name=out.name, unrolled=[],
+               cards=[str(c) for c in sources.find_cards()])
+    kept = {r["dir"] for r in res["rolls"]}
+    res["rolls"] += sources.rawless_rolls(out, res["films"], kept, cache)
+    res["rolls"].sort(key=lambda r: (r["number"], r["loaded"]))
+    if not res["rolls"]:
+        res["error"] = "no_rolls"
+    return res
+
+
+def scan_camera(cam_id, out, cache=None, rolls=None, camera_cache=None, progress=None):
+    """scan() of a camera on a USB cable, read like a card; readonly: true (no rewinding, putting back or
+    deleting). camera: {id, name, via, stores}; via: how it is read (gvfs in place; gphoto2, ica or wpd through
+    a copy in camera_cache, made first, with progress). A camera gvfs has not opened yet is opened first, and its
+    id can change then."""
+    cam, err, detail = sources.open_camera(cam_id, camera_cache, progress)
+    if err or cam is None or not cam.mounted:
+        data, film_list = _film_list()
+        return {"mfilm_version": data.get("mfilm_version", "?"), "films": film_list, "out": str(out),
+                "free": free_bytes(out), "card": None, "rolls": [], "unrolled": [], "source": "camera",
+                "readonly": True, "camera": cam.face() if cam else None, "error": err or "not_open", "detail": detail}
+    res = scan_source(cam.root, out, cache, rolls)
+    res.update(source="camera", readonly=True, camera=cam.face(), card_name=cam.name)
+    return res
+
+
+def camera_progress(**e):
+    """The copying of a camera into the cache, for the window: one JSON line each, event "camera-sync"."""
+    print(json.dumps({"event": "camera-sync", **e}), flush=True)
+
+
+def _source_root(source):
+    """A source as the window names it -> its folder, or None. The window names every source by the folder its
+    scan read (card in scan's and scanCamera's answer): a card's, a camera's under gvfs, or the copy of a camera
+    in the cache (gphoto2, ImageCaptureCore, WPD: never mounted, so its id alone finds no folder). A camera's id
+    is still taken for one gvfs has open."""
+    if source and Path(source).is_dir():
+        return Path(source)
+    cam = next((c for c in sources.cameras() if c.id == source and c.mounted), None)
+    return cam.root if cam else None
+
+
+def add_source_commands(sub):
+    s = sub.add_parser("sources", help="the cards, the photos folder and the cameras, with their rolls")
+    s.add_argument("--out", type=Path, default=develop.DEFAULT_OUT)
+    s.add_argument("--rolls", type=Path, help="where the rolls loaded by hand are kept (the app's data)")
+    s = sub.add_parser("scan-computer", help="as scan, for the rolls in the photos folder")
+    s.add_argument("--out", type=Path, default=develop.DEFAULT_OUT)
+    s.add_argument("--cache", type=Path)
+    s = sub.add_parser("scan-camera", help="as scan, for a camera on a USB cable (readonly)")
+    s.add_argument("--id", required=True)
+    s.add_argument("--out", type=Path, default=develop.DEFAULT_OUT)
+    s.add_argument("--cache", type=Path)
+    s.add_argument("--rolls", type=Path)
+    s.add_argument("--camera-cache", type=Path, help="where a camera not read in place is copied (the app's data)")
+    sub.add_parser("camera-diag", help="what the computer sees of a camera on USB")
+    s = sub.add_parser("load-roll", help="load a roll by hand: a film and up to 36 photos with no roll log")
+    s.add_argument("--rolls", type=Path, required=True)
+    s.add_argument("--source", required=True, help="the card's folder or the camera's id")
+    s.add_argument("--film", required=True)
+    s.add_argument("--out", type=Path, default=develop.DEFAULT_OUT)
+    s.add_argument("files", nargs="+")
+    s = sub.add_parser("unload-roll", help="take a roll loaded by hand away (the photos stay)")
+    s.add_argument("--rolls", type=Path, required=True)
+    s.add_argument("--source", required=True)
+    s.add_argument("--roll", type=int, required=True)
+
+
+def run_source_command(a):
+    if a.cmd == "sources":
+        res = sources.sources(a.out, a.rolls)
+    elif a.cmd == "scan-computer":
+        res = scan_computer(a.out, a.cache)
+    elif a.cmd == "scan-camera":
+        res = scan_camera(a.id, a.out, a.cache, a.rolls, a.camera_cache,
+                          lambda **e: camera_progress(**{"camera": {"id": a.id}, **e}))
+    elif a.cmd == "camera-diag":
+        res = sources.camera_diag()
+    else:
+        root = _source_root(a.source)
+        if root is None:
+            res = {"error": "no_source"}
+        elif a.cmd == "load-roll":
+            _, films = develop.load_films()
+            res = sources.load_roll(a.rolls, root, a.film, a.files, a.out, films)
+            if "error" not in res:
+                _with_exif([res], None)
+        else:
+            res = sources.unload_roll(a.rolls, root, a.roll)
+    print(json.dumps(res))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -714,9 +1378,18 @@ def main():
     d.add_argument("--dry-run", action="store_true", help="only list what would go")
     v = sub.add_parser("preview")
     v.add_argument("cache", type=Path)
-    v.add_argument("--film", required=True)
-    v.add_argument("--ev", type=float, default=0.0)
+    add_preview_args(v)
     v.add_argument("cr2", nargs="+")
+    sv = sub.add_parser("serve")
+    sv.add_argument("cache", type=Path)
+    sub.add_parser("speed")
+    c = sub.add_parser("lut-check")
+    c.add_argument("file", type=Path)
+    c.add_argument("--film")
+    c.add_argument("--input", choices=develop.LUT_INPUTS)
+    pc = sub.add_parser("profile-check")
+    pc.add_argument("--film", required=True)
+    develop.add_profile_args(pc)
     k = sub.add_parser("keep")
     k.add_argument("--card", type=Path, required=True)
     k.add_argument("--out", type=Path, default=develop.DEFAULT_OUT)
@@ -730,13 +1403,38 @@ def main():
     o.add_argument("--roll", type=int, required=True)
     o.add_argument("--out", type=Path, default=develop.DEFAULT_OUT, help="frames kept here are not taken as missing")
     o.add_argument("--dry-run", action="store_true", help="only say what would be written")
+    s.add_argument("--rolls", type=Path, help="where the rolls loaded by hand are kept (sources.py)")   # scan's
+    add_source_commands(sub)
     a = ap.parse_args()
+    if a.cmd in SOURCE_COMMANDS:
+        return run_source_command(a)
+    # a camera on a USB cable is only read
+    if a.cmd in ("delete", "rewind", "reopen") and sources.is_camera_path(a.card):
+        print(json.dumps({"error": "readonly", "rolls": [], "deleted": False}))
+        return 0
+    if a.cmd == "profile-check":
+        adjust = {k: getattr(a, k) for _, k, _ in develop.PROFILE_NUMBERS if getattr(a, k) is not None}
+        adjust.update({k: True for k in ("no_grain", "film_wb") if getattr(a, k)})
+        print(json.dumps(profile_check(a.film, a.lut, a.lut_input, adjust)))
+        return 0
     if a.cmd == "preview":
-        for p in a.cr2:
+        preview_lines(a.cr2, a, ap, a.cache, lambda o: print(json.dumps(o), flush=True))
+        return 0
+    if a.cmd == "serve":
+        # the window's paths can be any language's: read and written as UTF-8 on every system
+        for st in (sys.stdin, sys.stdout):
             try:
-                print(json.dumps({"cr2": p, "ev": a.ev, "preview": str(preview(p, a.film, a.ev, a.cache))}), flush=True)
-            except Exception as e:
-                print(json.dumps({"cr2": p, "ev": a.ev, "error": str(e)}), flush=True)
+                st.reconfigure(encoding="utf-8")
+            except (AttributeError, ValueError):
+                pass
+        serve(a.cache)
+        sys.stdout.flush()
+        os._exit(0)   # the core's LibRaw threads may be reading still: they end with the process
+    if a.cmd == "speed":
+        print(json.dumps(develop.speed_info()))
+        return 0
+    if a.cmd == "lut-check":
+        print(json.dumps(lut_check(a.file, a.film, a.input)))
         return 0
     if a.cmd == "keep":
         keep(a.card, a.out, a.roll)
@@ -748,7 +1446,7 @@ def main():
         print(json.dumps(reopen(a.card, a.roll, a.out, a.dry_run)))
         return 0
     if a.cmd == "scan":
-        print(json.dumps(scan(a.card, a.out, a.cache)))
+        print(json.dumps(scan_source(a.card, a.out, a.cache, a.rolls)))
         return 0
     if a.cmd == "delete":
         print(json.dumps(delete(a.card, a.roll, a.out, a.dry_run)))

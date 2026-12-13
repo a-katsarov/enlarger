@@ -37,8 +37,12 @@ class DevEngine implements DarkroomEngine {
   }
 
   @override
-  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200}) async =>
+  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200, Map<String, Object?> options = const {}}) async =>
       (await embeddedJpeg(rawPath)) ?? Uint8List.fromList(greyJpeg);
+
+  @override
+  PreviewPrefetch prefetchPreview(String rawPath, String filmKey, {int longEdge = 1200, Map<String, Object?> options = const {}}) =>
+      PreviewPrefetch.none();
 
   @override
   Stream<DevelopProgress> develop(String rawPath, String outPath, DevelopOptions options) async* {
@@ -52,6 +56,16 @@ class DevEngine implements DarkroomEngine {
     await File(outPath).writeAsBytes(jpeg ?? greyJpeg, flush: true);
     yield DevelopProgress(1, 'jpeg', outPath: outPath);
   }
+
+  @override
+  void setThreads(int threads) {}
+
+  /// No core here: the print's size is not known.
+  @override
+  Future<FrameSize?> frameSize(String rawPath) async => null;
+
+  @override
+  Future<Map<String, dynamic>> lutCheck(String cubePath, String input) async => {'ok': true, 'size': 33, 'bytes': 0, 'kind': '3d'};
 }
 
 /// A 1 × 1 grey JPEG.

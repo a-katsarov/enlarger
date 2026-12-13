@@ -284,7 +284,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorNoKept.
   ///
   /// In en, this message translates to:
-  /// **'There are no rolls with copied RAW files on the phone yet.'**
+  /// **'There are no rolls on the phone yet.'**
   String get errorNoKept;
 
   /// No description provided for @errorUnreadable.
@@ -362,13 +362,13 @@ abstract class AppLocalizations {
   /// No description provided for @foundIt.
   ///
   /// In en, this message translates to:
-  /// **'Found it'**
+  /// **'The card is in'**
   String get foundIt;
 
   /// No description provided for @openingIt.
   ///
   /// In en, this message translates to:
-  /// **'Opening it.'**
+  /// **'Reading its rolls.'**
   String get openingIt;
 
   /// No description provided for @theCard.
@@ -512,13 +512,13 @@ abstract class AppLocalizations {
   /// No description provided for @otherSource.
   ///
   /// In en, this message translates to:
-  /// **'Another source'**
+  /// **'Change the source…'**
   String get otherSource;
 
   /// No description provided for @foldersLike.
   ///
   /// In en, this message translates to:
-  /// **'Folders like {name}'**
+  /// **'A folder for each roll: {name}'**
   String foldersLike(String name);
 
   /// No description provided for @mfilmFilms.
@@ -1340,7 +1340,7 @@ abstract class AppLocalizations {
   /// No description provided for @jpegQualitySub.
   ///
   /// In en, this message translates to:
-  /// **'Colour is kept at full resolution (4:4:4). 95 is a good place to stop.'**
+  /// **'Colour at full resolution (4:4:4). Above 95 the file grows and the difference hardly shows.'**
   String get jpegQualitySub;
 
   /// No description provided for @extras.
@@ -1756,6 +1756,1416 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'GPL-3.0-or-later. Not part of M-Film and not made by its authors.'**
   String get licencesLegalese;
+
+  /// No description provided for @again.
+  ///
+  /// In en, this message translates to:
+  /// **'Again'**
+  String get again;
+
+  /// No description provided for @alreadyRewoundShort.
+  ///
+  /// In en, this message translates to:
+  /// **'already rewound'**
+  String get alreadyRewoundShort;
+
+  /// No description provided for @backToOwnFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to {film}'**
+  String backToOwnFilm(String film);
+
+  /// No description provided for @backToZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to ±0'**
+  String get backToZero;
+
+  /// No description provided for @boxKindCinema.
+  ///
+  /// In en, this message translates to:
+  /// **'Cinema'**
+  String get boxKindCinema;
+
+  /// No description provided for @boxKindCross.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide · cross'**
+  String get boxKindCross;
+
+  /// No description provided for @boxKindMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Black and white'**
+  String get boxKindMono;
+
+  /// No description provided for @boxKindNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour negative'**
+  String get boxKindNegative;
+
+  /// No description provided for @boxKindSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide'**
+  String get boxKindSlide;
+
+  /// No description provided for @busySource.
+  ///
+  /// In en, this message translates to:
+  /// **'While developing or copying, the source does not change.'**
+  String get busySource;
+
+  /// No description provided for @camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get camera;
+
+  /// No description provided for @cameraByCable.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} on the cable'**
+  String cameraByCable(String name);
+
+  /// No description provided for @cameraKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera on a cable'**
+  String get cameraKicker;
+
+  /// No description provided for @cameraSettingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the camera with a USB cable (OTG): it shows up among the sources and its rolls are only read. Rewinding and deleting stay with the card.'**
+  String get cameraSettingSub;
+
+  /// No description provided for @cardNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Card {name}'**
+  String cardNamed(String name);
+
+  /// No description provided for @chooseAFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a film'**
+  String get chooseAFilm;
+
+  /// No description provided for @chooseShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get chooseShort;
+
+  /// No description provided for @chooseSourceTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the rolls come from'**
+  String get chooseSourceTip;
+
+  /// No description provided for @chosenOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total}'**
+  String chosenOf(int count, int total);
+
+  /// No description provided for @contactSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact sheet'**
+  String get contactSheet;
+
+  /// No description provided for @contactSheetSub.
+  ///
+  /// In en, this message translates to:
+  /// **'After developing, one JPEG with all the roll\'s prints, their numbers, the film and the date, in the roll\'s folder.'**
+  String get contactSheetSub;
+
+  /// No description provided for @darkerBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Darker, {stops} stop'**
+  String darkerBy(String stops);
+
+  /// No description provided for @decimalMark.
+  ///
+  /// In en, this message translates to:
+  /// **'.'**
+  String get decimalMark;
+
+  /// No description provided for @deleteFromCardSub.
+  ///
+  /// In en, this message translates to:
+  /// **'The RAW files and the log · cannot be undone'**
+  String get deleteFromCardSub;
+
+  /// No description provided for @deleteFromPhoneSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the RAW copies, or the whole folder'**
+  String get deleteFromPhoneSub;
+
+  /// No description provided for @developAgainSub.
+  ///
+  /// In en, this message translates to:
+  /// **'the developed frames are replaced'**
+  String get developAgainSub;
+
+  /// No description provided for @developWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Develop with {film}'**
+  String developWith(String film);
+
+  /// No description provided for @developedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 developed photo} other{{count} developed photos}}'**
+  String developedCount(int count);
+
+  /// No description provided for @developingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Developing'**
+  String get developingNow;
+
+  /// No description provided for @errorCameraRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera did not open: allow the access, or it does not speak PTP.'**
+  String get errorCameraRefused;
+
+  /// No description provided for @exposeFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Expose 1 frame} other{Expose {count} frames}}'**
+  String exposeFrames(int count);
+
+  /// No description provided for @extraBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'border'**
+  String get extraBorder;
+
+  /// No description provided for @extraDate.
+  ///
+  /// In en, this message translates to:
+  /// **'date'**
+  String get extraDate;
+
+  /// No description provided for @extraDust.
+  ///
+  /// In en, this message translates to:
+  /// **'dust'**
+  String get extraDust;
+
+  /// No description provided for @extraSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'contact sheet'**
+  String get extraSheet;
+
+  /// No description provided for @filmNowAndOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'now {now} · on the roll: {own}'**
+  String filmNowAndOwn(String now, String own);
+
+  /// No description provided for @filmOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'the roll\'s: {film}'**
+  String filmOwn(String film);
+
+  /// No description provided for @filmUnknownWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This version does not know the roll\'s film ({film}): choose what to develop it as.'**
+  String filmUnknownWarning(String film);
+
+  /// No description provided for @filmWarningBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera shot with the settings for '**
+  String get filmWarningBefore;
+
+  /// No description provided for @filmWarningAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'. With another film the result will not look as true.'**
+  String get filmWarningAfter;
+
+  /// No description provided for @folderOfChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder of your choice…'**
+  String get folderOfChoice;
+
+  /// No description provided for @folderOfChoiceSub.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy of a card, or a folder with DCIM'**
+  String get folderOfChoiceSub;
+
+  /// Under the frame on the enlarger: the print's format (3:2) and size in pixels (5184 × 3456) as it will come out.
+  ///
+  /// In en, this message translates to:
+  /// **'FRAME {frame} · {format} · {size}'**
+  String frameCaption(String frame, String format, String size);
+
+  /// Under the frame on the enlarger until its print's size is known.
+  ///
+  /// In en, this message translates to:
+  /// **'FRAME {frame}'**
+  String frameCaptionNumber(String frame);
+
+  /// No description provided for @frameDidNotComeOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame {frame} did not come out: {why}.'**
+  String frameDidNotComeOut(int frame, String why);
+
+  /// No description provided for @frameStops.
+  ///
+  /// In en, this message translates to:
+  /// **'{stops} stop'**
+  String frameStops(String stops);
+
+  /// No description provided for @framesKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames'**
+  String get framesKicker;
+
+  /// No description provided for @goBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get goBack;
+
+  /// No description provided for @groupCinema.
+  ///
+  /// In en, this message translates to:
+  /// **'Cinema'**
+  String get groupCinema;
+
+  /// No description provided for @groupColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get groupColour;
+
+  /// No description provided for @groupSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide'**
+  String get groupSlide;
+
+  /// No description provided for @inCameraShort.
+  ///
+  /// In en, this message translates to:
+  /// **'in the camera'**
+  String get inCameraShort;
+
+  /// No description provided for @inTheCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'in the camera'**
+  String get inTheCamera;
+
+  /// No description provided for @inTheGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'In the gallery'**
+  String get inTheGallery;
+
+  /// No description provided for @keepRawAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'already on the phone'**
+  String get keepRawAlready;
+
+  /// No description provided for @keepRawSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}, {size} · then the roll opens without the card'**
+  String keepRawSub(int count, String size);
+
+  /// No description provided for @lampLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'the red lamp is on · looking for a card'**
+  String get lampLooking;
+
+  /// No description provided for @lampOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The lamp is on'**
+  String get lampOn;
+
+  /// No description provided for @lampReading.
+  ///
+  /// In en, this message translates to:
+  /// **'the red lamp is on · reading the card'**
+  String get lampReading;
+
+  /// No description provided for @needsAccessShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose its main folder (the one with DCIM)'**
+  String get needsAccessShort;
+
+  /// No description provided for @newVersionKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'New version'**
+  String get newVersionKicker;
+
+  /// No description provided for @nextRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Next roll: {roll} {film}'**
+  String nextRoll(String roll, String film);
+
+  /// No description provided for @noPrintsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing developed yet'**
+  String get noPrintsYet;
+
+  /// No description provided for @noRollInEnlarger.
+  ///
+  /// In en, this message translates to:
+  /// **'No roll in the enlarger'**
+  String get noRollInEnlarger;
+
+  /// No description provided for @noRollLede.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the camera with a cable or put the card in a reader on the phone. The rolls show up by themselves.'**
+  String get noRollLede;
+
+  /// No description provided for @noRollsOnPhoneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'none yet'**
+  String get noRollsOnPhoneYet;
+
+  /// No description provided for @nothingChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'No frames ticked'**
+  String get nothingChosen;
+
+  /// No description provided for @nothingToKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing to copy'**
+  String get nothingToKeep;
+
+  /// No description provided for @nowOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get nowOpen;
+
+  /// No description provided for @onlyOnCard.
+  ///
+  /// In en, this message translates to:
+  /// **'only with a card'**
+  String get onlyOnCard;
+
+  /// No description provided for @openStaysOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'What is open stays open until you choose something else.'**
+  String get openStaysOpen;
+
+  /// No description provided for @otherFilmMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Another film…'**
+  String get otherFilmMenu;
+
+  /// No description provided for @otherFilmTag.
+  ///
+  /// In en, this message translates to:
+  /// **'other film'**
+  String get otherFilmTag;
+
+  /// No description provided for @pace.
+  ///
+  /// In en, this message translates to:
+  /// **'Pace'**
+  String get pace;
+
+  /// No description provided for @paperFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full sheet'**
+  String get paperFull;
+
+  /// No description provided for @paperHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Half sheet'**
+  String get paperHalf;
+
+  /// No description provided for @photosInGalleryBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'The photos are in the gallery, in '**
+  String get photosInGalleryBefore;
+
+  /// No description provided for @photosKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'The photos'**
+  String get photosKicker;
+
+  /// No description provided for @printSettingsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Size, pace, extras'**
+  String get printSettingsLink;
+
+  /// No description provided for @printSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The print'**
+  String get printSheetTitle;
+
+  /// No description provided for @printsInTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 print in {time}} other{{count} prints in {time}}}'**
+  String printsInTime(int count, String time);
+
+  /// No description provided for @readOnlyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'read only'**
+  String get readOnlyShort;
+
+  /// No description provided for @rewindSub.
+  ///
+  /// In en, this message translates to:
+  /// **'as “Rewind roll” in the camera'**
+  String get rewindSub;
+
+  /// No description provided for @rollBoxLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {roll}, {film}. Change the roll ({count, plural, =1{1 roll} other{{count} rolls}})'**
+  String rollBoxLabel(String roll, String film, int count);
+
+  /// No description provided for @rollEvExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to each frame\'s own correction: roll +1 and frame −½ develop at +½.'**
+  String get rollEvExplain;
+
+  /// No description provided for @rollMoreTip.
+  ///
+  /// In en, this message translates to:
+  /// **'More for the roll: keep the RAW files, open the folder, rewind, delete'**
+  String get rollMoreTip;
+
+  /// No description provided for @rollStops.
+  ///
+  /// In en, this message translates to:
+  /// **'roll {stops}'**
+  String rollStops(String stops);
+
+  /// No description provided for @rollTime.
+  ///
+  /// In en, this message translates to:
+  /// **'roll {secs} s'**
+  String rollTime(String secs);
+
+  /// No description provided for @rollsWithRawCopies.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 roll} other{{count} rolls}}'**
+  String rollsWithRawCopies(int count);
+
+  /// No description provided for @screenStaysOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen stays on while developing: on iPhone developing goes on only while the app is in front.'**
+  String get screenStaysOn;
+
+  /// No description provided for @sdCardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'A card from the camera going into the reader'**
+  String get sdCardLabel;
+
+  /// No description provided for @searchAmongFilms.
+  ///
+  /// In en, this message translates to:
+  /// **'Search among {count} films'**
+  String searchAmongFilms(int count);
+
+  /// No description provided for @secondsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{secs} s'**
+  String secondsShort(String secs);
+
+  /// No description provided for @shareSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the sheet'**
+  String get shareSheet;
+
+  /// No description provided for @sheetMaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Making the sheet…'**
+  String get sheetMaking;
+
+  /// No description provided for @sheetNotMade.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact sheet was not made.'**
+  String get sheetNotMade;
+
+  /// No description provided for @sheetSavedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'The contact sheet is in {path}.'**
+  String sheetSavedAt(String path);
+
+  /// No description provided for @sourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get sourceLabel;
+
+  /// No description provided for @speedFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get speedFast;
+
+  /// No description provided for @speedFastLower.
+  ///
+  /// In en, this message translates to:
+  /// **'fast'**
+  String get speedFastLower;
+
+  /// No description provided for @speedFastSub.
+  ///
+  /// In en, this message translates to:
+  /// **'All the cores: the fastest; the phone gets warm.'**
+  String get speedFastSub;
+
+  /// No description provided for @speedLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get speedLight;
+
+  /// No description provided for @speedLightLower.
+  ///
+  /// In en, this message translates to:
+  /// **'light'**
+  String get speedLightLower;
+
+  /// No description provided for @speedLightSub.
+  ///
+  /// In en, this message translates to:
+  /// **'A quarter of the cores: slower; the phone stays cool and the battery lasts longer.'**
+  String get speedLightSub;
+
+  /// No description provided for @speedMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get speedMedium;
+
+  /// No description provided for @speedMediumLower.
+  ///
+  /// In en, this message translates to:
+  /// **'moderate'**
+  String get speedMediumLower;
+
+  /// No description provided for @speedMediumSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Half the cores.'**
+  String get speedMediumSub;
+
+  /// No description provided for @statReady.
+  ///
+  /// In en, this message translates to:
+  /// **'ready'**
+  String get statReady;
+
+  /// No description provided for @stateDeveloped.
+  ///
+  /// In en, this message translates to:
+  /// **'developed'**
+  String get stateDeveloped;
+
+  /// No description provided for @stateJpeg.
+  ///
+  /// In en, this message translates to:
+  /// **'JPEG only'**
+  String get stateJpeg;
+
+  /// No description provided for @stateNoRaw.
+  ///
+  /// In en, this message translates to:
+  /// **'no RAW'**
+  String get stateNoRaw;
+
+  /// No description provided for @stillInCameraShort.
+  ///
+  /// In en, this message translates to:
+  /// **'the roll is still in the camera: rewind it first'**
+  String get stillInCameraShort;
+
+  /// No description provided for @stopAfterFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop after this frame'**
+  String get stopAfterFrame;
+
+  /// No description provided for @stopNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop now'**
+  String get stopNow;
+
+  /// No description provided for @swipeFramesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe for the next or the previous frame'**
+  String get swipeFramesHint;
+
+  /// No description provided for @timerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer: {secs} seconds, {stops} stop'**
+  String timerLabel(String secs, String stops);
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play did not answer.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateCheckNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Look now'**
+  String get updateCheckNow;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking…'**
+  String get updateChecking;
+
+  /// No description provided for @updateInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateInstall;
+
+  /// No description provided for @updatesOnOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Look when the app opens'**
+  String get updatesOnOpen;
+
+  /// No description provided for @updatesOnOpenSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks Google Play when the app opens; Play downloads the new version and installs it when you restart the app.'**
+  String get updatesOnOpenSub;
+
+  /// No description provided for @usbHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A camera shows up as a still image device (PTP). If it is not here, check the cable (it must carry data) and the camera\'s USB mode.'**
+  String get usbHelp;
+
+  /// No description provided for @usbNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on the USB port.'**
+  String get usbNothing;
+
+  /// No description provided for @usbOtg.
+  ///
+  /// In en, this message translates to:
+  /// **'USB OTG'**
+  String get usbOtg;
+
+  /// No description provided for @whatPhoneSees.
+  ///
+  /// In en, this message translates to:
+  /// **'What does the phone see?'**
+  String get whatPhoneSees;
+
+  /// No description provided for @whereFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do we load from?'**
+  String get whereFrom;
+
+  /// No description provided for @whereFromLede.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where the rolls are.'**
+  String get whereFromLede;
+
+  /// No description provided for @withoutTheCard.
+  ///
+  /// In en, this message translates to:
+  /// **'without the card'**
+  String get withoutTheCard;
+
+  /// No description provided for @lighterBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter, {stops} stop'**
+  String lighterBy(String stops);
+
+  /// No description provided for @minutesSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} min {sec} s'**
+  String minutesSeconds(int min, int sec);
+
+  /// No description provided for @minutesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} min'**
+  String minutesOnly(int min);
+
+  /// No description provided for @rawlessNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the developed photos are here: without the RAW files the roll cannot be developed again.'**
+  String get rawlessNote;
+
+  /// No description provided for @noRawToDevelop.
+  ///
+  /// In en, this message translates to:
+  /// **'no RAW files on the phone'**
+  String get noRawToDevelop;
+
+  /// No description provided for @finishingFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing the frame in the developer; no new one is started.'**
+  String get finishingFrame;
+
+  /// No description provided for @reopenMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back in the camera to finish…'**
+  String get reopenMenu;
+
+  /// No description provided for @reopenSub.
+  ///
+  /// In en, this message translates to:
+  /// **'to shoot the frames left'**
+  String get reopenSub;
+
+  /// No description provided for @reopenWhyCard.
+  ///
+  /// In en, this message translates to:
+  /// **'only for a roll on the card'**
+  String get reopenWhyCard;
+
+  /// No description provided for @reopenNotLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the last roll on the card can go back in the camera.'**
+  String get reopenNotLast;
+
+  /// No description provided for @reopenFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Every frame of the roll is shot: there is nothing left to finish.'**
+  String get reopenFull;
+
+  /// No description provided for @reopenOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The roll is still in the camera.'**
+  String get reopenOpen;
+
+  /// No description provided for @reopenNoCfg.
+  ///
+  /// In en, this message translates to:
+  /// **'The card has no camera settings (ML/SETTINGS/FILMOS.CFG).'**
+  String get reopenNoCfg;
+
+  /// No description provided for @reopenSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{frame {a}} other{frames {a}–{b}}}'**
+  String reopenSpan(int count, int a, int b);
+
+  /// No description provided for @reopenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {roll} back in the camera'**
+  String reopenTitle(String roll);
+
+  /// No description provided for @frameCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 frame} other{{count} frames}}'**
+  String frameCount(int count);
+
+  /// No description provided for @reopenText.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera goes on with the roll from frame {from}, so the remaining {left} can be shot.'**
+  String reopenText(int from, String left);
+
+  /// No description provided for @reopenShotNow.
+  ///
+  /// In en, this message translates to:
+  /// **' (the camera counts {n})'**
+  String reopenShotNow(int n);
+
+  /// No description provided for @reopenRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken out of the roll\'s log: {span}'**
+  String reopenRemoved(String span);
+
+  /// No description provided for @reopenNotOnCard.
+  ///
+  /// In en, this message translates to:
+  /// **'not on the card'**
+  String get reopenNotOnCard;
+
+  /// No description provided for @reopenRemoveRewound.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken out: the “rewound” line'**
+  String get reopenRemoveRewound;
+
+  /// No description provided for @reopenLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera: the roll is loaded'**
+  String get reopenLoaded;
+
+  /// No description provided for @reopenWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{span} was counted by the camera with no photo for it: the camera counts every file made while the roll is loaded (a test shot with the roll inside, for example).} other{{span} were counted by the camera with no photos for them: the camera counts every file made while the roll is loaded (a test shot with the roll inside, for example).}}'**
+  String reopenWarn(int count, String span);
+
+  /// No description provided for @reopenFinal.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the card in the camera while it is switched off. The photos on the card are not touched.'**
+  String get reopenFinal;
+
+  /// No description provided for @reopenGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back in the camera'**
+  String get reopenGo;
+
+  /// No description provided for @reopenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {roll} was not put back.'**
+  String reopenFailed(String roll);
+
+  /// No description provided for @reopenFailedCfg.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {roll} was not put back: the log is fixed, but the camera\'s settings could not be written.'**
+  String reopenFailedCfg(String roll);
+
+  /// No description provided for @reopenDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {roll} is back in the camera: it goes on from frame {from}.'**
+  String reopenDone(String roll, int from);
+
+  /// No description provided for @updateAvailableShort.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a new version in Google Play.'**
+  String get updateAvailableShort;
+
+  /// No description provided for @updateNoneShort.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the latest version.'**
+  String get updateNoneShort;
+
+  /// No description provided for @updateDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The new version is downloaded: it is installed when the app restarts.'**
+  String get updateDownloaded;
+
+  /// No description provided for @updateRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart with the new version'**
+  String get updateRestart;
+
+  /// No description provided for @noticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Developing: {done} of {total}'**
+  String noticeTitle(int done, int total);
+
+  /// No description provided for @noticeText.
+  ///
+  /// In en, this message translates to:
+  /// **'Enlarger goes on with the screen locked.'**
+  String get noticeText;
+
+  /// No description provided for @noticeTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Android lets an app develop in the background for 6 hours a day, and they are up: Enlarger stops after the frame in the developer. Open it to develop the rest.'**
+  String get noticeTimeout;
+
+  /// No description provided for @timeoutFinishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Android\'s 6 hours a day for developing in the background are up: finishing the frame in the developer; no new one is started.'**
+  String get timeoutFinishing;
+
+  /// No description provided for @stoppedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped: Android lets an app develop in the background for 6 hours a day. With Enlarger open, the rest can be developed now.'**
+  String get stoppedTimeout;
+
+  /// No description provided for @goesOnLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Developing goes on with the screen locked and in another app; the notification says how far it is.'**
+  String get goesOnLocked;
+
+  /// No description provided for @moveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The photos move to {path}'**
+  String moveTitle(String path);
+
+  /// No description provided for @moveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 roll is} other{{count} rolls are}} still in {old}. Move them to {path}? Nothing is copied and nothing is lost; the gallery shows them there.'**
+  String moveBody(int count, String old, String path);
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// No description provided for @moveGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get moveGo;
+
+  /// No description provided for @moveProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving the photos: roll {done} of {total}…'**
+  String moveProgress(int done, int total);
+
+  /// No description provided for @moveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 roll is} other{{count} rolls are}} in {path} now.'**
+  String moveDone(int count, String path);
+
+  /// No description provided for @moveLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{rolls, plural, =1{1 roll moved} other{{rolls} rolls moved}}; {count, plural, =1{1 photo stayed} other{{count} photos stayed}} in {old} (its name is taken, or it may not be moved).'**
+  String moveLeft(int rolls, int count, String old);
+
+  /// No description provided for @moveDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing moved: the photos stay in {old}. Asked again the next time.'**
+  String moveDeclined(String old);
+
+  /// No description provided for @moveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The photos could not be moved.'**
+  String get moveFailed;
+
+  /// No description provided for @moveStill.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 roll is} other{{count} rolls are}} still in {old}.'**
+  String moveStill(int count, String old);
+
+  /// No description provided for @boxKindOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own'**
+  String get boxKindOwn;
+
+  /// No description provided for @groupOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own'**
+  String get groupOwn;
+
+  /// No description provided for @newProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'New profile…'**
+  String get newProfile;
+
+  /// No description provided for @chooseThisFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {film}'**
+  String chooseThisFilm(String film);
+
+  /// No description provided for @lutErrOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be read.'**
+  String get lutErrOpen;
+
+  /// No description provided for @lutErrTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'The table is too big.'**
+  String get lutErrTooBig;
+
+  /// No description provided for @lutErrInput.
+  ///
+  /// In en, this message translates to:
+  /// **'The input encoding is not known.'**
+  String get lutErrInput;
+
+  /// No description provided for @lutErrFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a .cube file the darkroom can use.'**
+  String get lutErrFormat;
+
+  /// No description provided for @lutErrLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{why} (line {line})'**
+  String lutErrLine(String why, int line);
+
+  /// No description provided for @lutTooBigForPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'This LUT needs about {size} of memory, more than the phone has free now. Choose a smaller one (33 or 65 points a side).'**
+  String lutTooBigForPhone(String size);
+
+  /// No description provided for @lutTight.
+  ///
+  /// In en, this message translates to:
+  /// **'This LUT needs about {size} of memory: close to what the phone has free. Developing may stop if other apps take memory.'**
+  String lutTight(String size);
+
+  /// No description provided for @profileNeedsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the profile a name.'**
+  String get profileNeedsName;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile “{name}” is saved.'**
+  String profileSaved(String name);
+
+  /// No description provided for @profileDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take away “{name}”'**
+  String profileDeleteTitle(String name);
+
+  /// No description provided for @profileDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile and its LUT leave the app. Rolls set to it go back to their own film; photos developed with it stay.'**
+  String get profileDeleteBody;
+
+  /// No description provided for @profileDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the profile away'**
+  String get profileDelete;
+
+  /// No description provided for @newProfileName.
+  ///
+  /// In en, this message translates to:
+  /// **'My film'**
+  String get newProfileName;
+
+  /// No description provided for @newProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New profile'**
+  String get newProfileTitle;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @profileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get profileName;
+
+  /// No description provided for @profileBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Base film'**
+  String get profileBase;
+
+  /// No description provided for @profileBaseSub.
+  ///
+  /// In en, this message translates to:
+  /// **'The stock film it starts from: its grain (from scans of real film), halation, softness and white balance. The stock film itself never changes.'**
+  String get profileBaseSub;
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @profileLut.
+  ///
+  /// In en, this message translates to:
+  /// **'Own LUT'**
+  String get profileLut;
+
+  /// No description provided for @profileLutSub.
+  ///
+  /// In en, this message translates to:
+  /// **'A .cube file in place of the base film\'s colours; the grain and the rest stay the base\'s.'**
+  String get profileLutSub;
+
+  /// No description provided for @profileNoLut.
+  ///
+  /// In en, this message translates to:
+  /// **'No LUT: the base film\'s colours'**
+  String get profileNoLut;
+
+  /// No description provided for @profileNoLutSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a .cube file…'**
+  String get profileNoLutSub;
+
+  /// No description provided for @profileLutSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} points a side · about {memory} of memory'**
+  String profileLutSize(int size, String memory);
+
+  /// No description provided for @profileRemoveLut.
+  ///
+  /// In en, this message translates to:
+  /// **'No LUT'**
+  String get profileRemoveLut;
+
+  /// No description provided for @profileBox.
+  ///
+  /// In en, this message translates to:
+  /// **'The box'**
+  String get profileBox;
+
+  /// No description provided for @profileLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Against the base'**
+  String get profileLook;
+
+  /// No description provided for @profileLookSub.
+  ///
+  /// In en, this message translates to:
+  /// **'×1 is the base film as it is.'**
+  String get profileLookSub;
+
+  /// No description provided for @noGrain.
+  ///
+  /// In en, this message translates to:
+  /// **'No grain'**
+  String get noGrain;
+
+  /// No description provided for @grainSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Grain size'**
+  String get grainSize;
+
+  /// No description provided for @grainAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Grain strength'**
+  String get grainAmount;
+
+  /// No description provided for @halation.
+  ///
+  /// In en, this message translates to:
+  /// **'Halation'**
+  String get halation;
+
+  /// No description provided for @softness.
+  ///
+  /// In en, this message translates to:
+  /// **'Softness'**
+  String get softness;
+
+  /// No description provided for @whiteBalanceAsBase.
+  ///
+  /// In en, this message translates to:
+  /// **'White balance as the base'**
+  String get whiteBalanceAsBase;
+
+  /// No description provided for @whiteBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'White balance'**
+  String get whiteBalance;
+
+  /// No description provided for @profileNoIso.
+  ///
+  /// In en, this message translates to:
+  /// **'The speed (ISO) is only the label on the box: the darkroom measures each frame\'s noise.'**
+  String get profileNoIso;
+
+  /// No description provided for @lutLinear.
+  ///
+  /// In en, this message translates to:
+  /// **'Linear'**
+  String get lutLinear;
+
+  /// No description provided for @ownProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Own profiles'**
+  String get ownProfiles;
+
+  /// No description provided for @ownProfilesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own looks on a stock film: a LUT, the grain, halation, softness, white balance. They are in the film choice, under “Own”.'**
+  String get ownProfilesSub;
+
+  /// No description provided for @unrolledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo without a roll} other{{count} photos without a roll}}'**
+  String unrolledTitle(int count);
+
+  /// No description provided for @unrolledSub.
+  ///
+  /// In en, this message translates to:
+  /// **'From a camera without M-Film: load them as a roll'**
+  String get unrolledSub;
+
+  /// No description provided for @loadRollTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Load a roll'**
+  String get loadRollTitle;
+
+  /// No description provided for @loadRollLede.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the film and up to 36 photos; they are developed in the order they were shot, with the film\'s white balance. Nothing on the card changes.'**
+  String get loadRollLede;
+
+  /// No description provided for @loadRollFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'Film'**
+  String get loadRollFilm;
+
+  /// No description provided for @loadRollPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max} photos'**
+  String loadRollPhotos(int count, int max);
+
+  /// No description provided for @loadRollGo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Choose photos} =1{Load 1 photo as a roll} other{Load {count} photos as a roll}}'**
+  String loadRollGo(int count);
+
+  /// No description provided for @loadRollDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {roll} is loaded.'**
+  String loadRollDone(String roll);
+
+  /// No description provided for @loadRollFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The roll was not loaded.'**
+  String get loadRollFailed;
+
+  /// No description provided for @loadRollMax.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 36 photos.'**
+  String get loadRollMax;
+
+  /// No description provided for @unloadRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the roll away'**
+  String get unloadRoll;
+
+  /// No description provided for @unloadRollSub.
+  ///
+  /// In en, this message translates to:
+  /// **'loaded by hand · the photos and prints stay'**
+  String get unloadRollSub;
+
+  /// No description provided for @unloadedRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll {roll} is taken away; its photos and prints stay.'**
+  String unloadedRoll(String roll);
+
+  /// No description provided for @manualShort.
+  ///
+  /// In en, this message translates to:
+  /// **'loaded by hand'**
+  String get manualShort;
 }
 
 class _AppLocalizationsDelegate

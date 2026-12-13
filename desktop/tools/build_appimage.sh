@@ -8,6 +8,10 @@
 #   2. the Python side frozen into build/backend/enlarger-backend (PyInstaller, one folder), with
 #      libmfdev.so and the films' data (core/data)
 #   3. electron-builder (gui/) packs the window with the backend into dist/Enlarger-VERSION-x86_64.AppImage
+#   4. dist/SHA256SUMS (sha256sum of the AppImage) and, with minisign and the owner's secret key
+#      (MINISIGN_KEY=~/.minisign/enlarger.key, never in the repository), dist/Enlarger-...AppImage.minisig:
+#      a release carries all three, and the window's update (gui/updates.js) installs only an AppImage whose
+#      sum and signature are right
 # Can be run again: what is already there is reused. Needs python3 (with venv), cmake and g++,
 # Node.js and npm, and the internet the first time.
 set -euo pipefail
@@ -40,7 +44,7 @@ fi
     --onedir --name enlarger-backend \
     --distpath "$BUILD/backend" --workpath "$BUILD/pyinstaller" --specpath "$BUILD/pyinstaller" \
     --paths "$HERE" --paths "$CORE/python" \
-    --hidden-import develop --hidden-import gui_api --hidden-import darkroom \
+    --hidden-import develop --hidden-import gui_api --hidden-import sources --hidden-import darkroom \
     --add-binary "$CORE/build/host/libmfdev.so:." \
     --add-data "$CORE/data/films.json:data" \
     --add-data "$CORE/data/tables:data/tables" \
@@ -70,7 +74,7 @@ cd "$HERE/gui"
 if [ ! -x node_modules/.bin/electron-builder ] || [ ! -x node_modules/.bin/electron ]; then
     npm install --no-audit --no-fund
 fi
-rm -f "$HERE"/dist/Enlarger-*.AppImage
+rm -f "$HERE"/dist/Enlarger-*.AppImage "$HERE"/dist/Enlarger-*.AppImage.minisig "$HERE"/dist/SHA256SUMS
 # the version the window shows: package.json's, the number of commits, the commit (+ when the tree had changes)
 "$PY" - "$HERE" <<'PYEOF'
 import json, subprocess, sys
@@ -82,4 +86,22 @@ json.dump(info, open(f"{h}/gui/build.json", "w"))
 print("version", info)
 PYEOF
 npx --no-install electron-builder --linux AppImage --x64 --publish never
-ls -lh "$HERE"/dist/Enlarger-*.AppImage
+
+# ---- 4. the checksum and the signature that go into the release beside the AppImage
+cd "$HERE/dist"
+APPIMAGE="$(ls Enlarger-*.AppImage)"
+sha256sum "$APPIMAGE" > SHA256SUMS
+if [ -n "${MINISIGN_KEY:-}" ] && command -v minisign > /dev/null; then
+    # minisign asks for the key's password; it signs the file's BLAKE2b-512 ("ED"), as updates.js checks. No -t:
+    # minisign's own trusted comment names the file (file:NAME), which updates.js requires
+    minisign -S -s "$MINISIGN_KEY" -m "$APPIMAGE"
+    # checked at once with the public key, when it is at hand (MINISIGN_PUB, else NAME.pub beside NAME.key)
+    PUB="${MINISIGN_PUB:-${MINISIGN_KEY%.key}.pub}"
+    if [ -f "$PUB" ]; then
+        minisign -V -p "$PUB" -m "$APPIMAGE" -q || { echo "the new signature does not check with $PUB"; exit 1; }
+    fi
+else
+    echo "WARNING: not signed (no minisign, or MINISIGN_KEY not set): the window will not install this"
+    echo "         version as an update; sign it with: minisign -S -s KEY -m dist/$APPIMAGE"
+fi
+ls -lh "$HERE"/dist/Enlarger-*.AppImage* "$HERE/dist/SHA256SUMS"

@@ -6,7 +6,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mfilm_enlarger/domain/settings.dart';
-import 'package:mfilm_enlarger/ui/rolls/rolls_phone.dart';
+import 'package:mfilm_enlarger/ui/phone/enlarger_screen.dart';
 
 import 'harness.dart';
 
@@ -19,7 +19,7 @@ Future<Harness> _start(WidgetTester tester, {EnlargerSettings? settings}) async 
   return h;
 }
 
-String _lang(WidgetTester tester) => Localizations.localeOf(tester.element(find.byType(RollsPhone))).languageCode;
+String _lang(WidgetTester tester) => Localizations.localeOf(tester.element(find.byType(EnlargerScreen, skipOffstage: false))).languageCode;
 
 void main() {
   setUpAll(loadAppFonts);
@@ -37,7 +37,7 @@ void main() {
       setDeviceLocales(tester, device);
       await _start(tester, settings: EnlargerSettings(language: settings));
       expect(_lang(tester), want);
-      expect(find.text(want == 'bg' ? 'Ленти' : 'Rolls'), findsOneWidget);
+      expect(find.text(want == 'bg' ? 'Размер, темпо, добавки' : 'Size, pace, extras'), findsOneWidget);
       await tester.pump(const Duration(seconds: 61));
     });
   }
@@ -54,7 +54,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.descendant(of: language, matching: find.text('System')), findsOneWidget);
 
-    // Bulgarian, named in Bulgarian: the sheet and the screen under it change at once
+    // Bulgarian, named in Bulgarian: the settings and the screen under them change at once
     await tester.tap(find.descendant(of: language, matching: find.text('Български')));
     await tester.pumpAndSettle();
     expect(h.c.settings.language, 'bg');

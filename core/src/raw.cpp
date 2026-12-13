@@ -8,6 +8,8 @@
 
 #include <pthread.h>
 
+#include <algorithm>
+#include <cmath>
 #include <condition_variable>
 #include <cstring>
 #include <deque>
@@ -15,6 +17,8 @@
 #include <memory>
 #include <mutex>
 
+#include "exif.h"
+#include "fileio.h"
 #include "libraw/libraw.h"
 #include "params.h"
 
@@ -84,6 +88,17 @@ static void black_levels(LibRaw* lr, unsigned out[4]) {
   for (c = 0; c < 4; c++) out[c] = C.cblack[c];
 }
 
+// The bits the RAW's samples take, from its white level, for white_clip(): 14 for the M-Film
+// camera's CR2 (and every white level from 4096 to 16383, so those develop as they always did);
+// 12 for the 12-bit RAWs of other makes (white 4095 or a little below: Olympus, Panasonic, 12-bit
+// Nikon and Sony); 15 or 16 for RAWs scaled up to 16 bits (some DNGs).
+static int sample_bits(double white) {
+  if (!(white > 0)) return P::CLIP_BITS;
+  int b = (int)std::ceil(std::log2(white + 1));
+  if (b > 12 && b < P::CLIP_BITS) b = P::CLIP_BITS;
+  return std::min(std::max(b, 11), 16);  // 11 at least: the histogram below needs bits - 11 >= 0
+}
+
 // darkroom.white_clip(): where this frame's samples clip, as a share of the white level
 static double white_clip(LibRaw* lr, double black, double white) {
   auto& S = lr->imgdata.sizes;
@@ -102,7 +117,7 @@ static double white_clip(LibRaw* lr, double black, double white) {
   for (int y = 0; y < n; y++)
     for (int x = 0; x < n; x++) pat[y * n + x] = lr->COLOR(y - top, x - left);
 
-  const int bits = P::CLIP_BITS;
+  const int bits = sample_bits(white);
   const int base = 1 << (bits - 1), shift = bits - 11, nbins = P::CLIP_NBINS;
   std::vector<long> hist[3];
   for (auto& h : hist) h.assign(nbins, 0);
@@ -167,7 +182,7 @@ struct LibRawDeleter {
   }
 };
 
-// All LibRaw work runs on this one thread, which lives as long as the process.
+// All LibRaw work runs on these threads, which live as long as the process.
 //
 // LibRaw uses OpenMP (its demosaicing, and `omp critical` in its memory manager), and on Android
 // OpenMP is linked statically (-static-openmp). The static libomp shuts its whole runtime down
@@ -175,18 +190,20 @@ struct LibRawDeleter {
 // the shared libomp skips that). The app calls in from short-lived isolate threads, so the
 // runtime was torn down and set up again between frames, and LibRaw's `omp critical` names kept
 // pointers to locks freed by the teardown: SIGSEGV in __kmp_acquire_queuing_lock under
-// libraw_memmgr::calloc. With one thread that never exits as OpenMP's only caller, the runtime
-// is set up once and never torn down. It also keeps one LibRaw decode in memory at a time.
+// libraw_memmgr::calloc. With threads that never exit as OpenMP's only callers, the runtime is
+// set up once and never torn down. There is one thread unless set_raw_threads() asks for more
+// (the desktop's preview reads several frames at once; the phone keeps one LibRaw decode in
+// memory at a time).
 class RawThread {
  public:
   static RawThread& get() {
-    static RawThread* t = new RawThread();  // never destroyed: the thread outlives main()
+    static RawThread* t = new RawThread();  // never destroyed: the threads outlive main()
     return *t;
   }
 
-  // runs f on the LibRaw thread and waits for it; f's exception is rethrown here
+  // runs f on a LibRaw thread and waits for it; f's exception is rethrown here
   void run(const std::function<void()>& f) {
-    if (pthread_equal(pthread_self(), tid_)) {
+    if (here_) {
       f();
       return;
     }
@@ -201,6 +218,12 @@ class RawThread {
     if (t.error) std::rethrow_exception(t.error);
   }
 
+  // at least n threads (never fewer: a thread that used OpenMP must not exit, above)
+  void grow(int n) {
+    std::lock_guard<std::mutex> g(grow_mu_);
+    while (count_ < n) start();
+  }
+
  private:
   struct Task {
     const std::function<void()>* f;
@@ -208,16 +231,28 @@ class RawThread {
     std::exception_ptr error;
   };
 
-  RawThread() {
+  static thread_local bool here_;  // this thread is one of them
+
+  RawThread() { grow(1); }
+
+  void start() {
+    pthread_t tid;
     pthread_attr_t a;
     pthread_attr_init(&a);
     pthread_attr_setstacksize(&a, 8u << 20);  // as a desktop main thread (Android's default is 1 MB)
-    if (pthread_create(&tid_, &a, &RawThread::main, this) != 0) throw std::runtime_error("cannot start the LibRaw thread");
+    int e = pthread_create(&tid, &a, &RawThread::main, this);
     pthread_attr_destroy(&a);
+    if (e != 0) {
+      if (count_ == 0) throw std::runtime_error("cannot start the LibRaw thread");
+      return;  // the ones there are will do
+    }
+    pthread_detach(tid);
+    count_++;
   }
 
   static void* main(void* self) {
     auto* me = (RawThread*)self;
+    here_ = true;
     for (;;) {
       Task* t;
       {
@@ -242,33 +277,220 @@ class RawThread {
     return nullptr;
   }
 
-  pthread_t tid_{};
-  std::mutex mu_;
+  std::mutex mu_, grow_mu_;
   std::condition_variable cv_, done_cv_;
   std::deque<Task*> q_;
+  int count_ = 0;
 };
 
+thread_local bool RawThread::here_ = false;
+
 RGBf linear_here(const std::string& path, int demosaic, LinearInfo& info,
-                 const std::function<bool(double)>& progress);
+                 const std::function<bool(double)>& progress, double kelvin, bool half);
+
+// the tags of the last few RAWs linear() read, so raw_meta() need not open them again (it would
+// wait on the LibRaw thread behind other frames)
+std::mutex g_meta_mu;
+std::deque<std::pair<std::string, RawMeta>> g_meta;
+
+// a file's name, size and time, so a file written again is read again
+std::string meta_key(const std::string& path) {
+  FileInfo st = file_info(path);
+  if (!st.ok) return path;
+  return path + "|" + std::to_string(st.size) + "|" + std::to_string(st.mtime);
+}
+
+RawMeta meta_of(LibRaw* lr) {
+  RawMeta m;
+  const auto& d = lr->imgdata;
+  m.ok = true;
+  m.make = d.idata.make;
+  m.model = d.idata.model;
+  m.lens = d.lens.Lens;
+  m.timestamp = (long long)d.other.timestamp;
+  m.iso = d.other.iso_speed;
+  m.shutter = d.other.shutter;
+  m.aperture = d.other.aperture;
+  m.focal = d.other.focal_len;
+  // the size dcraw_make_mem_image will give the whole frame (LibRaw's own sums, its pixel aspect and Fuji's
+  // turned sensor included; nothing is read at half size yet), less the camera's crop, as linear_here cuts it
+  const auto& S = d.sizes;
+  int IW = 0, IH = 0, colors = 0, bps = 0;
+  lr->get_mem_image_format(&IW, &IH, &colors, &bps);
+  if (IW > 0 && IH > 0) {
+    int cleft = S.raw_inset_crops[0].cleft != 0xFFFF ? S.raw_inset_crops[0].cleft : 0;
+    int ctop = S.raw_inset_crops[0].ctop != 0xFFFF ? S.raw_inset_crops[0].ctop : 0;
+    const FrameCrop fc = frame_crop(IW, IH, cleft, ctop, S.raw_inset_crops[0].cwidth, S.raw_inset_crops[0].cheight,
+                                    S.left_margin, S.top_margin, S.flip, 0);
+    m.frame_w = fc.w;
+    m.frame_h = fc.h;
+  }
+  return m;
+}
+
+void keep_meta(const std::string& path, const RawMeta& m) {
+  const std::string key = meta_key(path);
+  std::lock_guard<std::mutex> g(g_meta_mu);
+  for (auto it = g_meta.begin(); it != g_meta.end(); ++it)
+    if (it->first == key) {
+      g_meta.erase(it);
+      break;
+    }
+  g_meta.emplace_front(key, m);
+  while (g_meta.size() > 8) g_meta.pop_back();
+}
 }  // namespace
 
 RGBf linear(const std::string& path, int demosaic, LinearInfo& info,
-            const std::function<bool(double)>& progress) {
+            const std::function<bool(double)>& progress, double kelvin, bool half) {
 #ifdef MF_NO_RAW_THREAD
-  return linear_here(path, demosaic, info, progress);  // only to reproduce the crash (test_native)
+  return linear_here(path, demosaic, info, progress, kelvin, half);  // only to reproduce the crash (test_native)
 #else
   RGBf out;
-  RawThread::get().run([&] { out = linear_here(path, demosaic, info, progress); });
+  RawThread::get().run([&] { out = linear_here(path, demosaic, info, progress, kelvin, half); });
   return out;
 #endif
 }
 
+void run_on_raw_thread(const std::function<void()>& f) {
+#ifdef MF_NO_RAW_THREAD
+  f();
+#else
+  RawThread::get().run(f);
+#endif
+}
+
+void set_raw_threads(int n) {
+#ifndef MF_NO_RAW_THREAD
+  RawThread::get().grow(std::max(1, std::min(n, 16)));
+#else
+  (void)n;
+#endif
+}
+
+FrameCrop frame_crop(int IW, int IH, int cleft, int ctop, int cw, int chh, int left_margin, int top_margin,
+                     int flip, int shrink) {
+  FrameCrop c;
+  c.w = IW;
+  c.h = IH;
+  // at half size a pixel is a 2 x 2 block counted from the margins' corner: the crop in blocks
+  cw >>= shrink;
+  chh >>= shrink;
+  if (cw && chh && flip == 0) {
+    int xx = cleft - left_margin, yy = ctop - top_margin;
+    if (shrink) {
+      xx = xx < 0 ? -1 : xx >> shrink;
+      yy = yy < 0 ? -1 : yy >> shrink;
+    }
+    if (0 <= xx && 0 <= yy && xx + cw <= IW && yy + chh <= IH) {
+      c.x0 = xx; c.y0 = yy; c.w = cw; c.h = chh;
+    }
+  } else if (cw && chh) {
+    int w2 = IH > IW ? chh : cw, h2 = IH > IW ? cw : chh;
+    // turned on its side: LibRaw has already turned it; the middle at the camera's size
+    if (IH - h2 >= 0 && IW - w2 >= 0) {
+      int yy = (IH - h2) / 2, xx = (IW - w2) / 2;
+      c.x0 = xx; c.y0 = yy; c.w = std::min(w2, IW - xx); c.h = std::min(h2, IH - yy);
+    }
+  }
+  return c;
+}
+
+// ------------------------------------------------------------------ a film's white balance
+
+namespace {
+// Wyman, Sloan, Shirley (JCGT 2013), equation 4 and table 1: alpha, beta, gamma, delta of each lobe
+struct Lobe {
+  double a, b, g, d;
+};
+const Lobe CMF_X[3] = {{0.362, 442.0, 0.0624, 0.0374}, {1.056, 599.8, 0.0264, 0.0323}, {-0.065, 501.1, 0.0490, 0.0382}};
+const Lobe CMF_Y[2] = {{0.821, 568.8, 0.0213, 0.0247}, {0.286, 530.9, 0.0613, 0.0322}};
+const Lobe CMF_Z[2] = {{1.217, 437.0, 0.0845, 0.0278}, {0.681, 459.0, 0.0385, 0.0725}};
+
+double cmf(const Lobe* l, int n, double nm) {
+  double v = 0;
+  for (int i = 0; i < n; i++) {
+    double t = (nm - l[i].b) * (nm < l[i].b ? l[i].g : l[i].d);
+    v += l[i].a * std::exp(-0.5 * t * t);
+  }
+  return v;
+}
+}  // namespace
+
+void planck_xyz(double kelvin, double xyz[3]) {
+  const double c2 = 1.4388e-2;  // m K
+  double X = 0, Y = 0, Z = 0;
+  for (int nm = 360; nm <= 830; nm++) {
+    double l = nm * 1e-9;
+    double e = 1.0 / (std::pow(l, 5) * (std::exp(c2 / (l * kelvin)) - 1.0));
+    X += e * cmf(CMF_X, 3, nm);
+    Y += e * cmf(CMF_Y, 2, nm);
+    Z += e * cmf(CMF_Z, 2, nm);
+  }
+  xyz[0] = X / Y;
+  xyz[1] = 1.0;
+  xyz[2] = Z / Y;
+}
+
+void film_white_xyz(double kelvin, double xyz[3]) {
+  if (kelvin < 4000) {
+    planck_xyz(kelvin, xyz);
+    return;
+  }
+  const double T = std::min(kelvin, 25000.0) * 1.4388 / 1.4380;
+  const double x = T <= 7000 ? -4.6070e9 / (T * T * T) + 2.9678e6 / (T * T) + 0.09911e3 / T + 0.244063
+                             : -2.0064e9 / (T * T * T) + 1.9018e6 / (T * T) + 0.24748e3 / T + 0.237040;
+  const double y = -3.000 * x * x + 2.870 * x - 0.275;
+  xyz[0] = x / y;
+  xyz[1] = 1.0;
+  xyz[2] = (1 - x - y) / y;
+}
+
+bool film_wb_mul(const float rgb_cam[3][4], const float pre_mul[4], const double xyz[3], double mul[3]) {
+  // linear sRGB of the white (LibRaw's own sRGB <-> XYZ, D65)
+  static const double xyz_rgb[3][3] = {{0.412453, 0.357580, 0.180423}, {0.212671, 0.715160, 0.072169},
+                                       {0.019334, 0.119193, 0.950227}};
+  double a[3][3], b[3][3];
+  auto inv3 = [](const double m[3][3], double r[3][3]) {
+    double d = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+               m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    if (!(std::fabs(d) > 1e-12)) return false;
+    r[0][0] = (m[1][1] * m[2][2] - m[1][2] * m[2][1]) / d;
+    r[0][1] = (m[0][2] * m[2][1] - m[0][1] * m[2][2]) / d;
+    r[0][2] = (m[0][1] * m[1][2] - m[0][2] * m[1][1]) / d;
+    r[1][0] = (m[1][2] * m[2][0] - m[1][0] * m[2][2]) / d;
+    r[1][1] = (m[0][0] * m[2][2] - m[0][2] * m[2][0]) / d;
+    r[1][2] = (m[0][2] * m[1][0] - m[0][0] * m[1][2]) / d;
+    r[2][0] = (m[1][0] * m[2][1] - m[1][1] * m[2][0]) / d;
+    r[2][1] = (m[0][1] * m[2][0] - m[0][0] * m[2][1]) / d;
+    r[2][2] = (m[0][0] * m[1][1] - m[0][1] * m[1][0]) / d;
+    return true;
+  };
+  if (!inv3(xyz_rgb, a)) return false;
+  double s[3];
+  for (int i = 0; i < 3; i++) s[i] = a[i][0] * xyz[0] + a[i][1] * xyz[1] + a[i][2] * xyz[2];
+  // the camera's normalised response to linear sRGB: the inverse of rgb_cam (3 colours)
+  double rc[3][3];
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++) rc[i][j] = rgb_cam[i][j];
+  if (!inv3(rc, b)) return false;
+  double raw[3];
+  for (int c = 0; c < 3; c++) {
+    if (!(pre_mul[c] > 0)) return false;
+    raw[c] = (b[c][0] * s[0] + b[c][1] * s[1] + b[c][2] * s[2]) / pre_mul[c];
+    if (!(raw[c] > 0)) return false;
+  }
+  for (int c = 0; c < 3; c++) mul[c] = raw[1] / raw[c];
+  return true;
+}
+
 namespace {
 RGBf linear_here(const std::string& path, int demosaic, LinearInfo& info,
-                 const std::function<bool(double)>& progress) {
+                 const std::function<bool(double)>& progress, double kelvin, bool half) {
   std::unique_ptr<LibRaw, LibRawDeleter> lr(new LibRaw(0));
-  int e = lr->open_file(path.c_str());
+  int e = libraw_open(*lr, path);
   if (e != LIBRAW_SUCCESS) throw std::runtime_error(std::string("LibRaw: ") + libraw_strerror(e));
+  keep_meta(path, meta_of(lr.get()));
   lr->imgdata.rawparams.shot_select = 0;
   e = lr->unpack();
   if (e != LIBRAW_SUCCESS) throw std::runtime_error(std::string("LibRaw: ") + libraw_strerror(e));
@@ -282,6 +504,17 @@ RGBf linear_here(const std::string& path, int demosaic, LinearInfo& info,
   float wb[4];
   std::memcpy(wb, lr->imgdata.rawdata.color.cam_mul, sizeof wb);
   bool has_wb = wb[1] > 0 && wb[0] > 0 && wb[2] > 0;
+  // the film's white balance in place of the camera's: light of the film's colour temperature grey
+  bool film_wb = false;
+  if (kelvin > 0 && lr->imgdata.idata.colors == 3) {
+    double xyz[3], mul[3];
+    film_white_xyz(kelvin, xyz);
+    if (film_wb_mul(lr->imgdata.color.rgb_cam, lr->imgdata.color.pre_mul, xyz, mul)) {
+      for (int c = 0; c < 3; c++) wb[c] = (float)mul[c];
+      wb[3] = wb[1];
+      has_wb = film_wb = true;
+    }
+  }
   if (has_wb) {
     double least = std::min((double)wb[0] / (double)wb[1], (double)wb[2] / (double)wb[1]);
     if (least < 1) clip *= least;
@@ -290,16 +523,16 @@ RGBf linear_here(const std::string& path, int demosaic, LinearInfo& info,
   // rawpy.Params(...) as darkroom.linear() gives them, applied as rawpy's apply_params does
   libraw_output_params_t& p = lr->imgdata.params;
   p.user_qual = demosaic;
-  p.half_size = 0;
+  p.half_size = half ? 1 : 0;
   p.four_color_rgb = 0;
   p.dcb_iterations = 0;
   p.dcb_enhance_fl = 0;
   p.fbdd_noiserd = 0;
   p.threshold = 0.0f;
   p.med_passes = 0;
-  p.use_camera_wb = has_wb ? 1 : 0;
+  p.use_camera_wb = has_wb && !film_wb ? 1 : 0;
   p.use_auto_wb = 0;
-  for (int i = 0; i < 4; i++) p.user_mul[i] = 0;
+  for (int i = 0; i < 4; i++) p.user_mul[i] = film_wb ? wb[i] : 0;
   p.output_color = 1;  // sRGB
   p.output_bps = 16;
   p.user_flip = -1;
@@ -321,6 +554,8 @@ RGBf linear_here(const std::string& path, int demosaic, LinearInfo& info,
 
   ProgressCtx ctx{&progress};
   lr->set_progress_handler(libraw_progress, &ctx);
+  // half_size shrinks only a sensor with a colour filter pattern; LibRaw's sizes are halved then
+  const int width_before = lr->imgdata.sizes.width;
   e = lr->dcraw_process();
   if (e == LIBRAW_CANCELLED_BY_CALLBACK) throw Cancelled();
   if (e != LIBRAW_SUCCESS) throw std::runtime_error(std::string("LibRaw: ") + libraw_strerror(e));
@@ -337,33 +572,27 @@ RGBf linear_here(const std::string& path, int demosaic, LinearInfo& info,
   int cw = S.raw_inset_crops[0].cwidth, chh = S.raw_inset_crops[0].cheight;
   int flip = S.flip;
   int left_margin = S.left_margin, top_margin = S.top_margin;
+  const int shrink = half && S.width < width_before ? 1 : 0;
   // the RAW itself is no longer needed: give its memory back before the float image
   lr->recycle();
 
   int IH = img->height, IW = img->width;
-  int x0 = 0, y0 = 0, ow = IW, oh = IH;
-  if (cw && chh && flip == 0) {
-    int xx = cleft - left_margin, yy = ctop - top_margin;
-    if (0 <= xx && 0 <= yy && xx + cw <= IW && yy + chh <= IH) {
-      x0 = xx; y0 = yy; ow = cw; oh = chh;
-    }
-  } else if (cw && chh) {
-    int w2 = IH > IW ? chh : cw, h2 = IH > IW ? cw : chh;
-    // turned on its side: LibRaw has already turned it; the middle at the camera's size
-    if (IH - h2 >= 0 && IW - w2 >= 0) {
-      int yy = (IH - h2) / 2, xx = (IW - w2) / 2;
-      x0 = xx; y0 = yy; ow = std::min(w2, IW - xx); oh = std::min(h2, IH - yy);
-    }
-  }
-  if (img->colors != 3 || img->bits != 16) throw std::runtime_error("unexpected LibRaw image");
+  const FrameCrop fc = frame_crop(IW, IH, cleft, ctop, cw, chh, left_margin, top_margin, flip, shrink);
+  const int x0 = fc.x0, y0 = fc.y0, ow = fc.w, oh = fc.h;
+  // 3 colours; 1 from a monochrome sensor (Leica Monochrom, Pentax K-3 III Monochrome), its grey in all three
+  const int nc = img->colors;
+  if ((nc != 3 && nc != 1) || img->bits != 16) throw std::runtime_error("unexpected LibRaw image");
   const uint16_t* src = (const uint16_t*)img->data;
   RGBf lin(ow, oh);
   const float k = (float)(clip / 65535.0);
   parallel_for(oh, [&](int a, int b) {
     for (int y = a; y < b; y++) {
-      const uint16_t* s = src + ((size_t)(y + y0) * IW + x0) * 3;
+      const uint16_t* s = src + ((size_t)(y + y0) * IW + x0) * nc;
       float* o = lin.row(y);
-      for (int i = 0; i < ow * 3; i++) o[i] = (float)s[i] * k;
+      if (nc == 3)
+        for (int i = 0; i < ow * 3; i++) o[i] = (float)s[i] * k;
+      else
+        for (int x = 0; x < ow; x++) o[x * 3] = o[x * 3 + 1] = o[x * 3 + 2] = (float)s[x] * k;
     }
   });
   info.clip = clip;
@@ -374,5 +603,74 @@ RGBf linear_here(const std::string& path, int demosaic, LinearInfo& info,
   return lin;
 }
 }  // namespace
+
+// ------------------------------------------------------------------ any make's thumbnail and tags
+
+namespace {
+template <class F>
+void on_raw_thread(F&& f) {
+#ifdef MF_NO_RAW_THREAD
+  f();
+#else
+  RawThread::get().run(f);
+#endif
+}
+
+// LibRaw's flip as the EXIF orientation
+int exif_orientation(int flip) {
+  switch (flip) {
+    case 3: return 3;
+    case 5: return 8;
+    case 6: return 6;
+    default: return 1;
+  }
+}
+}  // namespace
+
+std::vector<uint8_t> raw_thumbnail(const std::string& path, int* orientation) {
+  std::vector<uint8_t> out;
+  int orient = 1;
+  on_raw_thread([&] {
+    std::unique_ptr<LibRaw, LibRawDeleter> lr(new LibRaw(0));
+    if (libraw_open(*lr, path) != LIBRAW_SUCCESS) return;
+    orient = exif_orientation(lr->imgdata.sizes.flip);
+    // the biggest JPEG of the ones the file holds that a viewer can show
+    const libraw_thumbnail_list_t& tl = lr->imgdata.thumbs_list;
+    std::vector<std::pair<long, int>> jpegs;  // (pixels, index)
+    for (int i = 0; i < tl.thumbcount && i < LIBRAW_THUMBNAIL_MAXCOUNT; i++) {
+      const libraw_thumbnail_item_t& t = tl.thumblist[i];
+      if (t.tformat == LIBRAW_INTERNAL_THUMBNAIL_JPEG) jpegs.push_back({-(long)t.twidth * t.theight, i});
+    }
+    std::sort(jpegs.begin(), jpegs.end());
+    if (jpegs.empty()) jpegs.push_back({0, -1});  // LibRaw's own choice
+    for (const auto& j : jpegs) {
+      int e = j.second >= 0 ? lr->unpack_thumb_ex(j.second) : lr->unpack_thumb();
+      if (e != LIBRAW_SUCCESS) continue;
+      const libraw_thumbnail_t& t = lr->imgdata.thumbnail;
+      const uint8_t* p = (const uint8_t*)t.thumb;
+      if (t.tformat != LIBRAW_THUMBNAIL_JPEG || !p || !viewable_jpeg(p, t.tlength)) continue;
+      out.assign(p, p + t.tlength);
+      return;
+    }
+  });
+  if (orientation) *orientation = orient;
+  return out;
+}
+
+RawMeta raw_meta(const std::string& path) {
+  {
+    const std::string key = meta_key(path);
+    std::lock_guard<std::mutex> g(g_meta_mu);
+    for (const auto& e : g_meta)
+      if (e.first == key) return e.second;
+  }
+  RawMeta m;
+  on_raw_thread([&] {
+    std::unique_ptr<LibRaw, LibRawDeleter> lr(new LibRaw(0));
+    if (libraw_open(*lr, path) != LIBRAW_SUCCESS) return;
+    m = meta_of(lr.get());
+  });
+  return m;
+}
 
 }  // namespace mf

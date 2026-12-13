@@ -49,4 +49,13 @@ add_library(mfdev_so SHARED ../src/engine.cpp)
 set_target_properties(mfdev_so PROPERTIES OUTPUT_NAME mfdev)
 target_compile_options(mfdev_so PRIVATE -Wall -ffp-contract=off)
 target_link_libraries(mfdev_so PRIVATE mfcore)
+
+# the core's own checks without a RAW (tools/test_host.sh)
+add_executable(mfdev_test mfdev_test.cpp ../src/engine.cpp)
+target_compile_options(mfdev_test PRIVATE -Wall -ffp-contract=off)
+target_link_libraries(mfdev_test PRIVATE mfcore)
+if(WIN32)
+  target_link_libraries(mfdev PRIVATE psapi)       # peak_rss.h: GetProcessMemoryInfo
+  target_link_libraries(mfdev_test PRIVATE psapi)
+endif()
 endif()

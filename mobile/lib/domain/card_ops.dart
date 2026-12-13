@@ -12,6 +12,7 @@ import 'dart:io';
 import '../storage/library.dart';
 import '../storage/storage_tree.dart';
 import '../storage/tree_index.dart';
+import 'roll_dirs.dart';
 import 'roll_log.dart';
 
 // ------------------------------------------------------------------ delete
@@ -139,12 +140,20 @@ class CardOps {
 
   CardOps({required this.library, DateTime Function()? now}) : now = now ?? DateTime.now;
 
+  /// The card's rolls, each with its folder among the prints and RAW copies (-2 and on when the one of its name
+  /// holds another roll), as the scan gives them.
+  Future<List<RollLog>> _cardRolls(TreeIndex card, {TreeIndex? prints, TreeIndex? raws}) async {
+    final p = prints ?? TreeIndex(library.prints);
+    final r = raws ?? (identical(library.raws, library.prints) ? p : TreeIndex(library.raws));
+    return claimRollDirs(await readRolls(card), p, r);
+  }
+
   /// What deleting [numbers] from the card would take (gui_api.delete_plan). Nothing is written.
   Future<List<DeletePlan>> deletePlan(StorageTree cardTree, List<int> numbers) async {
     final card = TreeIndex(cardTree);
     final prints = TreeIndex(library.prints);
     final raws = identical(library.raws, library.prints) ? prints : TreeIndex(library.raws);
-    final rolls = {for (final r in await readRolls(card)) r.number: r};
+    final rolls = {for (final r in await _cardRolls(card, prints: prints, raws: raws)) r.number: r};
     final decs = <String>[];
     for (final e in await card.list('DCIM')) {
       if (e.isDir && !e.isLink && printsDir.hasMatch(e.name)) decs.add('DCIM/${e.name}');
@@ -376,6 +385,129 @@ class CardOps {
     return res.done();
   }
 
+  // ------------------------------------------------------------------ back in the camera
+
+  /// `key = value` in a Magic Lantern config, the line changed in place (its line end kept), or added at the
+  /// end (gui_api._set_cfg).
+  static String setCfg(String text, String key, Object value) {
+    final re = RegExp('^(\\s*${RegExp.escape(key)}\\s*=\\s*)[^\\r\\n]*', multiLine: true);
+    final m = re.firstMatch(text);
+    if (m != null) return text.replaceRange(m.start, m.end, '${m.group(1)}$value');
+    final nl = text.contains('\r\n') ? '\r\n' : '\n';
+    final sep = text.isEmpty || text.endsWith('\n') || text.endsWith('\r') ? '' : nl;
+    return '$text$sep$key = $value$nl';
+  }
+
+  /// Lines with their ends, as Python's splitlines(keepends=True) for \n, \r\n and \r.
+  static List<String> _lines(String text) =>
+      [for (final m in RegExp(r'[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$').allMatches(text)) m.group(0)!];
+
+  /// Puts the card's last roll back in the camera to shoot the rest of it: the opposite of rewinding
+  /// (gui_api.reopen). The roll's log keeps its frames up to the last one that exists (on the card, as a JPEG
+  /// beside it, or kept on the phone); the frames after it and the "# rewound" line go, and a "# reopened"
+  /// line says so. Then the camera's settings load the roll again with that many frames shot, and
+  /// filmroll.lastfile = -1. Only the camera's current roll (filmroll.roll), the last one on the card. With
+  /// [dry] only says what would be written.
+  Future<ReopenResult> reopen(StorageTree cardTree, int n, {bool dry = false}) async {
+    final card = TreeIndex(cardTree);
+    if (!await card.isDir('DCIM')) return const ReopenResult.error('no_dcim');
+    final rolls = await _cardRolls(card);
+    RollLog? r;
+    for (final x in rolls) {
+      if (x.number == n) r = x;
+    }
+    if (r == null) return const ReopenResult.error('not_found');
+    if (r.broken) return const ReopenResult.error('broken');
+    if (n != rolls.map((x) => x.number).reduce((a, b) => a > b ? a : b)) return const ReopenResult.error('not_last');
+    final cfg = await cameraCfg(card);
+    if (cfg == null) return const ReopenResult.error('no_cfg');
+    String text;
+    try {
+      text = utf8.decode(await cardTree.read(cfg), allowMalformed: true);
+    } on StorageException {
+      return const ReopenResult.error('not_found');
+    }
+    final v = cfgValues(text);
+    final digits = RegExp(r'^[0-9]+$');
+    final rollV = v['filmroll.roll'] ?? '';
+    if (!(digits.hasMatch(rollV) && int.parse(rollV) == n)) return const ReopenResult.error('not_last');
+    final loaded = v['filmroll.loaded'] == '1';
+    final shotV = v['filmroll.shot'] ?? '';
+    final shotNow = loaded && digits.hasMatch(shotV) ? int.parse(shotV) : r.frames.length;
+    final raws = TreeIndex(library.raws);
+    Future<bool> real(LogFrame fr) async =>
+        await card.exists(fr.path) ||
+        await card.exists(TreePath.withSuffix(fr.path, '.JPG')) ||
+        await raws.exists('${r!.dirName}/$rawDirName/${TreePath.name(fr.path)}');
+    var keep = 0;
+    for (final fr in r.frames) {
+      if (fr.no > keep && await real(fr)) keep = fr.no;
+    }
+    final gone = [for (final fr in r.frames) if (fr.no > keep) fr];
+    if (!r.rewound && loaded && shotNow < r.exposures && gone.isEmpty) return const ReopenResult.error('open');
+    if (r.exposures != 0 && keep >= r.exposures) return const ReopenResult.error('full');
+    final nnn = n.toString().padLeft(3, '0');
+    final logs = <String>[];
+    for (final d in await card.list('DCIM')) {
+      if (!d.isDir) continue;
+      final log = await card.actual('DCIM/${d.name}/ROLL_$nnn.TXT');
+      if (log != null) logs.add(log);
+    }
+    logs.sort(TreePath.compare);
+    if (logs.isEmpty) return const ReopenResult.error('not_found');
+    for (final p in logs) {
+      if (await _insideDcim(card, p) == null) return const ReopenResult.error('not_found');
+    }
+    final res = ReopenResult(
+      roll: n,
+      film: r.film,
+      exposures: r.exposures,
+      shotNow: r.exposures != 0 && shotNow > r.exposures ? r.exposures : shotNow,
+      shot: keep,
+      removed: [for (final fr in gone) TreePath.name(fr.path)],
+      wasRewound: r.rewound,
+      log: logs.last,
+      cfg: cfg,
+    );
+    if (dry) return res;
+    // the log(s) first: should the camera's settings then fail, the roll shows as in the camera (and cannot
+    // be deleted from here) while the camera still thinks it ended, which is the safe way round
+    final t = now();
+    String two(int x) => x.toString().padLeft(2, '0');
+    final when = '${t.year.toString().padLeft(4, '0')}-${two(t.month)}-${two(t.day)} ${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+    try {
+      for (var i = 0; i < logs.length; i++) {
+        final lines = _lines(utf8.decode(await cardTree.read(logs[i]), allowMalformed: true));
+        final kept = <String>[];
+        for (final ln in lines) {
+          final s = ln.trim();
+          final tok = s.split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
+          if (s.startsWith('#') && s.contains('rewound')) continue;
+          if (tok.length >= 4 && digits.hasMatch(tok[0]) && int.parse(tok[0]) > keep) continue;
+          kept.add(ln);
+        }
+        var body = kept.join();
+        if (i == logs.length - 1) {
+          final nl = body.contains('\r\n') ? '\r\n' : '\n';
+          body = '${body.replaceFirst(RegExp(r'[\r\n]+$'), '')}$nl$nl# reopened $when at $keep of ${r.exposures} frames$nl';
+        }
+        await cardTree.replace(logs[i], utf8.encode(body));
+      }
+    } on StorageException catch (e) {
+      return res.failed('log_failed', e.message);
+    }
+    var next = text;
+    for (final (k, val) in [('filmroll.loaded', 1), ('filmroll.shot', keep), ('filmroll.lastfile', -1)]) {
+      next = setCfg(next, k, val);
+    }
+    try {
+      await cardTree.replace(cfg, utf8.encode(next));
+    } on StorageException catch (e) {
+      return res.failed('cfg_failed', e.message);
+    }
+    return res.done();
+  }
+
   // ------------------------------------------------------------------ keep
 
   /// Copies the RAWs (and logs) of rolls already developed to the phone, as developing with “Keep a copy” does
@@ -384,7 +516,7 @@ class CardOps {
       {void Function(KeepProgress p)? onProgress, bool Function()? cancel}) async {
     final card = TreeIndex(cardTree);
     if (!await isCard(card)) return const KeepResult(error: 'no_dcim');
-    final rolls = [for (final r in await readRolls(card)) if (numbers.contains(r.number) && !r.broken) r];
+    final rolls = [for (final r in await _cardRolls(card)) if (numbers.contains(r.number) && !r.broken) r];
     final todo = <(RollLog, LogFrame)>[];
     for (final r in rolls) {
       for (final fr in r.frames) {
@@ -463,6 +595,81 @@ class RewindResult {
   RewindResult done() => RewindResult(roll: roll, shot: shot, exposures: exposures, log: log, cfg: cfg, rewound: true);
 
   /// Frames not shot: lost with the rewind, as with a real roll.
+  int get left => exposures - shot;
+}
+
+/// What putting a roll back in the camera does or did (gui_api.reopen).
+class ReopenResult {
+  final int roll;
+  final String film;
+  final int exposures;
+
+  /// The camera's own count of frames shot (filmroll.shot), as it is now.
+  final int shotNow;
+
+  /// The frames the roll keeps: up to the last one that exists. The camera goes on from [shot] + 1.
+  final int shot;
+
+  /// The RAW files the log names after [shot] that are not there: taken out of the log.
+  final List<String> removed;
+
+  /// The roll was rewound: its "# rewound" line is taken out.
+  final bool wasRewound;
+
+  /// The log that gets the "# reopened" line, and the camera's settings file.
+  final String? log;
+  final String? cfg;
+  final bool reopened;
+
+  /// 'no_dcim', 'not_found', 'broken', 'not_last', 'no_cfg', 'open', 'full', 'log_failed', 'cfg_failed'.
+  final String? error;
+  final String? detail;
+
+  const ReopenResult({
+    required this.roll,
+    required this.film,
+    required this.exposures,
+    required this.shotNow,
+    required this.shot,
+    required this.removed,
+    required this.wasRewound,
+    required this.log,
+    required this.cfg,
+    this.reopened = false,
+    this.error,
+    this.detail,
+  });
+
+  const ReopenResult.error(this.error)
+      : roll = 0,
+        film = '',
+        exposures = 0,
+        shotNow = 0,
+        shot = 0,
+        removed = const [],
+        wasRewound = false,
+        log = null,
+        cfg = null,
+        reopened = false,
+        detail = null;
+
+  ReopenResult _with({bool reopened = false, String? error, String? detail}) => ReopenResult(
+      roll: roll,
+      film: film,
+      exposures: exposures,
+      shotNow: shotNow,
+      shot: shot,
+      removed: removed,
+      wasRewound: wasRewound,
+      log: log,
+      cfg: cfg,
+      reopened: reopened,
+      error: error,
+      detail: detail);
+  ReopenResult failed(String code, String detail) => _with(error: code, detail: detail);
+  ReopenResult done() => _with(reopened: true);
+
+  /// Frames left to shoot.
   int get left => exposures - shot;
 }
 

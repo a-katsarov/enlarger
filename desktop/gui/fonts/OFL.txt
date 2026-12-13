@@ -1,5 +1,9 @@
-Fira Sans: Copyright (c) 2012-2018, The Mozilla Foundation and Telefonica S.A.
+Sofia Sans and Sofia Sans Condensed: Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)
+Overpass Mono: Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass)
 Oswald: Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+
+The files here are the variable fonts from https://github.com/google/fonts (ofl/sofiasans, ofl/sofiasanscondensed,
+ofl/overpassmono), converted to WOFF2 without other changes; Oswald-SemiBold.ttf as before.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

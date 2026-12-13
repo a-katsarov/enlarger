@@ -159,6 +159,15 @@ class Roll {
   /// The log files the roll was read from (paths in the card's or the library's tree).
   final List<String> logs;
 
+  /// Only its prints are on the phone: no RAW copy and no log (the Darkrooms PRD 1a, work without the card).
+  /// Its frames are the prints, looked at, never developed again; its number and date come from the
+  /// folder's name, its film from the prints' EXIF description.
+  final bool rawless;
+
+  /// Loaded by hand (another make's photos, no roll log): kept in the app's files, developed with the film's
+  /// white balance, never rewound, put back or deleted from the card from here.
+  final bool manual;
+
   const Roll({
     required this.number,
     required this.film,
@@ -176,10 +185,16 @@ class Roll {
     required this.origin,
     required this.keptRoll,
     this.logs = const [],
+    this.rawless = false,
+    this.manual = false,
   });
 
   /// "001"
   String get label => number.toString().padLeft(3, '0');
+
+  /// What tells it from every other roll: its folder (NNN-YYYY-MM-DD, or -2 and on). Not its number: the camera
+  /// counts from 001 again on a new card, so two rolls can have one.
+  String get key => dirName;
 
   /// The frames that can be developed.
   List<Frame> get usable => frames.where((f) => f.usable).toList();
@@ -197,13 +212,13 @@ class Roll {
   bool get inCamera => onCard && !rewound && !broken;
 
   /// The camera is done with it: it can be deleted from the card.
-  bool get canDeleteFromCard => onCard && (rewound || broken);
+  bool get canDeleteFromCard => onCard && (rewound || broken) && !manual;
 
   /// Its RAWs can be copied to the phone without developing (the arrow beside the trash).
-  bool get canKeep => onCard && !broken && usable.any((f) => !f.kept);
+  bool get canKeep => onCard && !broken && !manual && usable.any((f) => !f.kept);
 
   /// It has something on the phone to take away (“Delete from the computer…”).
-  bool get hasLocal => frames.any((f) => f.usable && (f.developed || f.kept));
+  bool get hasLocal => frames.any((f) => (f.usable || rawless) && (f.developed || f.kept));
 
   /// Where the roll is, as the window's labels by its number: Card, Developed (x/y), RAW copy (x/y).
   List<PlaceTag> get places {
@@ -252,6 +267,10 @@ class ScanResult {
   /// Free space where the prints go, if known.
   final int? freeBytes;
 
+  /// RAW photos on the card that no roll's log names and no roll loaded by hand holds (other makes'):
+  /// paths in the card's tree, with their size and time.
+  final List<UnrolledPhoto> unrolled;
+
   /// Where the prints go, to show (“Photos go to”).
   final String outPath;
 
@@ -263,12 +282,18 @@ class ScanResult {
     required this.rolls,
     required this.outPath,
     this.freeBytes,
+    this.unrolled = const [],
   });
 
   String get mfilmVersion => films.mfilmVersion;
 
-  /// The rolls, newest on top (as the window sorts them).
-  List<Roll> get newestFirst => [...rolls]..sort((a, b) => b.number.compareTo(a.number));
+  /// The rolls, newest on top (as the window sorts them); of two with one number (a new card counts from 001
+  /// again), the later one.
+  List<Roll> get newestFirst => [...rolls]
+    ..sort((a, b) {
+      final c = b.number.compareTo(a.number);
+      return c != 0 ? c : b.loaded.compareTo(a.loaded);
+    });
 
   /// Both card rolls and rolls only on the phone are there: the “On the card / On the computer / All”
   /// switch makes sense.
@@ -277,6 +302,16 @@ class ScanResult {
   int get photoCount => rolls.fold(0, (a, r) => a + r.frames.length);
   int get undevelopedCount => rolls.fold(0, (a, r) => a + r.undeveloped.length);
   int get rawBytes => rolls.fold(0, (a, r) => a + r.bytes);
+}
+
+/// A RAW photo on the card without a roll (desktop/sources.py unrolled).
+class UnrolledPhoto {
+  final String path;
+  final int size;
+  final DateTime? modified;
+  const UnrolledPhoto(this.path, this.size, this.modified);
+
+  String get name => path.split('/').last;
 }
 
 /// Why a source could not be read.

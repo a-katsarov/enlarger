@@ -6,7 +6,10 @@ import '../storage/library.dart';
 import '../storage/storage_tree.dart';
 import '../storage/tree_index.dart';
 import 'films.dart';
+import 'manual_rolls.dart';
 import 'models.dart';
+import 'print_exif.dart';
+import 'roll_dirs.dart';
 import 'roll_log.dart';
 
 class Scanner {
@@ -18,21 +21,41 @@ class Scanner {
   /// Reads [source]: a card (a tree with DCIM), or, when [source] is the library's RAW tree, the rolls
   /// whose RAWs were kept. With a card, the rolls kept on the phone and no longer on the card are listed
   /// too. Throws [ScanException] ('no_dcim', or 'no_kept' for an empty library).
-  Future<ScanResult> scan(StorageTree source, {String? name}) async {
+  ///
+  /// [printOnly]: with the library, also the rolls that have only their prints on the phone (the app's “rolls
+  /// on the phone”; the desktop's scan of its RAW copies does not list them).
+  ///
+  /// [manual]: the rolls loaded by hand from this source (other makes' photos): listed with the card's.
+  Future<ScanResult> scan(StorageTree source, {String? name, bool printOnly = false, List<ManualRoll> manual = const []}) async {
     final src = TreeIndex(source);
     final prints = TreeIndex(library.prints);
     final raws = identical(library.raws, library.prints) ? prints : TreeIndex(library.raws);
     final isLibrary = identical(source, library.raws);
     final onCard = !isLibrary && await isCard(src);
-    if (!onCard && (await rollLogs(src)).isEmpty) {
+    final hasLogs = (await rollLogs(src)).isNotEmpty;
+    // the library: the rolls with RAW copies, and those with only their prints
+    final printRolls = isLibrary && printOnly ? await _printOnly(prints, raws) : const <Roll>[];
+    if (!onCard && !hasLogs && printRolls.isEmpty) {
       throw ScanException(isLibrary ? 'no_kept' : 'no_dcim');
     }
     final rolls = <Roll>[];
     final seen = <(int, String)>{};
-    for (final r in await readRolls(src)) {
+    final logs = hasLogs || onCard ? await readRolls(src) : const <RollLog>[];
+    // each card roll's folder: NNN-YYYY-MM-DD, or -2 and on when that one holds another roll (roll_dirs.dart)
+    await claimRollDirs(logs, prints, raws);
+    for (final r in logs) {
       rolls.add(await _roll(r, src, here: onCard, prints: prints, raws: raws));
       seen.add((r.number, r.loaded));
     }
+    var unrolled = const <UnrolledPhoto>[];
+    if (onCard) {
+      final taken = {for (final r in logs) r.dirName: rollKeyOf(r)};
+      for (final m in manual) {
+        rolls.add(await _manualRoll(m, src, prints, raws, taken));
+      }
+      unrolled = await _unrolled(src, logs, manual);
+    }
+    rolls.addAll(printRolls);
     // with a card: the rolls whose RAWs were kept on the phone and are no longer on the card
     if (onCard && await raws.isDir('') && (await rollLogs(raws)).isNotEmpty) {
       for (final r in await readRolls(raws)) {
@@ -56,7 +79,150 @@ class Scanner {
       rolls: rolls,
       outPath: library.displayPath,
       freeBytes: free,
+      unrolled: unrolled,
     );
+  }
+
+  /// The names a roll log gives its photos, upper case, in both spellings Canon uses (IMG_ and, in Adobe RGB,
+  /// _MG_) (sources._logged).
+  static Set<String> _logged(Iterable<String> paths) {
+    final out = <String>{};
+    for (final p in paths) {
+      final u = p.toUpperCase();
+      out.add(u);
+      final n = TreePath.name(u), d = TreePath.parent(u);
+      if (n.startsWith('IMG_')) out.add(TreePath.join(d, '_${n.substring(1)}'));
+      if (n.startsWith('_MG_')) out.add(TreePath.join(d, 'I${n.substring(1)}'));
+    }
+    return out;
+  }
+
+  /// The card's RAW photos that no roll's log names and no roll loaded by hand holds (sources.unrolled).
+  Future<List<UnrolledPhoto>> _unrolled(TreeIndex src, List<RollLog> logs, List<ManualRoll> manual) async {
+    final taken = _logged([
+      for (final r in logs) for (final f in r.frames) f.path,
+      for (final m in manual) for (final f in m.frames) f.path,
+    ]);
+    final out = <UnrolledPhoto>[];
+    final dirs = (await src.list('DCIM')).where((e) => e.isDir).map((e) => e.name).toList()..sort();
+    for (final d in dirs) {
+      final files = (await src.list('DCIM/$d')).where((e) => e.isFile && isRawName(e.name)).toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+      for (final f in files) {
+        final p = 'DCIM/$d/${f.name}';
+        if (!taken.contains(p.toUpperCase())) out.add(UnrolledPhoto(p, f.size, f.modified));
+      }
+    }
+    return out;
+  }
+
+  /// A roll loaded by hand, read from the card (sources.roll_entry with manual=True).
+  Future<Roll> _manualRoll(ManualRoll m, TreeIndex src, TreeIndex prints, TreeIndex raws, Map<String, String> taken) async {
+    // its folder as any roll's (roll_dirs.dart): its number is a new one, so this is NNN-YYYY-MM-DD but for a
+    // folder of that name holding something else
+    final log = RollLog(m.number)..loaded = m.loaded;
+    for (var i = 0; i < m.frames.length; i++) {
+      log.frames.add(LogFrame(i + 1, m.frames[i].path, m.frames[i].when, ''));
+    }
+    final d = await rollDirFor(log, prints, raws, taken);
+    taken[d] = rollKeyOf(log);
+    final frames = <Frame>[];
+    var size = 0;
+    for (var i = 0; i < m.frames.length; i++) {
+      final fr = m.frames[i];
+      final s = await src.size(fr.path);
+      if (s != null) size += s;
+      final stem = TreePath.stem(fr.path);
+      frames.add(Frame(
+        no: i + 1,
+        name: stem,
+        read: CardFile(fr.path),
+        source: CardFile(fr.path),
+        when: fr.when,
+        fstop: '',
+        state: s != null ? FrameState.ok : FrameState.missing,
+        jpgPath: library.printPath(d, '$stem.jpg'),
+        developed: await prints.exists('$d/$stem.jpg'),
+        kept: false,
+      ));
+    }
+    return Roll(
+      number: m.number,
+      film: m.film,
+      known: films.knows(m.film),
+      exposures: m.frames.length,
+      loaded: m.loaded,
+      rewound: true,
+      broken: false,
+      note: '',
+      dirName: d,
+      dirPath: '${library.prints.root.path}/$d',
+      bytes: size,
+      frames: frames,
+      onCard: true,
+      origin: RollOrigin.card,
+      keptRoll: false,
+      manual: true,
+    );
+  }
+
+  /// The rolls in the prints' folder with neither a RAW copy nor a log: NNN-YYYY-MM-DD with JPEGs. They are
+  /// looked at, not developed (there is no RAW).
+  Future<List<Roll>> _printOnly(TreeIndex prints, TreeIndex raws) async {
+    final out = <Roll>[];
+    final name = rollDirName;       // NNN-YYYY-MM-DD, or -2 and on
+    // the folders whose RAW copies have their log: read as rolls of their own
+    final logged = {for (final p in await rollLogs(raws)) p.split('/').first};
+    for (final d in await prints.list('')) {
+      final m = name.firstMatch(d.name);
+      if (!d.isDir || m == null || logged.contains(d.name)) continue;
+      final jpgs = [
+        for (final e in await prints.list(d.name))
+          if (e.isFile && e.name.toLowerCase().endsWith('.jpg') && !e.name.toLowerCase().endsWith('-contact.jpg')) e.name,
+      ]..sort();
+      if (jpgs.isEmpty) continue;
+      var key = '';
+      try {
+        final desc = jpegDescription(await library.prints.read('${d.name}/${jpgs.first}', length: 64 * 1024));
+        if (desc != null) key = films.films.where((f) => f.exifTitle.toLowerCase() == desc.toLowerCase()).firstOrNull?.key ?? desc;
+      } on StorageException {
+        key = '';
+      }
+      final dir = d.name;
+      out.add(Roll(
+        number: int.parse(m.group(1)!),
+        film: key,
+        known: films.knows(key),
+        exposures: jpgs.length,
+        loaded: '${m.group(2)} 00:00:00',
+        rewound: true,
+        broken: false,
+        note: '',
+        dirName: dir,
+        dirPath: '${library.prints.root.path}/$dir',
+        bytes: 0,
+        frames: [
+          for (var i = 0; i < jpgs.length; i++)
+            Frame(
+              no: i + 1,
+              name: TreePath.stem(jpgs[i]),
+              read: LocalFile(library.printPath(dir, jpgs[i])),
+              source: LocalFile(library.printPath(dir, jpgs[i])),
+              when: '',
+              fstop: '',
+              state: FrameState.missing,
+              jpgPath: library.printPath(dir, jpgs[i]),
+              developed: true,
+              kept: false,
+            ),
+        ],
+        onCard: false,
+        origin: RollOrigin.library,
+        keptRoll: false,
+        rawless: true,
+      ));
+    }
+    return out;
   }
 
   /// One roll (gui_api.scan's add). [here]: the roll is read from the card (else from its kept RAWs).

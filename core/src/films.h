@@ -17,6 +17,7 @@ struct Film {
   int index = 0;
   std::string key, brand, name, shortname, process;
   int slide = 0, mono = 0;
+  double kelvin = 0;  // the light the film is balanced for (K); the camera's white balance on M-Film
   double ev = 0, halation = 0, hal_thr = 1, grain = 0;
   double hal_tint[3] = {1, 1, 1};
   double grain_size = 1.0, soft = 0.7, edge = 0.0;
@@ -42,6 +43,7 @@ struct Film {
     double k[4] = {1, 1, 1, 1}, rgb[4][3] = {{1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 1}};
     double lp[4] = {0, 0, 0, 0};
     double tone_gain[4] = {1, 1, 1, 1};
+    double size = 1;   // an own profile's grain_size: every band's sigma (and the value map's blur) times this
   };
   bool has_fp = false;
   Fp fp;

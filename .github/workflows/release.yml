@@ -1,0 +1,458 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
+#
+# A release: a tag vX.Y.Z (the same as "version" in desktop/gui/package.json) builds the packages and leaves
+# them, with SHA256SUMS, in a DRAFT release on GitHub, which nobody sees until it is published:
+#   Linux    Enlarger-X.Y.Z-x86_64.AppImage                  tools/build_appimage.sh
+#   macOS    Enlarger-X.Y.Z-mac-arm64.zip / .dmg             tools/build_package.sh on an arm64 runner
+#            Enlarger-X.Y.Z-mac-x64.zip / .dmg               the same on an Intel runner
+#   Windows  Enlarger-Setup-X.Y.Z-x64.exe                    tools/build_package.sh in MSYS2; built on every
+#            tag, but it goes into the release only with the repository variable RELEASE_WINDOWS = true, and
+#            until then its failure does not stop the release
+#   Android  Enlarger-X.Y.Z-android-fdroid.apk               flutter build apk --flavor fdroid (mobile/)
+#            Enlarger-X.Y.Z-android-play.aab                 flutter build appbundle --flavor play, for Google Play
+#            signed with the owner's release key from its ANDROID_RELEASE_* secrets. Without them both are built
+#            unsigned only as a check (the run's artifact android-unsigned-check); Android installs no unsigned
+#            APK, so the release goes on without Android, and its notes say so (mobile/README.md, "Signing")
+# The phone's version is the same: versionName X.Y.Z, versionCode X*1000000 + Y*1000 + Z, and mobile/pubspec.yaml
+# says "version: X.Y.Z+<that code>" (the Version job checks it).
+# The minisign signatures are NOT made here: the owner signs the draft on the owner's own computer with
+# tools/sign_draft_release.sh, so the secret key never reaches GitHub (desktop/README.md, "Builds and
+# releases"). Code signing, when its secrets are set: Apple (Developer ID and notarisation) and SignPath
+# (Windows); without them the packages are built unsigned, with a warning.
+# Run by hand (Actions > Release > Run workflow) it builds every package, Windows too, as artifacts of the
+# run, without a release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: '3.12'
+  NODE_VERSION: '24'
+  # the Flutter the mobile app is made with, as in checks.yml
+  FLUTTER_VERSION: '3.50.2'
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      android_code: ${{ steps.v.outputs.android_code }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        name: The tag is package.json's version
+        run: |
+          version="$(node -p 'require("./desktop/gui/package.json").version')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::the tag $GITHUB_REF_NAME is not v$version, the version in desktop/gui/package.json"
+            exit 1
+          fi
+          echo "version $version"
+          # the phone's versionCode, which must grow with every release: X*1000000 + Y*1000 + Z (0.2.0 -> 2000)
+          if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || [ "${#BASH_REMATCH[2]}" -gt 3 ] || [ "${#BASH_REMATCH[3]}" -gt 3 ]; then
+            echo "::error::$version is not X.Y.Z with Y and Z below 1000, so it gives the phone no versionCode"
+            exit 1
+          fi
+          android_code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
+          echo "android_code=$android_code" >> "$GITHUB_OUTPUT"
+          pubspec="$(sed -n 's/^version: *\([^ #]*\).*/\1/p' mobile/pubspec.yaml)"
+          if [ "$pubspec" != "$version+$android_code" ]; then
+            echo "::error::mobile/pubspec.yaml says version: $pubspec, not $version+$android_code (desktop/gui/package.json's version and its versionCode)"
+            exit 1
+          fi
+          echo "the phone: versionName $version, versionCode $android_code"
+
+  linux:
+    name: Linux x86_64 (AppImage)
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0          # the window shows the number of commits (build.json)
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: desktop/gui/package-lock.json
+      - name: Electron and electron-builder (package-lock.json)
+        working-directory: desktop/gui
+        run: npm ci --no-audit --no-fund
+      - name: The AppImage (tools/build_appimage.sh)
+        run: desktop/tools/build_appimage.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-linux
+          path: desktop/dist/Enlarger-*.AppImage
+          if-no-files-found: error
+
+  macos:
+    name: macOS ${{ matrix.arch }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, runner: macos-15 }
+          - { arch: x64, runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'      # Electron's oldest macOS; tools/build_package.sh holds the backend to it
+      # the "Developer ID Application" certificate (.p12, base64) and its password; electron-builder signs with it
+      CSC_LINK: ${{ secrets.CSC_LINK }}
+      CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      # notarisation (electron-builder, with an app-specific password of the Apple account)
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: desktop/gui/package-lock.json
+      - name: Signing and notarisation, or a warning
+        run: |
+          if [ -z "$CSC_LINK" ]; then
+            echo "::warning title=macOS ${{ matrix.arch }} is NOT signed::No CSC_LINK secret: the app is built unsigned and not notarised, and macOS will not open it from a download. desktop/README.md, Builds and releases, says what to set."
+            # electron-builder would otherwise look for any identity in the runner's keychain
+            echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+          elif [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_SPECIFIC_PASSWORD" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            echo "::warning title=macOS ${{ matrix.arch }} is NOT notarised::Signed, but APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD or APPLE_TEAM_ID is missing: macOS will warn that it cannot check the app."
+          else
+            echo "signed with CSC_LINK and notarised as team $APPLE_TEAM_ID"
+          fi
+      - name: Electron and electron-builder (package-lock.json)
+        working-directory: desktop/gui
+        run: npm ci --no-audit --no-fund
+      - name: The core, the backend, the camera helper and the app (tools/build_package.sh)
+        run: desktop/tools/build_package.sh
+        env:
+          PYTHON: python
+      - name: The signature and the notarisation hold
+        if: env.CSC_LINK != ''
+        run: |
+          for app in desktop/dist/mac*/Enlarger.app; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+            if [ -n "$APPLE_ID" ]; then
+              xcrun stapler validate "$app"
+              spctl --assess --type execute --verbose=2 "$app"
+            fi
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-mac-${{ matrix.arch }}
+          path: |
+            desktop/dist/Enlarger-*-mac-*.zip
+            desktop/dist/Enlarger-*-mac-*.dmg
+          if-no-files-found: error
+
+  windows:
+    name: Windows x64
+    needs: version
+    runs-on: windows-2025
+    timeout-minutes: 60
+    # not yet among the release's packages (vars.RELEASE_WINDOWS): its failure leaves the run green
+    continue-on-error: ${{ vars.RELEASE_WINDOWS != 'true' }}
+    defaults:
+      run:
+        shell: msys2 {0}
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+    steps:
+      - name: Line endings as in the repository (the shell scripts need LF)
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: desktop/gui/package-lock.json
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          path-type: inherit
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-zlib
+      - name: Visual Studio's x64 tools, for the camera helper
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          "VCVARS=$vs\VC\Auxiliary\Build\vcvars64.bat" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: The camera helper (MSVC, tools/camera/build_win.cmd)
+        shell: cmd
+        run: |
+          call "%VCVARS%" || exit /b 1
+          call desktop\tools\camera\build_win.cmd
+      - name: Electron and electron-builder (package-lock.json)
+        shell: pwsh
+        working-directory: desktop/gui
+        run: npm ci --no-audit --no-fund
+      - name: The core, the backend and the installer (tools/build_package.sh)
+        env:
+          PYTHON_EXE: ${{ steps.py.outputs.python-path }}
+        run: |
+          PYTHON="$(cygpath -u "$PYTHON_EXE")"
+          export PYTHON
+          desktop/tools/build_package.sh
+      - uses: actions/upload-artifact@v7
+        id: unsigned
+        with:
+          name: windows-unsigned
+          path: desktop/dist/Enlarger-Setup-*.exe
+          if-no-files-found: error
+      - name: Signed by SignPath (Authenticode)
+        id: signpath
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: desktop/dist/signed
+      - name: The installer for the release (signed, or unsigned with a warning)
+        run: |
+          mkdir -p desktop/dist/release
+          if [ -d desktop/dist/signed ]; then
+            cp desktop/dist/signed/Enlarger-Setup-*.exe desktop/dist/release/
+          else
+            echo "::warning title=Windows is NOT signed::No SIGNPATH_API_TOKEN secret: the installer is unsigned, and SmartScreen warns about it. desktop/README.md, Builds and releases, says what to set."
+            cp desktop/dist/Enlarger-Setup-*.exe desktop/dist/release/
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: desktop/dist/release/Enlarger-Setup-*.exe
+          if-no-files-found: error
+
+  android:
+    name: Android (fdroid APK, play AAB)
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      ANDROID_CODE: ${{ needs.version.outputs.android_code }}
+      # the owner's release key (mobile/README.md, "Signing"): the keystore in base64, its password, the key's alias
+      # and its password; android/app/build.gradle.kts reads them as ENLARGER_STORE_FILE and the rest
+      ANDROID_RELEASE_KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE }}
+      ENLARGER_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+      ENLARGER_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+      ENLARGER_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/*.gradle.kts
+            mobile/android/app/build.gradle.kts
+            mobile/android/gradle/wrapper/gradle-wrapper.properties
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: The NDK and CMake that android/app/build.gradle.kts names (they build the core, libmfdev.so)
+        run: |
+          gradle=mobile/android/app/build.gradle.kts
+          ndk="$(sed -n 's/^ *ndkVersion = "\([^"]*\)".*/\1/p' "$gradle")"
+          cmake="$(sed -n 's/^ *version = "\([^"]*\)".*/\1/p' "$gradle")"
+          [ -n "$ndk" ] && [ -n "$cmake" ] || { echo "::error::no ndkVersion or CMake version in $gradle"; exit 1; }
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" "cmake;$cmake" > /dev/null
+          echo "NDK $ndk, CMake $cmake"
+      - name: The release key, or a warning
+        id: key
+        run: |
+          if [ -n "$ANDROID_RELEASE_KEYSTORE" ] && [ -n "$ENLARGER_STORE_PASSWORD" ] && [ -n "$ENLARGER_KEY_ALIAS" ] &&
+             [ -n "$ENLARGER_KEY_PASSWORD" ]; then
+            store="$RUNNER_TEMP/enlarger-release.jks"
+            printf '%s' "$ANDROID_RELEASE_KEYSTORE" | base64 -d > "$store"
+            echo "ENLARGER_STORE_FILE=$store" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "signed with the release key (alias from ANDROID_RELEASE_KEY_ALIAS)"
+          else
+            # build.gradle.kts stops a release without the key, unless this says to build it unsigned
+            echo "ENLARGER_UNSIGNED_RELEASE=true" >> "$GITHUB_ENV"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            msg="ANDROID_RELEASE_KEYSTORE, ANDROID_RELEASE_STORE_PASSWORD, ANDROID_RELEASE_KEY_ALIAS or ANDROID_RELEASE_KEY_PASSWORD is not set: the APK and the AAB are built UNSIGNED, only to check that they build (the artifact android-unsigned-check). Android does not install an unsigned APK, so they do not go into the release, which goes on without Android. mobile/README.md, Signing, says what to set."
+            echo "::warning title=Android: not built for this release::$msg"
+            { echo "### Android: not built for this release — signing secrets missing"; echo; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: The Dart packages (pubspec.lock)
+        working-directory: mobile
+        run: flutter pub get --enforce-lockfile
+      - name: The fdroid APK (no Google libraries; F-Droid updates it)
+        working-directory: mobile
+        run: flutter build apk --release --flavor fdroid --build-name="$VERSION" --build-number="$ANDROID_CODE"
+      - name: The play AAB (In-App Updates; for Google Play)
+        working-directory: mobile
+        run: flutter build appbundle --release --flavor play --build-name="$VERSION" --build-number="$ANDROID_CODE"
+      - name: Named as the release's packages
+        run: |
+          mkdir -p mobile/build/release
+          cp mobile/build/app/outputs/flutter-apk/app-fdroid-release.apk "mobile/build/release/Enlarger-$VERSION-android-fdroid.apk"
+          cp mobile/build/app/outputs/bundle/playRelease/app-play-release.aab "mobile/build/release/Enlarger-$VERSION-android-play.aab"
+          ls -l mobile/build/release
+      - name: The signature holds, and its certificate
+        if: steps.key.outputs.signed == 'true'
+        run: |
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          apk="mobile/build/release/Enlarger-$VERSION-android-fdroid.apk"
+          aab="mobile/build/release/Enlarger-$VERSION-android-play.aab"
+          "$apksigner" verify --verbose "$apk"
+          jarsigner -verify "$aab" | tee "$RUNNER_TEMP/jarsigner.txt"
+          grep -q '^jar verified' "$RUNNER_TEMP/jarsigner.txt"      # an unsigned jar passes -verify too
+          {
+            echo "### Android, signed with the release key"
+            echo
+            echo '```'
+            "$apksigner" verify --print-certs "$apk" | grep -E 'certificate (DN|SHA-256 digest)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: The keystore is removed
+        if: always()
+        run: rm -f "$RUNNER_TEMP/enlarger-release.jks"
+      - uses: actions/upload-artifact@v7
+        with:
+          # only a signed build is one of the release's packages (release-*); an unsigned one stays the run's check
+          name: ${{ steps.key.outputs.signed == 'true' && 'release-android' || 'android-unsigned-check' }}
+          path: |
+            mobile/build/release/Enlarger-*-android-fdroid.apk
+            mobile/build/release/Enlarger-*-android-play.aab
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    needs: [version, linux, macos, windows, android]
+    # Linux, macOS and the Android build must be there (its packages go in only when signed); Windows only once
+    # RELEASE_WINDOWS is true
+    if: >-
+      !cancelled() && github.ref_type == 'tag' &&
+      needs.version.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' &&
+      needs.android.result == 'success' &&
+      (vars.RELEASE_WINDOWS != 'true' || needs.windows.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      ANDROID_SIGNED: ${{ needs.android.outputs.signed }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: out
+          merge-multiple: true
+      - name: SHA256SUMS (the same lines as tools/sign_release.sh writes)
+        working-directory: out
+        env:
+          RELEASE_WINDOWS: ${{ vars.RELEASE_WINDOWS }}
+        run: |
+          # Windows' installer goes in only once the owner has turned it on
+          [ "$RELEASE_WINDOWS" = true ] || rm -f Enlarger-Setup-*.exe
+          # Android's packages only when signed with the release key (an unsigned APK does not install)
+          wanted=("Enlarger-$VERSION-x86_64.AppImage" "Enlarger-$VERSION-mac-arm64.zip" "Enlarger-$VERSION-mac-x64.zip")
+          if [ "$ANDROID_SIGNED" = true ]; then
+            wanted+=("Enlarger-$VERSION-android-fdroid.apk" "Enlarger-$VERSION-android-play.aab")
+          else
+            rm -f Enlarger-*-android-*
+          fi
+          shopt -s nullglob
+          files=(Enlarger-"$VERSION"-*.AppImage Enlarger-Setup-"$VERSION"-*.exe Enlarger-"$VERSION"-mac-*.zip
+                 Enlarger-"$VERSION"-mac-*.dmg Enlarger-"$VERSION"-android-*.apk Enlarger-"$VERSION"-android-*.aab)
+          for want in "${wanted[@]}"; do
+            [ -f "$want" ] || { echo "::error::$want is missing"; ls -l; exit 1; }
+          done
+          sha256sum "${files[@]}" > SHA256SUMS
+          cat SHA256SUMS
+      - name: The draft release
+        working-directory: out
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"
+            [ "$draft" = true ] || { echo "::error::$TAG is already published; it is not changed"; exit 1; }
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber Enlarger-* SHA256SUMS
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --title "Enlarger $VERSION" --generate-notes Enlarger-* SHA256SUMS
+          fi
+          # without Android: no Android files left from an earlier run, and the notes say so (the line is put in,
+          # or taken out again once a later run has signed them)
+          note="Android: not built for this release — signing secrets missing"
+          if [ "$ANDROID_SIGNED" != true ]; then
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+              { grep -- '-android-' || true; } | while read -r old; do
+                gh release delete-asset "$TAG" "$old" --repo "$GITHUB_REPOSITORY" --yes
+              done
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body | { grep -vxF -- "$note" || true; } |
+            sed '/./,$!d' > "$RUNNER_TEMP/notes.md"
+          if [ "$ANDROID_SIGNED" != true ]; then
+            { echo "$note"; echo; cat "$RUNNER_TEMP/notes.md"; } > "$RUNNER_TEMP/notes-new.md"
+            mv "$RUNNER_TEMP/notes-new.md" "$RUNNER_TEMP/notes.md"
+          fi
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
+          {
+            echo "### Draft release $TAG"
+            echo
+            if [ "$ANDROID_SIGNED" != true ]; then
+              echo "**$note** (ANDROID_RELEASE_* secrets): the draft has no APK or AAB. Set the secrets and run the"
+              echo "release again to add them (mobile/README.md, Signing)."
+              echo
+            fi
+            echo "Sign it on the owner's computer, then publish it:"
+            echo
+            echo "    desktop/tools/sign_draft_release.sh $TAG"
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

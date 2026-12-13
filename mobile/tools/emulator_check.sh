@@ -28,10 +28,10 @@ while [ $# -gt 0 ]; do
 done
 mkdir -p "$OUT"
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
-  (cd "$M" && JAVA_HOME="${JAVA_HOME:-$HOME/src/android-studio/jbr}" "$FLUTTER" build apk --debug \
+  (cd "$M" && JAVA_HOME="${JAVA_HOME:-$HOME/src/android-studio/jbr}" "$FLUTTER" build apk --debug --flavor fdroid \
      -t lib/engine/debug_develop_main.dart --target-platform android-x64,android-arm64)
 fi
-"$ADB" install -r "$M/build/app/outputs/flutter-apk/app-debug.apk" >/dev/null
+"$ADB" install -r "$M/build/app/outputs/flutter-apk/app-fdroid-debug.apk" >/dev/null
 "$ADB" shell am force-stop $PKG
 "$ADB" shell run-as $PKG sh -c "'mkdir -p files/debug && rm -f files/debug/*'"
 for r in "${RAWS[@]}"; do

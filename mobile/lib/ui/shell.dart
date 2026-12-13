@@ -7,16 +7,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/enlarger_controller.dart';
 import '../domain/models.dart';
-import 'connect/connect_screen.dart';
 import 'develop/darkroom_screen.dart';
 import 'develop/lit_screen.dart';
 import 'format.dart';
 import 'header.dart';
 import 'l10n.dart';
-import 'rolls/rolls_phone.dart';
+import 'phone/enlarger_screen.dart';
+import 'phone/move_prints.dart';
+import 'phone/start_screen.dart';
 import 'rolls/rolls_tablet.dart';
 import 'theme.dart';
 import 'ui_state.dart';
+import 'updates.dart';
 import 'widgets/common.dart';
 
 class Shell extends StatefulWidget {
@@ -45,6 +47,21 @@ class _ShellState extends State<Shell> {
     // the first notification must not close what is open
     _sourceId = c.scan?.sourceId;
     c.addListener(_watch);
+    // a new version, once, when the app opens (if the settings say so; only the Play build asks)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final u = Ui.read(context), l = context.l10n;
+      // the prints' older folder: offered to be moved, once per start
+      if (c.legacyRolls.isNotEmpty) offerMove(context);
+      if (c.settings.updates) {
+        checkForUpdate(u, l);
+      } else {
+        StoreUpdates.store().then((s) {
+          u.ui.updateStore = s;
+          u.ui.touch();
+        });
+      }
+    });
   }
 
   @override
@@ -56,6 +73,12 @@ class _ShellState extends State<Shell> {
   /// The card's comings and goings, copying progress, errors: told as toasts (app.js poll, onKeep).
   void _watch() {
     if (!mounted) return;
+    // the older folder found after the first frame (the controller looks when it starts)
+    if (c.legacyRolls.isNotEmpty && !ui.moveOffered && ui.session == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) offerMove(context);
+      });
+    }
     final l = context.l10n;
     final scan = c.scan;
     if (scan?.sourceId != _sourceId) {
@@ -100,10 +123,12 @@ class _ShellState extends State<Shell> {
           if (s != null) {
             screen = s.lit ? LitScreen(s, key: const ValueKey('lit')) : DarkroomScreen(s, key: const ValueKey('dark'));
           } else if (c.scan == null) {
-            screen = const ConnectScreen(key: ValueKey('connect'));
+            screen = const StartScreen(key: ValueKey('start'));
           } else {
-            screen = isTablet(context) ? const RollsTablet(key: ValueKey('rolls-tablet')) : const RollsPhone(key: ValueKey('rolls-phone'));
+            screen = isTablet(context) ? const RollsTablet(key: ValueKey('rolls-tablet')) : const EnlargerScreen(key: ValueKey('enlarger'));
           }
+          // on a phone the darkroom and the lights-on screens have their own heads (B5, B6)
+          final head = s == null || isTablet(context);
           return Scaffold(
             backgroundColor: C.bg,
             body: AnimatedContainer(
@@ -113,7 +138,7 @@ class _ShellState extends State<Shell> {
                 SafeArea(
                   bottom: false,
                   child: Column(children: [
-                    TopBar(safelight: dark),
+                    if (head) TopBar(safelight: dark),
                     Expanded(
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 350),
@@ -129,7 +154,8 @@ class _ShellState extends State<Shell> {
                 Positioned(
                   left: 16,
                   right: 16,
-                  bottom: 28,
+                  // on the phone's enlarger, above the bottom bar: “Expose” stays free to tap
+                  bottom: c.scan != null && s == null && !isTablet(context) ? 128 : 28,
                   child: SafeArea(
                     top: false,
                     child: IgnorePointer(

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
-// The window's two drawers: “Develop” (what is chosen, the size, quality, exposure and extras) and
-// “Settings” (the RAW copies, where the prints go, the rolls on the phone, the language). A drawer from
-// the right on a tablet, a bottom sheet on a phone.
+// The tablet's drawer “Develop” (what is chosen, the size, quality, extras and pace), the drawers' frame
+// (the settings use it on a tablet too: phone/settings_screen.dart), and starting a develop run.
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/develop_queue.dart';
@@ -165,7 +164,22 @@ class DevelopPanel extends StatelessWidget {
           title: l.dateStamp,
           sub: l.dateStampSub,
           control: YesNo(value: st.date, onChanged: (v) => set((s) => s.copyWith(date: v))),
+        ),
+        Opt(
+          title: l.contactSheet,
+          sub: l.contactSheetSub,
+          control: YesNo(value: st.contactSheet, onChanged: (v) => set((s) => s.copyWith(contactSheet: v))),
           last: true,
+        ),
+        _kick(l.pace),
+        Seg<String>(
+          items: [('light', l.speedLight), ('medium', l.speedMedium), ('fast', l.speedFast)],
+          value: st.speed,
+          onChanged: (v) => set((s) => s.copyWith(speed: v)),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(switch (st.speed) { 'light' => l.speedLightSub, 'medium' => l.speedMediumSub, _ => l.speedFastSub }, style: T.small),
         ),
       ],
       foot: Row(children: [
@@ -236,7 +250,7 @@ class _DevRoll extends StatelessWidget {
                 Text(
                   '${l.roll(r.label)} · ${l.photoCount(n)}'
                   '${fixed > 0 ? ' · ${l.framesCorrected(fixed)}' : ''}'
-                  '${s.redo.contains(r.number) ? ' ${l.developedReplaced}' : ''} → ${r.dirName}',
+                  '${s.redo.contains(r.key) ? ' ${l.developedReplaced}' : ''} → ${r.dirName}',
                   style: T.small,
                 ),
               ]),
@@ -288,86 +302,5 @@ class _SliderOpt extends StatelessWidget {
         ),
       ]),
     );
-  }
-}
-
-// ---------------------------------------------------------------- settings
-
-Future<void> openSettings(BuildContext context) => showPanel(context, (context) => const SettingsPanel());
-
-class SettingsPanel extends StatelessWidget {
-  const SettingsPanel({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final u = Ui.of(context);
-    final c = u.c;
-    final st = c.settings;
-    final scan = c.scan;
-    final l = context.l10n;
-    return PanelFrame(title: l.settings, body: [
-      _kick(l.rawFilesKicker),
-      Opt(
-        title: l.keepCopy,
-        sub: l.keepCopySub,
-        control: YesNo(value: st.keepRaw, onChanged: (v) => c.updateSettings(st.copyWith(keepRaw: v))),
-        last: true,
-      ),
-      _kick(l.photosGoTo),
-      FolderBtn(c.library.displayPath, onTap: () => u.ui.toast(l.photosInGallery(c.library.displayPath))),
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(l.galleryNote, style: T.small),
-      ),
-      if (scan == null || scan.source == ScanSource.card) ...[
-        _kick(l.withoutCard),
-        Opt(
-          title: l.rollsOnPhone,
-          sub: l.rollsOnPhoneSub,
-          control: Btn(l.open, icon: Icons.folder_outlined, kind: BtnKind.ghost, small: true, onPressed: () async {
-            Navigator.of(context).pop();
-            if (!await c.openLibrary() && c.error != null) u.ui.toast(sourceErrorText(l, c.error!));
-          }),
-          last: true,
-        ),
-      ],
-      _kick(l.theCard),
-      Opt(
-        title: l.otherCardOrDrive,
-        sub: l.otherCardOrDriveSub,
-        control: Btn(l.choose, icon: Icons.sd_card_outlined, kind: BtnKind.ghost, small: true, onPressed: () async {
-          Navigator.of(context).pop();
-          if (!await c.pickCard() && c.error != null) u.ui.toast(sourceErrorText(l, c.error!));
-        }),
-        last: true,
-      ),
-      // as where the prints go: the switch on its own line (three choices need the width), a note under it
-      _kick(l.language),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: Seg<String>(
-          key: const ValueKey('language'),
-          items: languageChoices(l),
-          value: st.language,
-          onChanged: (v) => c.updateSettings(st.copyWith(language: v)),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(l.languageSub, style: T.small),
-      ),
-      // the app's licence and those of the code and data inside it (main.dart LicenseRegistry)
-      Padding(
-        padding: const EdgeInsets.only(top: 18),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: LinkBtn(l.licences, icon: Icons.description_outlined, onPressed: () => showLicensePage(
-                context: context,
-                applicationName: 'Enlarger',
-                applicationLegalese: l.licencesLegalese,
-              )),
-        ),
-      ),
-    ]);
   }
 }

@@ -130,8 +130,7 @@ class AppLocalizationsBg extends AppLocalizations {
   String get errorNoDcim => 'Тук няма DCIM: не е карта от камерата.';
 
   @override
-  String get errorNoKept =>
-      'На телефона още няма ленти с копирани RAW файлове.';
+  String get errorNoKept => 'На телефона още няма ленти.';
 
   @override
   String get errorUnreadable => 'Картата не се прочете.';
@@ -171,10 +170,10 @@ class AppLocalizationsBg extends AppLocalizations {
   String get chooseCard => 'Избери картата…';
 
   @override
-  String get foundIt => 'Намерих я';
+  String get foundIt => 'Картата е тук';
 
   @override
-  String get openingIt => 'Отварям я.';
+  String get openingIt => 'Чета лентите ѝ.';
 
   @override
   String get theCard => 'Картата';
@@ -255,11 +254,11 @@ class AppLocalizationsBg extends AppLocalizations {
   }
 
   @override
-  String get otherSource => 'Друг източник';
+  String get otherSource => 'Смени източника…';
 
   @override
   String foldersLike(String name) {
-    return 'Папки като $name';
+    return 'Папка за всяка лента: $name';
   }
 
   @override
@@ -853,7 +852,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get jpegQualitySub =>
-      'Цветът е в пълна резолюция (4:4:4). 95 е добро място да спрете.';
+      'Цветът е в пълна резолюция (4:4:4). Над 95 файлът расте, а разликата почти не се вижда.';
 
   @override
   String get extras => 'Добавки';
@@ -1128,4 +1127,957 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get licencesLegalese =>
       'GPL-3.0-or-later. Не е част от M-Film и не е направено от неговите автори.';
+
+  @override
+  String get again => 'Пак';
+
+  @override
+  String get alreadyRewoundShort => 'вече е навита';
+
+  @override
+  String backToOwnFilm(String film) {
+    return 'Обратно към $film';
+  }
+
+  @override
+  String get backToZero => 'Обратно на ±0';
+
+  @override
+  String get boxKindCinema => 'Кино';
+
+  @override
+  String get boxKindCross => 'Слайд · крос';
+
+  @override
+  String get boxKindMono => 'Черно-бял';
+
+  @override
+  String get boxKindNegative => 'Цветен негатив';
+
+  @override
+  String get boxKindSlide => 'Слайд';
+
+  @override
+  String get busySource =>
+      'Докато се проявява или копира, източникът не се сменя.';
+
+  @override
+  String get camera => 'Апарат';
+
+  @override
+  String cameraByCable(String name) {
+    return '$name по кабел';
+  }
+
+  @override
+  String get cameraKicker => 'Апарат по кабел';
+
+  @override
+  String get cameraSettingSub =>
+      'Свържете апарата с USB кабел (OTG): появява се сред източниците и лентите му само се четат. Навиването и изтриването остават за картата.';
+
+  @override
+  String cardNamed(String name) {
+    return 'Карта $name';
+  }
+
+  @override
+  String get chooseAFilm => 'Изберете филм';
+
+  @override
+  String get chooseShort => 'Избери';
+
+  @override
+  String get chooseSourceTip => 'Откъде са лентите';
+
+  @override
+  String chosenOf(int count, int total) {
+    return '$count от $total';
+  }
+
+  @override
+  String get contactSheet => 'Контактен лист';
+
+  @override
+  String get contactSheetSub =>
+      'След проявяване един JPEG с всички отпечатъци на лентата, номерата им, филма и датата, в папката на лентата.';
+
+  @override
+  String darkerBy(String stops) {
+    return 'По-тъмно, $stops стоп';
+  }
+
+  @override
+  String get decimalMark => ',';
+
+  @override
+  String get deleteFromCardSub =>
+      'RAW файловете и дневникът · не може да се отмени';
+
+  @override
+  String get deleteFromPhoneSub => 'Само RAW копията или цялата папка';
+
+  @override
+  String get developAgainSub => 'проявените кадри се заменят';
+
+  @override
+  String developWith(String film) {
+    return 'Проявявай с $film';
+  }
+
+  @override
+  String developedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count проявени снимки',
+      one: '1 проявена снимка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get developingNow => 'Проявява се';
+
+  @override
+  String get errorCameraRefused =>
+      'Апаратът не се отвори: разрешете достъпа или той не поддържа PTP.';
+
+  @override
+  String exposeFrames(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Експонирай $count кадъра',
+      one: 'Експонирай 1 кадър',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get extraBorder => 'рамка';
+
+  @override
+  String get extraDate => 'дата';
+
+  @override
+  String get extraDust => 'прах';
+
+  @override
+  String get extraSheet => 'контактен лист';
+
+  @override
+  String filmNowAndOwn(String now, String own) {
+    return 'сега $now · на лентата: $own';
+  }
+
+  @override
+  String filmOwn(String film) {
+    return 'на лентата: $film';
+  }
+
+  @override
+  String filmUnknownWarning(String film) {
+    return 'Тази версия не познава филма на лентата ($film): изберете с какъв да се прояви.';
+  }
+
+  @override
+  String get filmWarningBefore => 'Апаратът е снимал с настройките за ';
+
+  @override
+  String get filmWarningAfter =>
+      '. С друг филм резултатът няма да е толкова истински.';
+
+  @override
+  String get folderOfChoice => 'Папка по избор…';
+
+  @override
+  String get folderOfChoiceSub => 'Копие на карта или папка с DCIM';
+
+  @override
+  String frameCaption(String frame, String format, String size) {
+    return 'КАДЪР $frame · $format · $size';
+  }
+
+  @override
+  String frameCaptionNumber(String frame) {
+    return 'КАДЪР $frame';
+  }
+
+  @override
+  String frameDidNotComeOut(int frame, String why) {
+    return 'Кадър $frame не излезе: $why.';
+  }
+
+  @override
+  String frameStops(String stops) {
+    return '$stops стоп';
+  }
+
+  @override
+  String get framesKicker => 'Кадрите';
+
+  @override
+  String get goBack => 'Обратно';
+
+  @override
+  String get groupCinema => 'Кино';
+
+  @override
+  String get groupColour => 'Цветен';
+
+  @override
+  String get groupSlide => 'Слайд';
+
+  @override
+  String get inCameraShort => 'в апарата';
+
+  @override
+  String get inTheCamera => 'в апарата';
+
+  @override
+  String get inTheGallery => 'В галерията';
+
+  @override
+  String get keepRawAlready => 'вече са на телефона';
+
+  @override
+  String keepRawSub(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count файла',
+      one: '1 файл',
+    );
+    return '$_temp0, $size · после лентата се отваря без картата';
+  }
+
+  @override
+  String get lampLooking => 'червената лампа свети · търси карта';
+
+  @override
+  String get lampOn => 'Лампата светна';
+
+  @override
+  String get lampReading => 'червената лампа свети · чете картата';
+
+  @override
+  String get needsAccessShort => 'Изберете главната папка (тази с DCIM)';
+
+  @override
+  String get newVersionKicker => 'Нова версия';
+
+  @override
+  String nextRoll(String roll, String film) {
+    return 'Следващата лента: $roll $film';
+  }
+
+  @override
+  String get noPrintsYet => 'още няма проявени';
+
+  @override
+  String get noRollInEnlarger => 'Няма лента в увеличителя';
+
+  @override
+  String get noRollLede =>
+      'Свържете апарата с кабел или сложете картата в четец към телефона. Лентите се появяват сами.';
+
+  @override
+  String get noRollsOnPhoneYet => 'още няма';
+
+  @override
+  String get nothingChosen => 'Няма отметнати кадри';
+
+  @override
+  String get nothingToKeep => 'няма какво да се копира';
+
+  @override
+  String get nowOpen => 'сега';
+
+  @override
+  String get onlyOnCard => 'само с карта';
+
+  @override
+  String get openStaysOpen => 'Отвореното остава, докато не изберете друго.';
+
+  @override
+  String get otherFilmMenu => 'Друг филм…';
+
+  @override
+  String get otherFilmTag => 'друг филм';
+
+  @override
+  String get pace => 'Темпо';
+
+  @override
+  String get paperFull => 'Пълен лист';
+
+  @override
+  String get paperHalf => 'Половин лист';
+
+  @override
+  String get photosInGalleryBefore => 'Снимките са в галерията, в ';
+
+  @override
+  String get photosKicker => 'Снимките';
+
+  @override
+  String get printSettingsLink => 'Размер, темпо, добавки';
+
+  @override
+  String get printSheetTitle => 'Отпечатъкът';
+
+  @override
+  String printsInTime(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count отпечатъка за $time',
+      one: '1 отпечатък за $time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get readOnlyShort => 'само за четене';
+
+  @override
+  String get rewindSub => 'като „Rewind roll“ в апарата';
+
+  @override
+  String rollBoxLabel(String roll, String film, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ленти',
+      one: '1 лента',
+    );
+    return 'Лента $roll, $film. Смени лентата ($_temp0)';
+  }
+
+  @override
+  String get rollEvExplain =>
+      'Добавя се към корекцията на всеки кадър: лента +1 и кадър −½ дават +½.';
+
+  @override
+  String get rollMoreTip =>
+      'Още за лентата: запази RAW, отвори папката, навий, изтрий';
+
+  @override
+  String rollStops(String stops) {
+    return 'лентата $stops';
+  }
+
+  @override
+  String rollTime(String secs) {
+    return 'лентата $secs с';
+  }
+
+  @override
+  String rollsWithRawCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ленти',
+      one: '1 лента',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get screenStaysOn =>
+      'Екранът остава включен, докато се проявява: на iPhone проявяването върви само докато приложението е отпред.';
+
+  @override
+  String get sdCardLabel => 'Карта от апарата, която влиза в четеца';
+
+  @override
+  String searchAmongFilms(int count) {
+    return 'Търси сред $count филма';
+  }
+
+  @override
+  String secondsShort(String secs) {
+    return '$secs с';
+  }
+
+  @override
+  String get shareSheet => 'Сподели листа';
+
+  @override
+  String get sheetMaking => 'Правя листа…';
+
+  @override
+  String get sheetNotMade => 'Контактният лист не се направи.';
+
+  @override
+  String sheetSavedAt(String path) {
+    return 'Контактният лист е в $path.';
+  }
+
+  @override
+  String get sourceLabel => 'Източник';
+
+  @override
+  String get speedFast => 'Бързо';
+
+  @override
+  String get speedFastLower => 'бързо';
+
+  @override
+  String get speedFastSub => 'Всички ядра: най-бързо; телефонът се затопля.';
+
+  @override
+  String get speedLight => 'Леко';
+
+  @override
+  String get speedLightLower => 'леко';
+
+  @override
+  String get speedLightSub =>
+      'Четвърт от ядрата: по-бавно; телефонът остава хладен и батерията издържа по-дълго.';
+
+  @override
+  String get speedMedium => 'Умерено';
+
+  @override
+  String get speedMediumLower => 'умерено';
+
+  @override
+  String get speedMediumSub => 'Половината ядра.';
+
+  @override
+  String get statReady => 'готови';
+
+  @override
+  String get stateDeveloped => 'проявен';
+
+  @override
+  String get stateJpeg => 'само JPEG';
+
+  @override
+  String get stateNoRaw => 'няма RAW';
+
+  @override
+  String get stillInCameraShort => 'лентата е още в апарата: първо я навийте';
+
+  @override
+  String get stopAfterFrame => 'Спри след този кадър';
+
+  @override
+  String get stopNow => 'Спри веднага';
+
+  @override
+  String get swipeFramesHint => 'Плъзнете за следващия или предишния кадър';
+
+  @override
+  String timerLabel(String secs, String stops) {
+    return 'Таймер: $secs секунди, $stops стоп';
+  }
+
+  @override
+  String get updateCheckFailed => 'Google Play не отговори.';
+
+  @override
+  String get updateCheckNow => 'Провери сега';
+
+  @override
+  String get updateChecking => 'Проверявам…';
+
+  @override
+  String get updateInstall => 'Обнови';
+
+  @override
+  String get updatesOnOpen => 'Проверявай при отваряне';
+
+  @override
+  String get updatesOnOpenSub =>
+      'Пита Google Play при отваряне; Play сваля новата версия и я инсталира, когато рестартирате приложението.';
+
+  @override
+  String get usbHelp =>
+      'Апаратът се вижда като устройство за снимки (PTP). Ако го няма тук, проверете кабела (трябва да пренася данни) и USB режима на апарата.';
+
+  @override
+  String get usbNothing => 'На USB порта няма нищо.';
+
+  @override
+  String get usbOtg => 'USB OTG';
+
+  @override
+  String get whatPhoneSees => 'Какво вижда телефонът?';
+
+  @override
+  String get whereFrom => 'Откъде да заредим?';
+
+  @override
+  String get whereFromLede => 'Изберете къде са лентите.';
+
+  @override
+  String get withoutTheCard => 'без картата';
+
+  @override
+  String lighterBy(String stops) {
+    return 'По-светло, $stops стоп';
+  }
+
+  @override
+  String minutesSeconds(int min, int sec) {
+    return '$min мин $sec с';
+  }
+
+  @override
+  String minutesOnly(int min) {
+    return '$min мин';
+  }
+
+  @override
+  String get rawlessNote =>
+      'Тук са само проявените снимки: без RAW файловете лентата не може да се прояви отново.';
+
+  @override
+  String get noRawToDevelop => 'на телефона няма RAW файлове';
+
+  @override
+  String get finishingFrame => 'Довършва кадъра в проявителя; нов не започва.';
+
+  @override
+  String get reopenMenu => 'Върни в апарата, за да доснимате…';
+
+  @override
+  String get reopenSub => 'за да доснимате останалите кадри';
+
+  @override
+  String get reopenWhyCard => 'само за лента на картата';
+
+  @override
+  String get reopenNotLast =>
+      'В апарата може да се върне само последната лента на картата.';
+
+  @override
+  String get reopenFull =>
+      'Всички кадри на лентата са заснети: няма какво да се доснима.';
+
+  @override
+  String get reopenOpen => 'Лентата е още в апарата.';
+
+  @override
+  String get reopenNoCfg =>
+      'На картата няма настройки на апарата (ML/SETTINGS/FILMOS.CFG).';
+
+  @override
+  String reopenSpan(int count, int a, int b) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'кадри $a–$b',
+      one: 'кадър $a',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reopenTitle(String roll) {
+    return 'Лента $roll обратно в апарата';
+  }
+
+  @override
+  String frameCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count кадъра',
+      one: '1 кадър',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reopenText(int from, String left) {
+    return 'Апаратът продължава лентата от кадър $from, за да доснимате останалите $left.';
+  }
+
+  @override
+  String reopenShotNow(int n) {
+    return ' (апаратът брои $n)';
+  }
+
+  @override
+  String reopenRemoved(String span) {
+    return 'Махат се от дневника: $span';
+  }
+
+  @override
+  String get reopenNotOnCard => 'не са на картата';
+
+  @override
+  String get reopenRemoveRewound => 'Маха се: редът „rewound“';
+
+  @override
+  String get reopenLoaded => 'Апаратът: лентата е заредена';
+
+  @override
+  String reopenWarn(int count, String span) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$span са броени от апарата, без да има снимки за тях: апаратът брои всеки файл, направен, докато лентата е заредена (например пробна снимка с лентата вътре).',
+      one:
+          '$span е броен от апарата, без да има снимка за него: апаратът брои всеки файл, направен, докато лентата е заредена (например пробна снимка с лентата вътре).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reopenFinal =>
+      'Сложете картата в апарата, докато е изключен. Снимките на картата не се пипат.';
+
+  @override
+  String get reopenGo => 'Върни в апарата';
+
+  @override
+  String reopenFailed(String roll) {
+    return 'Лента $roll не се върна.';
+  }
+
+  @override
+  String reopenFailedCfg(String roll) {
+    return 'Лента $roll не се върна: дневникът е поправен, но настройките на апарата не се записаха.';
+  }
+
+  @override
+  String reopenDone(String roll, int from) {
+    return 'Лента $roll е отново в апарата: продължава от кадър $from.';
+  }
+
+  @override
+  String get updateAvailableShort => 'В Google Play има нова версия.';
+
+  @override
+  String get updateNoneShort => 'Това е последната версия.';
+
+  @override
+  String get updateDownloaded =>
+      'Новата версия е свалена: инсталира се, когато приложението се рестартира.';
+
+  @override
+  String get updateRestart => 'Рестартирай с новата версия';
+
+  @override
+  String noticeTitle(int done, int total) {
+    return 'Проявява се: $done от $total';
+  }
+
+  @override
+  String get noticeText => 'Enlarger продължава и при заключен екран.';
+
+  @override
+  String get noticeTimeout =>
+      'Android позволява на приложение да проявява на заден план 6 часа на ден и те изтекоха: Enlarger спира след кадъра в проявителя. Отворете го, за да проявите останалото.';
+
+  @override
+  String get timeoutFinishing =>
+      'Шестте часа на ден, в които Android позволява проявяване на заден план, изтекоха: кадърът в проявителя се довършва; нов не започва.';
+
+  @override
+  String get stoppedTimeout =>
+      'Спряно: Android позволява на приложение да проявява на заден план 6 часа на ден. Докато Enlarger е отворен, останалото може да се прояви сега.';
+
+  @override
+  String get goesOnLocked =>
+      'Проявяването продължава и при заключен екран, и в друго приложение; известието казва докъде е стигнало.';
+
+  @override
+  String moveTitle(String path) {
+    return 'Снимките се местят в $path';
+  }
+
+  @override
+  String moveBody(int count, String old, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ленти са',
+      one: '1 лента е',
+    );
+    return '$_temp0 още в $old. Да ги преместя в $path? Нищо не се копира и нищо не се губи; галерията ги показва там.';
+  }
+
+  @override
+  String get notNow => 'Не сега';
+
+  @override
+  String get moveGo => 'Премести';
+
+  @override
+  String moveProgress(int done, int total) {
+    return 'Местя снимките: лента $done от $total…';
+  }
+
+  @override
+  String moveDone(int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ленти са',
+      one: '1 лента е',
+    );
+    return '$_temp0 вече в $path.';
+  }
+
+  @override
+  String moveLeft(int rolls, int count, String old) {
+    String _temp0 = intl.Intl.pluralLogic(
+      rolls,
+      locale: localeName,
+      other: '$rolls ленти са преместени',
+      one: '1 лента е преместена',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count снимки останаха',
+      one: '1 снимка остана',
+    );
+    return '$_temp0; $_temp1 в $old (името е заето или не може да се мести).';
+  }
+
+  @override
+  String moveDeclined(String old) {
+    return 'Нищо не е преместено: снимките остават в $old. Ще попитам пак следващия път.';
+  }
+
+  @override
+  String get moveFailed => 'Снимките не можаха да се преместят.';
+
+  @override
+  String moveStill(int count, String old) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ленти са',
+      one: '1 лента е',
+    );
+    return '$_temp0 още в $old.';
+  }
+
+  @override
+  String get boxKindOwn => 'Свой';
+
+  @override
+  String get groupOwn => 'Свои';
+
+  @override
+  String get newProfile => 'Нов профил…';
+
+  @override
+  String chooseThisFilm(String film) {
+    return 'Избери $film';
+  }
+
+  @override
+  String get lutErrOpen => 'Файлът не се прочете.';
+
+  @override
+  String get lutErrTooBig => 'Таблицата е твърде голяма.';
+
+  @override
+  String get lutErrInput => 'Входният формат не е познат.';
+
+  @override
+  String get lutErrFormat =>
+      'Това не е .cube файл, който тъмната стая може да ползва.';
+
+  @override
+  String lutErrLine(String why, int line) {
+    return '$why (ред $line)';
+  }
+
+  @override
+  String lutTooBigForPhone(String size) {
+    return 'Този LUT иска около $size памет, повече от свободната на телефона сега. Изберете по-малък (33 или 65 точки на страна).';
+  }
+
+  @override
+  String lutTight(String size) {
+    return 'Този LUT иска около $size памет: близо до свободната на телефона. Проявяването може да спре, ако други приложения заемат памет.';
+  }
+
+  @override
+  String get profileNeedsName => 'Дайте име на профила.';
+
+  @override
+  String profileSaved(String name) {
+    return 'Профилът „$name“ е запазен.';
+  }
+
+  @override
+  String profileDeleteTitle(String name) {
+    return 'Махане на „$name“';
+  }
+
+  @override
+  String get profileDeleteBody =>
+      'Профилът и неговият LUT излизат от приложението. Лентите с него се връщат към своя филм; проявените с него снимки остават.';
+
+  @override
+  String get profileDelete => 'Махни профила';
+
+  @override
+  String get newProfileName => 'Моят филм';
+
+  @override
+  String get newProfileTitle => 'Нов профил';
+
+  @override
+  String get profileTitle => 'Профил';
+
+  @override
+  String get save => 'Запази';
+
+  @override
+  String get profileName => 'Име';
+
+  @override
+  String get profileBase => 'Основа';
+
+  @override
+  String get profileBaseSub =>
+      'Стоковият филм, от който тръгва: зърното му (по сканове на истински филм), ореолът, мекотата и балансът. Самият стоков филм не се променя.';
+
+  @override
+  String get change => 'Смени';
+
+  @override
+  String get profileLut => 'Свой LUT';
+
+  @override
+  String get profileLutSub =>
+      '.cube файл вместо цветовете на основата; зърното и останалото са на основата.';
+
+  @override
+  String get profileNoLut => 'Без LUT: цветовете на основата';
+
+  @override
+  String get profileNoLutSub => 'Изберете .cube файл…';
+
+  @override
+  String profileLutSize(int size, String memory) {
+    return '$size точки на страна · около $memory памет';
+  }
+
+  @override
+  String get profileRemoveLut => 'Без LUT';
+
+  @override
+  String get profileBox => 'Кутията';
+
+  @override
+  String get profileLook => 'Спрямо основата';
+
+  @override
+  String get profileLookSub => '×1 е основата такава, каквато е.';
+
+  @override
+  String get noGrain => 'Без зърно';
+
+  @override
+  String get grainSize => 'Едрина на зърното';
+
+  @override
+  String get grainAmount => 'Сила на зърното';
+
+  @override
+  String get halation => 'Ореол';
+
+  @override
+  String get softness => 'Мекота';
+
+  @override
+  String get whiteBalanceAsBase => 'Баланс като основата';
+
+  @override
+  String get whiteBalance => 'Баланс';
+
+  @override
+  String get profileNoIso =>
+      'Чувствителността (ISO) е само надпис на кутията: тъмната стая мери шума на всеки кадър.';
+
+  @override
+  String get lutLinear => 'Линеен';
+
+  @override
+  String get ownProfiles => 'Свои профили';
+
+  @override
+  String get ownProfilesSub =>
+      'Ваш вид върху стоков филм: LUT, зърно, ореол, мекота, баланс. Те са в избора на филм, в „Свои“.';
+
+  @override
+  String unrolledTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count снимки без лента',
+      one: '1 снимка без лента',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get unrolledSub => 'От апарат без M-Film: заредете ги като лента';
+
+  @override
+  String get loadRollTitle => 'Зареждане на лента';
+
+  @override
+  String get loadRollLede =>
+      'Изберете филма и до 36 снимки; проявяват се по реда, в който са снимани, с баланса на филма. На картата нищо не се променя.';
+
+  @override
+  String get loadRollFilm => 'Филм';
+
+  @override
+  String loadRollPhotos(int count, int max) {
+    return '$count от $max снимки';
+  }
+
+  @override
+  String loadRollGo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Зареди $count снимки като лента',
+      one: 'Зареди 1 снимка като лента',
+      zero: 'Изберете снимки',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loadRollDone(String roll) {
+    return 'Лента $roll е заредена.';
+  }
+
+  @override
+  String get loadRollFailed => 'Лентата не се зареди.';
+
+  @override
+  String get loadRollMax => 'Най-много 36 снимки.';
+
+  @override
+  String get unloadRoll => 'Махни лентата';
+
+  @override
+  String get unloadRollSub =>
+      'заредена на ръка · снимките и отпечатъците остават';
+
+  @override
+  String unloadedRoll(String roll) {
+    return 'Лента $roll е махната; снимките и отпечатъците остават.';
+  }
+
+  @override
+  String get manualShort => 'заредена на ръка';
 }

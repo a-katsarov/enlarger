@@ -3,6 +3,7 @@
 //
 // The darkroom while it develops (app.js darkroomScreen): red safelight, the prints coming up in the tray
 // of developer, the timer's dial, a clothes line with a peg for every print, and “Stop”.
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -16,6 +17,8 @@ import '../l10n.dart';
 import '../media/thumb.dart';
 import '../theme.dart';
 import '../ui_state.dart';
+import '../phone/sheet.dart';
+import '../platform/develop_service.dart';
 import '../widgets/common.dart';
 import 'dev_session.dart';
 import 'failed_list.dart';
@@ -91,10 +94,42 @@ class _DarkroomScreenState extends State<DarkroomScreen> with SingleTickerProvid
   void initState() {
     super.initState();
     _ticker.start();
+    // the notification of the service that keeps developing with the screen locked; its “Stop” stops after
+    // the frame in the developer, as the button by the tray does first
+    widget.session.addListener(_notice);
+    DevelopNotice.onStop((reason) => reason == 'timeout' ? widget.session.stopForTimeout() : widget.session.stopAfterCurrent());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _notice());
+  }
+
+  int _noticed = -1;
+
+  void _notice() {
+    if (!mounted) return;
+    final d = widget.session;
+    if (d.finished) {
+      DevelopNotice.stop();
+      return;
+    }
+    final key = d.done.length * 1000 + d.total + (d.finishing ? 500000 : 0);
+    if (key == _noticed) return;
+    _noticed = key;
+    final l = context.l10n;
+    DevelopNotice.update(
+      title: l.noticeTitle(d.done.length, d.total),
+      text: d.finishing ? l.finishingFrame : l.noticeText,
+      stop: d.finishing ? '' : l.stopAfterFrame,
+      channel: l.developingNow,
+      done: d.done.length,
+      total: d.total,
+      timeout: l.noticeTimeout,
+    );
   }
 
   @override
   void dispose() {
+    widget.session.removeListener(_notice);
+    DevelopNotice.onStop(null);
+    DevelopNotice.stop();
     _ticker.dispose();
     _clock.dispose();
     super.dispose();
@@ -112,6 +147,7 @@ class _DarkroomScreenState extends State<DarkroomScreen> with SingleTickerProvid
           final line = SizedBox(height: wide ? 120 : 96, child: ClothesLine(session: d));
           final tray = DevTray(session: d);
           final side = _Side(session: d, clock: _clock, compact: !wide);
+          if (!wide) return _PhoneDarkroom(session: d, clock: _clock);
           if (wide) {
             return Column(children: [
               line,
@@ -310,7 +346,10 @@ class ClothesLine extends StatefulWidget {
   /// Lights on: the prints made, as they are.
   final List<FrameDone>? prints;
   final bool safelight;
-  const ClothesLine({super.key, this.session, this.prints, this.safelight = true});
+
+  /// Bigger prints (lights on, on a phone: B6).
+  final double scale;
+  const ClothesLine({super.key, this.session, this.prints, this.safelight = true, this.scale = 1});
 
   @override
   State<ClothesLine> createState() => _ClothesLineState();
@@ -336,7 +375,7 @@ class _ClothesLineState extends State<ClothesLine> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_scroll.hasClients) return;
         final view = _scroll.position.viewportDimension;
-        final x = (done.length - 1) * 82.0 + 35 - view / 2;
+        final x = (done.length - 1) * (70 * widget.scale + 12) + 35 * widget.scale - view / 2;
         _scroll.animateTo(x.clamp(0, _scroll.position.maxScrollExtent), duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
       });
     }
@@ -363,7 +402,7 @@ class _ClothesLineState extends State<ClothesLine> {
         itemCount: total,
         itemBuilder: (context, i) => Padding(
           padding: const EdgeInsets.only(right: 12),
-          child: _Slot(done: i < done.length ? done[i] : null, safelight: widget.safelight),
+          child: _Slot(done: i < done.length ? done[i] : null, safelight: widget.safelight, scale: widget.scale),
         ),
       ),
     ]);
@@ -373,7 +412,8 @@ class _ClothesLineState extends State<ClothesLine> {
 class _Slot extends StatelessWidget {
   final FrameDone? done;
   final bool safelight;
-  const _Slot({required this.done, required this.safelight});
+  final double scale;
+  const _Slot({required this.done, required this.safelight, this.scale = 1});
 
   @override
   Widget build(BuildContext context) {
@@ -416,12 +456,13 @@ class _Slot extends StatelessWidget {
         ),
       );
     }
+    final k = scale;
     return SizedBox(
-      width: 70,
+      width: 70 * k,
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(left: 0, right: 0, top: 8, height: 56, child: paper),
+        Positioned(left: 0, right: 0, top: 8, height: 56 * k, child: Transform.rotate(angle: (((done?.frame.no ?? 0) % 3) - 1) * .03 * (k > 1 ? 1 : 0), child: paper)),
         Positioned(
-          left: 30,
+          left: 35 * k - 5,
           top: -6,
           child: Container(
             width: 10,
@@ -450,7 +491,9 @@ class _Side extends StatelessWidget {
     final l = context.l10n;
     final d = session;
     final cur = d.current ?? (d.planned.isNotEmpty && d.done.length < d.planned.length ? d.planned[d.done.length] : null);
+    // the roll by its key (two rolls can have one number); its number, as shown
     final rollNo = cur?.roll ?? (d.done.isNotEmpty ? d.done.last.frame.roll : null);
+    final shownNo = cur?.number ?? (d.done.isNotEmpty ? d.done.last.frame.number : null);
     final r = rollNo == null ? null : u.c.roll(rollNo);
     final film = r == null ? null : u.c.films[u.c.selection.filmOf(r)];
     final order = d.rollOrder;
@@ -473,12 +516,21 @@ class _Side extends StatelessWidget {
       ValueListenableBuilder<String>(valueListenable: clock.left, builder: (context, left, _) => _Stat(left, l.statLeft)),
       _Stat('1', l.statAtATime),
     ]);
-    final stop = Btn(l.stop, icon: Icons.stop_rounded, kind: BtnKind.stop, onPressed: d.stopping || d.finished ? null : () {
-      d.stop();
-      u.c.stop();
-    });
+    // first “Stop after this frame”, then “Stop now” (the owner's decision of 12.12.2026)
+    final stop = Btn(d.finishing ? l.stopNow : l.stopAfterFrame,
+        key: const ValueKey('stop'),
+        icon: Icons.stop_rounded,
+        kind: BtnKind.stop,
+        onPressed: d.stopping || d.finished
+            ? null
+            : d.finishing
+                ? () {
+                    d.stop();
+                    u.c.stop();
+                  }
+                : d.stopAfterCurrent);
     final head = [
-      Kicker(rollNo == null ? l.developing : l.roll(three(rollNo)), color: C.darkKicker),
+      Kicker(shownNo == null ? l.developing : l.roll(three(shownNo)), color: C.darkKicker),
       const SizedBox(height: 6),
       Text(film?.displayTitle ?? r?.film ?? '', style: T.h(compact ? 34 : 48, color: C.darkHi)),
       const SizedBox(height: 4),
@@ -615,7 +667,7 @@ class DialPainter extends CustomPainter {
     for (final n in [0, 10, 20, 30, 40, 50]) {
       final p = pt(n * 6.0, 61);
       final tp = TextPainter(
-        text: TextSpan(text: '$n', style: const TextStyle(fontFamily: F.cond, fontWeight: FontWeight.w600, fontSize: 13, color: C.darkHi)),
+        text: TextSpan(text: '$n', style: const TextStyle(fontFamily: F.mono, fontWeight: FontWeight.w600, fontSize: 12, color: C.darkHi)),
         textDirection: TextDirection.ltr,
       )..layout();
       canvas.save();
@@ -669,7 +721,7 @@ class DialPainter extends CustomPainter {
     final l = _label ??= TextPainter(
       text: TextSpan(
           text: seconds,
-          style: const TextStyle(fontFamily: F.sans, fontWeight: FontWeight.w600, fontSize: 7, letterSpacing: 1.7, color: Color(0xFF9A5444))),
+          style: const TextStyle(fontFamily: F.mono, fontWeight: FontWeight.w600, fontSize: 6.5, letterSpacing: 1.17, color: Color(0xFF9A5444))),
       textDirection: TextDirection.ltr,
     )..layout();
     l.paint(canvas, Offset(100 - l.width / 2, 103 - l.computeDistanceToActualBaseline(TextBaseline.alphabetic)));
@@ -789,5 +841,111 @@ extension _LastWhere<E> on List<E> {
       if (test(this[i])) return this[i];
     }
     return null;
+  }
+}
+
+/// The darkroom on a phone (B5): “Developing” and the roll, the line with a peg for every print, the tray of
+/// developer with the print coming up, the timer beside what is done and what is left, and “Stop after this
+/// frame” (or at once).
+class _PhoneDarkroom extends StatelessWidget {
+  final DevSession session;
+  final DialClock clock;
+  const _PhoneDarkroom({required this.session, required this.clock});
+
+  @override
+  Widget build(BuildContext context) {
+    final u = Ui.of(context);
+    final l = context.l10n;
+    final d = session;
+    final cur = d.current ?? (d.planned.isNotEmpty && d.done.length < d.planned.length ? d.planned[d.done.length] : null);
+    // the roll by its key (two rolls can have one number); its number, as shown
+    final rollNo = cur?.roll ?? (d.done.isNotEmpty ? d.done.last.frame.roll : null);
+    final shownNo = cur?.number ?? (d.done.isNotEmpty ? d.done.last.frame.number : null);
+    final r = rollNo == null ? null : u.c.roll(rollNo);
+    final film = r == null ? null : u.c.films[u.c.selection.filmOf(r)];
+    final what = d.stopping
+        ? l.phaseStopping
+        : d.finishing
+        ? (d.timedOut ? l.timeoutFinishing : l.finishingFrame)
+        : d.current != null
+            ? '${l.frameInDeveloper(two(d.current!.no))}${d.stage == 'copy' ? ' · ${l.copyingRawFile}' : ''} · ${(d.fraction * 100).round()}%'
+            : (d.started ? (d.finished ? l.phaseDone : l.drying) : l.findingFrames);
+    Widget stat(Widget value, String label) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          DefaultTextStyle.merge(style: const TextStyle(fontFamily: F.mono, fontWeight: FontWeight.w500, fontSize: 22, color: C.darkHi), child: value),
+          const SizedBox(height: 2),
+          Text(label.toUpperCase(), style: const TextStyle(fontFamily: F.mono, fontWeight: FontWeight.w500, fontSize: 10, letterSpacing: 1.6, color: Color(0xFFA8604F))),
+        ]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+        child: Row(children: [
+          Text(l.developingNow, style: T.h(20, color: C.darkHi)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              [if (shownNo != null) l.roll(three(shownNo)), if (film != null) film.displayTitle.replaceFirst(RegExp(r'^\S+\s'), '')].join(' · ').toUpperCase(),
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontFamily: F.mono, fontSize: 11, letterSpacing: .9, color: C.darkSub),
+            ),
+          ),
+        ]),
+      ),
+      SizedBox(height: 96, child: ClothesLine(session: d)),
+      Expanded(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: DevTray(session: d)),
+            const SizedBox(height: 20),
+            Row(children: [
+              SizedBox(
+                width: 140,
+                height: 140,
+                child: RepaintBoundary(
+                  child: CustomPaint(painter: DialPainter.live(clock, run: d.total == 0 ? 0 : d.done.length / d.total, seconds: l.seconds)),
+                ),
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  stat(Text('${d.done.length}/${d.total}'), l.statReady),
+                  const SizedBox(height: 14),
+                  stat(ValueListenableBuilder<String>(valueListenable: clock.left, builder: (context, left, _) => Text(left)), l.statLeft),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 18),
+            Text(what, style: const TextStyle(color: C.darkInk, fontSize: 13.5)),
+            const SizedBox(height: 6),
+            Text(Platform.isIOS ? l.screenStaysOn : l.goesOnLocked, style: const TextStyle(color: C.darkSub, fontSize: 13, height: 1.5)),
+            if (d.failed > 0 || d.infos.isNotEmpty) ...[const SizedBox(height: 14), FailedList(d, dark: true)],
+          ]),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: SafeArea(
+          top: false,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // first “Stop after this frame”, then “Stop now”
+            MainButton(
+              d.stopping ? l.phaseStopping : (d.finishing ? l.stopNow : l.stopAfterFrame),
+              key: const ValueKey('stop'),
+              quiet: true,
+              onTap: d.stopping || d.finished
+                  ? null
+                  : d.finishing
+                      ? () {
+                          d.stop();
+                          u.c.stop();
+                        }
+                      : d.stopAfterCurrent,
+            ),
+          ]),
+        ),
+      ),
+    ]);
   }
 }

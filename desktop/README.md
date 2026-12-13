@@ -13,6 +13,11 @@ the RAW files** (5184 × 3456 on an 18 MP Canon). The camera reaches 2592 × 172
 ./develop.sh --dust --border --date  # with dust and hairs, the film border and the date stamp
 ./develop.sh --keep-raw         # and a copy of the RAW files in the roll's folder (RAW/)
 ./develop.sh --card ~/Photos/M-Film --roll 3 --force  # again, from the copies, without the card
+./develop.sh --ev 0.5 --frame-ev IMG_8893=-1  # the roll half a stop brighter, that frame half a stop darker
+./develop.sh --speed fast       # frames at a time from the CPUs and the free memory (light, medium, fast)
+./develop.sh --contact-sheet    # and one JPEG with every print of the roll
+./develop.sh --film portra400 --lut my.cube --lut-input logc3  # an own LUT in place of the film's colours
+./develop.sh --film portra400 --grain-size 1.5 --halation 0.5  # an own profile: the film's grain and halation changed
 ./develop.sh --help             # all the options
 ```
 
@@ -25,7 +30,9 @@ the RAW files** (5184 × 3456 on an 18 MP Canon). The camera reaches 2592 × 172
   delete rewound or damaged rolls, but only when asked to and after a confirmation (see below).
 - EXIF: the camera, the lens, the exposure, the date and the GPS are taken from the RAW file, and the film is
   written to the description.
-- 3 frames at a time, about 12 s per frame and about 1.5 GB of memory for each. `--jobs` changes this.
+- 3 frames at a time, about 12 s per frame and about 1.5 GB of memory for each. `--jobs` changes this, and
+  `--speed light | medium | fast` works it out from the CPUs and the free memory instead (light: one frame, the
+  computer stays free for other work; fast: all of it).
 
 ## The window: Enlarger
 
@@ -39,6 +46,84 @@ with the film boxes, and the frames as prints in a tray. A roll is developed wit
 choose the frames, the exposure of each frame (a lighter or a darker print), the size and the quality, and then
 develop in a darkroom with a safelight. Underneath it runs the same `develop.py --json`, so the pictures are the
 same as from the command line.
+
+**Where the rolls come from.** The source button at the top chooses where the rolls come from: a card in the computer (Linux
+`/media/$USER` and `/run/media/$USER`, macOS `/Volumes`, Windows the removable drives), *the photos folder* (the
+rolls already on the computer, so the window works **without a card**; a roll there with only prints and no RAW
+copies is shown, but cannot be developed), or **a camera on a USB cable**. The camera is only read: nothing is
+rewound, put back or deleted on it. On Linux it is opened through gvfs (gphoto2), as the file manager opens it;
+*What does the computer see?* lists what the system finds when a camera does not show up. On macOS the camera is
+read through ImageCaptureCore and on Windows through WPD, each by a small helper built with the release
+(`tools/camera/`, `cameras.py`), with gphoto2 as the fallback on macOS; the frames are copied into a cache and read
+from there. Neither has been tried yet on a real Mac or Windows computer with a camera.
+
+**Other makes.** A camera without M-Film keeps no roll log, so its photos (Canon without M-Film, Sony, Nikon,
+Olympus/OM System, Panasonic Lumix, Pentax, Leica, DNG) appear as *photos outside a roll*. Up to 36 of them are
+**loaded by hand** as a roll of a chosen film: the window writes a roll log for them into its own data, never to the
+card, and the roll is then developed as any other, with the colours of that make's sensor (the core,
+`../core/README.md`). *Take the roll away* (the right button) removes only the roll's data; the photos and prints
+stay.
+
+**The enlarger.** The frame on the easel shows its print as the film will make it. The timer works as in a darkroom:
+the roll is exposed for 8.5 s, and a brighter print (+, a stop brighter) takes half the time, a darker one (−) twice
+as long; the keys `+`, `−` and `0` (back to the roll's exposure) do the same. *Whole roll* sets an EV for all of the
+roll, added to each frame's own. A roll can be developed as another film than it was shot on (*Develop as another
+film…*, with a warning: the camera shot it with the loaded film's white balance, ISO and exposure).
+
+Under the frame its caption says the frame's format and the print's size as it will come out: „Frame 1 · 3:2 ·
+5472 × 3648“. The format is the picture's own, without the film border; the size is the whole file's, with the
+border and at half size as the paper is set (`gui/print_format.js`). The size comes from the RAW's tags: the window
+asks the preview process (`gui_api.py serve`, `{"cmd": "size", "files": [...]}`, answered with
+`{"event": "size", "cr2", "frame": [w, h, border]}`), which asks the core (`../core/README.md`); until it is known
+the caption shows the frame's number alone. A print without its RAW shows its JPEG's own size.
+
+**Developing.** The *pace* (Easy, Steady, Fast: `--speed light | medium | fast`) says how many frames go into the
+tray at once. *Stop after this frame* finishes the frames already in the tray and starts no other frame and no other
+roll (develop.py reads `finish` on its stdin, `--stdin-control`); pressed again, *Stop now* ends at once. With
+*Contact sheet* (under the extras) ticked, each roll gets one more JPEG beside its prints,
+`NNN-YYYY-MM-DD-contact.jpg`: every print, numbered, with the film and the day (a roll stopped half-way gets it the
+next time it is finished).
+
+**Own profiles.** The stock films never change. A profile of one's own is a stock film as its base with one's
+changes: a name (it may be a film's), optionally a `.cube` file (Adobe Cube LUT 1.0, as DaVinci Resolve writes it:
+1D, or 3D up to 256 points a side) in place of the base's colours, with its *input* (ARRI LogC3, Sony S-Log3 with
+S-Gamut3.Cine or S-Gamut3, Cineon log, Rec. 709, sRGB or linear); the grain's size and strength, the halation and the
+softness times the base's; the white balance in kelvin or as the base; no grain at all; and its box's colours and an
+ISO for the box's label (developing does not use a film's ISO). Profiles are made, changed and removed in the
+settings and in the film picker, where they have their own section, *Own*, as boxes in their colours, with a preview
+of the box and of the frame on the easel. They are kept in the settings, the .cube copied into the app's data and
+checked by the core (the same check the command line and the phone use). A roll developed as a profile is
+`develop.py --film BASE` with the profile's options; the LUTs of the version before became profiles on their film.
+
+**Other makes.** A roll loaded by hand (photos of a camera that keeps no roll log) is developed, and previewed, at
+the film's white balance (`--film-wb`); an M-Film roll at the camera's, which the camera set for the film.
+
+**A new version.** The window looks for a new release of `a-katsarov/enlarger` on GitHub when it opens (can be
+turned off in the settings). The very first time Enlarger opens on a computer it asks GitHub nothing, so the setting
+can be seen and turned off before the computer goes to the network on its own; it first asks at the second opening
+(`opened` in the settings file says that it has opened before). *Check now* in the settings asks at any time.
+On Linux the AppImage is replaced in place, but only when the download matches its
+SHA-256 (`SHA256SUMS` of the release, and GitHub's own digest) **and** its minisign signature (`<AppImage>.minisig`)
+is the owner's; then it offers to restart. On Windows (NSIS) and macOS (zip) it installs the same way, after the same checks.
+The signature alone would let an older signed package, renamed, pass for the latest: so the package's name must carry
+the release's version (newer than the one running), and the signature's trusted comment, which the key signs too,
+must name the package exactly (`file:<name>`). minisign writes that comment itself (`timestamp:…<TAB>file:<name><TAB>hashed`)
+when it is not given `-t`, and `tools/sign_release.sh` and `tools/build_appimage.sh` leave it so. A download that
+stops sending for a minute is given up.
+
+The signing key is made once, by the owner, with [minisign](https://jedisct1.github.io/minisign/):
+
+```bash
+minisign -G -E -p ~/.minisign/enlarger.pub -s ~/.minisign/enlarger.key   # minisign 2.x; asks for a password
+```
+
+`-E` is for minisign 2.x: without it 2.x makes an SLH-DSA key, which `gui/updates.js` refuses (`bad_key`); it
+takes an Ed25519 key, the one minisign 0.11 and 0.12 make with `-G` alone (there leave `-E` out).
+
+The secret key (`enlarger.key`) and its password stay with the owner, outside the repository and backed up: a lost
+key means the installed copies can never take an update again. The public key's second line (base64, starting
+with `RW`) goes into `PUBLIC_KEY` in `gui/updates.js`, next to `REPO`. While `PUBLIC_KEY` is empty, the window only
+says that there is a new version and installs nothing.
 
 **Settings** (the cogwheel at the top right). *Keep a copy on the computer*: when developing, every RAW file and the
 roll log are copied into the roll's folder, in `RAW/` (about 25 MB per frame), and the frame is developed from the
@@ -178,10 +263,163 @@ core (`libmfdev.so`) and the film data.
   the number of commits and the commit it was packaged from (`0.2.0 (4·a1b2c3d)`; `+` means there were uncommitted
   changes).
 - The script can be run again: the environment is reused, and the AppImage is made anew (about 2 minutes).
+- Beside the AppImage it writes `dist/SHA256SUMS`, and with `minisign` and the owner's key
+  (`MINISIGN_KEY=~/.minisign/enlarger.key tools/build_appimage.sh`) the signature `dist/Enlarger-…AppImage.minisig`.
+  A release carries all three: without the signature the window does not install it as an update.
 - It is started with `./Enlarger-0.2.0-x86_64.AppImage`, and `--card FOLDER` works as with `./gui.sh`. Without FUSE:
   `./Enlarger-0.2.0-x86_64.AppImage --appimage-extract-and-run`.
 - The Python in the package is Debian 13's, so glibc 2.38 or newer is needed (Debian 13, Ubuntu 24.04, Fedora 39 and
   newer).
+
+## Builds and releases (GitHub Actions)
+
+Two workflows in `.github/workflows/` build Enlarger on GitHub's own machines, for
+[a-katsarov/enlarger](https://github.com/a-katsarov/enlarger):
+
+- **`checks.yml`**, on every pull request and every push to `master`: on Linux the core's checks
+  (`core/tools/test_host.sh`), the desktop's tests (`pytest`, `node --test`) and the phone's (`flutter analyze`,
+  `flutter test`); on macOS (arm64 and Intel) and Windows x64 the core is built and checked through Python
+  (`test_host.sh`), and the frozen backend is built and started (`tools/build_package.sh --backend-only`).
+- **`release.yml`**, on a tag `vX.Y.Z`: every package, in a **draft** release with `SHA256SUMS`. A draft is seen
+  by nobody, the window included (it asks GitHub for the latest *published* release), until the owner signs and
+  publishes it.
+
+| Package | Built on | Signed with |
+|---|---|---|
+| `Enlarger-X.Y.Z-x86_64.AppImage` | Ubuntu 24.04, `tools/build_appimage.sh` | minisign (the owner) |
+| `Enlarger-X.Y.Z-mac-arm64.zip` and `.dmg` | macOS 15, Apple silicon, `tools/build_package.sh` | Developer ID, notarised; minisign |
+| `Enlarger-X.Y.Z-mac-x64.zip` and `.dmg` | macOS 15, Intel, `tools/build_package.sh` | Developer ID, notarised; minisign |
+| `Enlarger-Setup-X.Y.Z-x64.exe` | Windows Server 2025, MSYS2, `tools/build_package.sh` | SignPath (Authenticode); minisign |
+| `Enlarger-X.Y.Z-android-fdroid.apk` | Ubuntu 24.04, `flutter build apk --release --flavor fdroid` (`../mobile`) | the owner's Android release key; minisign |
+| `Enlarger-X.Y.Z-android-play.aab` | Ubuntu 24.04, `flutter build appbundle --release --flavor play` | the owner's Android release key (the upload key for Google Play); minisign |
+
+The phone's packages carry the same version: `versionName` is `X.Y.Z` and `versionCode` is
+X × 1 000 000 + Y × 1 000 + Z (0.2.0 → 2000; Y and Z stay below 1000), given to `flutter build` as
+`--build-name` and `--build-number`. `mobile/pubspec.yaml` says the same (`version: 0.2.0+2000`), so that a build
+on a computer, or F-Droid's own build from the source, gets it too; the run stops at once when it does not. The
+APK is the `fdroid` build (no Google libraries), for installing by hand; F-Droid builds and signs its own from the
+source. The AAB is the `play` build, the one uploaded to Google Play (by hand; nothing here talks to Play).
+
+**Windows comes last.** The releases go out first for Linux and macOS (and Android), Windows later. Until then
+the Windows installer is built on every tag, so it is seen to work, but its failure does not stop the release and
+it is **not put into the draft**. The repository variable `RELEASE_WINDOWS` set to `true` puts it in; from then on
+a failed Windows build stops the release as the others do.
+
+How each system builds the core: Linux with gcc, as on the owner's computer. macOS with Xcode's clang, without
+OpenMP (Apple's clang has none, and Homebrew's libomp would tie the package to the Mac that built it; only
+LibRaw's demosaicing uses it, for speed). Windows with mingw-w64's gcc in MSYS2 (UCRT64): the core's flags
+(`-ffp-contract=off` among them) are gcc's, so it is the same compiler as on Linux, and the C++ runtime,
+winpthreads and zlib are linked into `libmfdev.dll` statically, so that it needs only Windows' own DLLs
+(`build_host.sh` checks it). MSVC or clang-cl would need the core's CMake flags written twice.
+`core/python/darkroom.py` loads `libmfdev.so`, `libmfdev.dylib` or `libmfdev.dll`, by the system. The camera
+helper is built with MSVC (`tools/camera/build_win.cmd`), as the Windows SDK's WPD headers want.
+
+The macOS packages run on **macOS 12** and newer (Electron's oldest): `MACOSX_DEPLOYMENT_TARGET=12.0`, numpy's and
+Pillow's wheels are taken for macOS 12, and `build_package.sh` stops when any file of the backend asks for a newer
+macOS. The AppImage built on Ubuntu 24.04 needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40).
+
+### What the owner sets up once
+
+The secrets and variables go into the repository on GitHub: *Settings → Secrets and variables → Actions*, the
+*Secrets* tab for secrets and the *Variables* tab for variables. Without them every desktop package is still
+built, **unsigned**, and the run shows a warning (*macOS … is NOT signed*, *Windows is NOT signed*); Android's are
+left out of the release (*Android: not built for this release*, point 4).
+
+1. **The minisign key**, on the owner's computer (`apt install minisign`, `brew install minisign`):
+
+   ```bash
+   minisign -G -E -p ~/.minisign/enlarger.pub -s ~/.minisign/enlarger.key   # minisign 0.11 / 0.12: without -E
+   ```
+
+   `-E` is needed with minisign 2.x: without it, it makes a post-quantum (SLH-DSA) key, whose signatures
+   (`.minisig2`) the window cannot check. The public key's second line goes into `PUBLIC_KEY` in
+   `gui/updates.js`. The secret key and its password stay with the owner, backed up, and **never go to GitHub**.
+   The signature is the window's second check besides GitHub's own SHA-256: a key kept as a GitHub secret would
+   sign whatever anyone able to push a workflow or a tag wants (or a broken action that a workflow uses), so the
+   signature would prove nothing beyond GitHub. Kept on the computer, a forged update needs both the GitHub
+   account and the owner's computer and password. It costs one command per release (below).
+2. **Apple** (the [Apple Developer Program](https://developer.apple.com/programs/)):
+   - a *Developer ID Application* certificate (Xcode → Settings → Accounts → Manage Certificates, or
+     developer.apple.com → Certificates), exported from Keychain Access with its key as a `.p12` with a
+     password;
+   - secret `CSC_LINK`: the `.p12` in base64 (`base64 -i DeveloperID.p12 | pbcopy`); secret
+     `CSC_KEY_PASSWORD`: its password;
+   - secret `APPLE_ID`: the Apple account's e-mail; secret `APPLE_APP_SPECIFIC_PASSWORD`: an app-specific
+     password made at [account.apple.com](https://account.apple.com) (Sign-In and Security); secret
+     `APPLE_TEAM_ID`: the team's 10 characters (developer.apple.com → Account → Membership details).
+
+   electron-builder signs the app with the hardened runtime (`tools/mac/entitlements.plist`), everything in it
+   included (the backend, the camera helper), and has Apple notarise it; the run then checks the signature, the
+   stapled ticket and Gatekeeper's verdict.
+
+   How a Mac takes a new version depends on how the app running was built. Signed with a Developer ID (a release
+   built with `CSC_LINK`), it takes only an app that `codesign --verify --deep --strict` finds sound **and** that
+   is signed by the same team (the same `TeamIdentifier`); an unsigned app in a newer zip is refused
+   (`bad_package`). Built without `CSC_LINK` (unsigned, or signed ad hoc), it has no team to hold the new one to,
+   so codesign is not asked and the minisign signature alone decides; such a build updates to the next unsigned
+   one, and to the first signed one as well.
+3. **SignPath** (Windows, when its turn comes): apply to the [SignPath Foundation](https://signpath.org) with the
+   public repository (free for open source under an OSI licence; GPL-3.0 is one). Once accepted, in SignPath:
+   the project (its *slug*), a signing policy (for example `release-signing`), GitHub as the project's trusted
+   build system, the artifact configuration pasted from `.github/signpath/artifact-configuration.xml`, and a CI
+   user with an API token that may submit to that policy. Then on GitHub: secret `SIGNPATH_API_TOKEN`; variables
+   `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`,
+   `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG`. The signing can be tried with *Run workflow* (below) before Windows is
+   released; then variable `RELEASE_WINDOWS` = `true`.
+4. **The Android release key** (made once with `keytool`, as `../mobile/README.md`, *Signing*, says; the same key
+   signs every later version, or Android does not install it over the earlier one):
+   - secret `ANDROID_RELEASE_KEYSTORE`: the keystore (`.jks`) in base64, on one line
+     (`base64 -w0 ~/keys/enlarger-release.jks`; on macOS `base64 -i … | pbcopy`);
+   - secret `ANDROID_RELEASE_STORE_PASSWORD`: the keystore's password;
+   - secret `ANDROID_RELEASE_KEY_ALIAS`: the key's alias (`enlarger`);
+   - secret `ANDROID_RELEASE_KEY_PASSWORD`: the key's password.
+
+   With all four the APK and the AAB are signed, the run checks the signatures (`apksigner`, `jarsigner`) and
+   writes the certificate's SHA-256 into its summary, and both go into the draft. Without them (or with one
+   missing) Android does not go into the release at all, since Android does not install an unsigned APK: both
+   are still built, unsigned, only to check that they build (the run's artifact `android-unsigned-check`), and
+   the run's summary and the draft's notes say *Android: not built for this release — signing secrets missing*.
+   The desktop release goes on without Android files, and a run made again once the secrets are set adds them
+   (and takes that line out of the notes). A failed Android build, or a wrong password, stops the release.
+5. **gh**, GitHub's command line, on the owner's computer, logged in once (`gh auth login`).
+
+### A release
+
+1. Raise `version` in `gui/package.json`, and `version` in `../mobile/pubspec.yaml` to the same with its
+   versionCode (0.3.0 → `version: 0.3.0+3000`), commit and push.
+2. Tag it: `git tag v0.3.0 && git push origin v0.3.0`. The tag must be `v` and that version, else the run stops.
+3. GitHub builds (Actions → Release, some 30 to 45 minutes) and leaves the draft *v0.3.0* with the packages and
+   `SHA256SUMS`.
+4. On the owner's computer, from `desktop/`:
+
+   ```bash
+   tools/sign_draft_release.sh v0.3.0     # the key: ~/.minisign/enlarger.key and .pub, else MINISIGN_KEY, MINISIGN_PUB
+   ```
+
+   It downloads the draft's packages (the APK and the AAB among them), checks them against its `SHA256SUMS`,
+   signs each of them and `SHA256SUMS`
+   with minisign (`tools/sign_release.sh`; the key's password is asked once), and uploads the `.minisig` files.
+5. Read the draft's notes over on GitHub and publish it (or add `--publish` to the command above). From then on
+   the installed windows see the new version.
+
+A failed job can be run again: the draft is filled in again (`--clobber`); a published release is never
+changed. *Actions → Release → Run workflow* builds every package (Windows too) as the run's artifacts, without a
+release, to try the builds or the signing.
+
+## Tests
+
+```bash
+core/tools/build_host.sh                     # the core first: the Python tests use it
+.venv/bin/python -m pytest tests             # from desktop/, with pytest installed in some environment
+node --test tests/                           # the new version (offline) and the main process's own profiles
+../core/tools/test_host.sh                   # the core's own checks (the .cube reader, the C interface)
+```
+
+`tests/test_develop.py` (the roll's EV, the film, the contact sheet, the speed, own LUTs and profiles, stopping after the frames in
+the tray) and `tests/test_sources.py` (cards, the photos folder, cameras, rolls loaded by hand) work on fake cards
+in a temporary folder with a stand-in for the core that writes small JPEGs; no real RAW is read and no card is
+touched. `.venv` has no pytest of its own: `pip install --target DIR pytest` and `PYTHONPATH=DIR` keep it out of the
+project.
 
 ## License
 

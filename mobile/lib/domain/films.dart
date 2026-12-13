@@ -40,7 +40,7 @@ class Film {
   });
 
   /// "KODAK Portra 400": what develop.py writes into the JPEG's EXIF description (darkroom.Film.title).
-  String get exifTitle => '$brand $name';
+  String get exifTitle => brand.isEmpty ? name : '$brand $name';
 
   /// "Kodak Portra 400": the title the window shows (app.js filmTitle).
   String get displayTitle =>
@@ -78,12 +78,15 @@ class FilmCatalog {
 
   FilmCatalog(this.mfilmVersion, this.films) : byKey = {for (final f in films) f.key: f};
 
+  /// Own profiles as films (key 'profile:…'), beside the stock films; [films] stays the stock list.
+  final Map<String, Film> own = {};
+
   /// An empty catalog: every roll's film is then unknown.
   static final empty = FilmCatalog('?', const []);
 
-  Film? operator [](String key) => byKey[key];
+  Film? operator [](String key) => byKey[key] ?? own[key];
 
-  bool knows(String key) => byKey.containsKey(key);
+  bool knows(String key) => byKey.containsKey(key) || own.containsKey(key);
 
   /// From films.json's text, and TABLES.txt's if there is one (gui_api.tables_source).
   factory FilmCatalog.parse(String filmsJson, {String? tablesTxt}) {

@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
+import '../format.dart';
 import '../l10n.dart';
 import '../ui_state.dart';
 import 'loader.dart';
@@ -118,8 +119,12 @@ class PreviewThumb extends StatefulWidget {
 
   /// Made before the other previews waiting (the focused frame).
   final bool first;
+
+  /// While the print is being made: a turning spinner over the old picture, or (false) a still label in
+  /// the corner (the enlarger's big frame: nothing turns for as long as a print takes).
+  final bool spinner;
   const PreviewThumb(
-      {super.key, required this.frame, required this.film, required this.ev, this.size = 480, this.first = false});
+      {super.key, required this.frame, required this.film, required this.ev, this.size = 480, this.first = false, this.spinner = true});
 
   /// The loader's key of a preview.
   static String keyFor(Frame frame, String film, double ev, int size) =>
@@ -213,7 +218,18 @@ class _PreviewThumbState extends State<PreviewThumb> {
           });
     return Stack(fit: StackFit.expand, children: [
       AnimatedOpacity(opacity: _waiting ? .5 : 1, duration: const Duration(milliseconds: 180), child: pic),
-      if (_waiting)
+      if (_waiting && !widget.spinner)
+        Positioned(
+          right: 8,
+          bottom: 8,
+          child: Container(
+            key: const ValueKey('preview-pending'),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(color: const Color(0xC70A0505), borderRadius: BorderRadius.circular(999)),
+            child: Text(context.l10n.developingPreview, style: const TextStyle(fontSize: 11, color: Colors.white)),
+          ),
+        ),
+      if (_waiting && widget.spinner)
         Center(
           child: Semantics(
             label: context.l10n.developingPreview,
@@ -243,7 +259,7 @@ class EvTag extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: const Color(0x8CE5483A)),
         ),
-        child: Text('${ev > 0 ? '+' : ''}${ev.toStringAsFixed(1)} EV',
+        child: Text('${stops(ev)} EV',
             style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.white)),
       );
 }

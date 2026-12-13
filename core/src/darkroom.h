@@ -67,6 +67,8 @@ uint32_t crc32(const void* data, size_t n);
 // pieces exposed for the preview path and the tests
 RGBf shrink(const RGBf& img, int w, int h);
 void print_size(int w, int h, int& pw, int& ph);
+// the film border's width (develop's "border") on a print scale times FULL_W wide, on each side
+int border_width(double scale);
 double grain_strength(const Film& film, const Table& lut);
 double scanner_ev(const RGBf& small, const Film& film);
 // darkroom._gauss_here on one plane (tools/filmcheck.py measures with it)

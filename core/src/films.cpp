@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <stdexcept>
 
+#include "fileio.h"
 #include "params.h"
 
 namespace mf {
@@ -104,6 +105,7 @@ Film Film::of(const Json& d) {
   f.slide = (int)d.number("slide", 0);
   f.mono = (int)d.number("mono", 0);
   f.ev = d.number("ev", 0);
+  f.kelvin = d.number("kelvin", 0);
   f.halation = d.number("halation", 0);
   f.hal_thr = d.number("hal_thr", 1);
   f.grain = d.number("grain", 0);
@@ -138,7 +140,7 @@ Film Film::of(const Json& d) {
 }
 
 std::string read_file(const std::string& path) {
-  FILE* fp = std::fopen(path.c_str(), "rb");
+  FILE* fp = open_file(path, "rb");
   if (!fp) throw std::runtime_error("cannot open " + path);
   std::string s;
   char buf[65536];

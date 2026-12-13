@@ -73,9 +73,9 @@ class DevSession extends ChangeNotifier {
   int get total => planned.length;
   int get developed => done.where((d) => d.ok).length;
 
-  /// The rolls of the run, in order.
-  List<int> get rollOrder {
-    final out = <int>[];
+  /// The rolls of the run (their keys), in order.
+  List<String> get rollOrder {
+    final out = <String>[];
     for (final f in planned) {
       if (!out.contains(f.roll)) out.add(f.roll);
     }
@@ -121,7 +121,7 @@ class DevSession extends ChangeNotifier {
           failed++;
           debugPrint('develop: frame ${e.frame.no} (${e.frame.name}, roll ${e.frame.roll}) failed: ${e.error}');
           onMessage?.call(DevelopInfo(DevelopInfoKind.frameFailed,
-              roll: e.frame.roll, frameNo: e.frame.no, name: e.frame.name, detail: e.error ?? ''));
+              roll: e.frame.number, frameNo: e.frame.no, name: e.frame.name, detail: e.error ?? ''));
         } else if (e.jpgPath != null) {
           onPrint?.call(e.jpgPath!);
         }
@@ -142,6 +142,29 @@ class DevSession extends ChangeNotifier {
       lit = true;
       notifyListeners();
     });
+  }
+
+  /// “Stop after this frame” asked: the frame in the developer is finished, nothing after it is started.
+  bool finishing = false;
+
+  /// The first press of the button by the tray (the owner's decision of 12.12.2026): the frames in the
+  /// developer are finished, no new one is started. A second press ([stop]) stops at once.
+  void stopAfterCurrent() {
+    if (finished || stopping || finishing) return;
+    finishing = true;
+    run.stopAfterCurrent();
+    notifyListeners();
+  }
+
+  /// Android's time for developing in the background is up (Android 15+, 6 hours in 24): stopped after the
+  /// frame in the developer, as [stopAfterCurrent], and the page says why.
+  bool timedOut = false;
+
+  void stopForTimeout() {
+    if (finished) return;
+    timedOut = true;
+    stopAfterCurrent();
+    notifyListeners();
   }
 
   /// “Stop”

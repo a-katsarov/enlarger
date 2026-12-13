@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mfilm_enlarger/domain/settings.dart';
 import 'package:mfilm_enlarger/l10n/app_localizations.dart';
+import 'package:mfilm_enlarger/ui/phone/sheet.dart';
 import 'package:mfilm_enlarger/ui/rolls/roll_parts.dart';
 
 import 'harness.dart';
@@ -38,6 +39,58 @@ Future<Harness> _start(WidgetTester tester, {bool card = true, EnlargerSettings?
   await tester.pumpWidget(app(h));
   await settle(tester);
   return h;
+}
+
+/// The phone's screens, one per mock-up (B1–B8 at 390 × 844), and the sheets.
+Future<void> _phoneScenes(WidgetTester tester) async {
+  final h = await _start(tester, settings: const EnlargerSettings(keepRaw: true, dust: true));
+  await shot(tester, 'phone_B3_enlarger');
+  Future<void> sheet(Key open, String name) async {
+    await tester.tap(find.byKey(open));
+    await tester.pumpAndSettle();
+    await shot(tester, name);
+    Navigator.of(tester.element(find.byType(SheetHandle).last)).pop();
+    await tester.pumpAndSettle();
+  }
+
+  await sheet(const ValueKey('roll-box'), 'phone_rolls');
+  await sheet(const ValueKey('roll-more'), 'phone_B8_roll');
+  await sheet(const ValueKey('source-button'), 'phone_B2_source');
+  await sheet(const ValueKey('print-settings'), 'phone_print');
+  await sheet(const ValueKey('roll-ev'), 'phone_roll_ev');
+  // the film: from the roll's ⋯
+  await tester.tap(find.byKey(const ValueKey('roll-more')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(_l.otherFilmMenu));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('film-ektar100')));
+  await tester.pumpAndSettle();
+  await shot(tester, 'phone_B4_film');
+  Navigator.of(tester.element(find.byType(SheetHandle).last)).pop();
+  await tester.pumpAndSettle();
+  // settings
+  await tester.tap(find.byTooltip(_l.settings));
+  await tester.pumpAndSettle();
+  await shot(tester, 'phone_B7_settings');
+  await tester.tap(find.byTooltip(_l.back));
+  await tester.pumpAndSettle();
+  // developing
+  h.engine.delay = const Duration(seconds: 4);
+  h.engine.failing.add('010-');
+  await tester.tap(find.byKey(const ValueKey('expose')));
+  await tester.pump();
+  for (var i = 0; i < 6; i++) {
+    await settle(tester, rounds: 1);
+  }
+  await shot(tester, 'phone_B5_develop');
+  h.engine.delay = Duration.zero;
+  for (var i = 0; i < 60 && !(h.ui.session?.lit ?? false); i++) {
+    await settle(tester, rounds: 1);
+    await tester.pump(const Duration(milliseconds: 1300));
+  }
+  await tester.pump(const Duration(seconds: 2));
+  await shot(tester, 'phone_B6_done');
+  await tester.pump(const Duration(seconds: 61));
 }
 
 Future<void> _scenes(WidgetTester tester, String p, {required bool tablet}) async {
@@ -118,8 +171,8 @@ void main() {
   setUpAll(loadAppFonts);
 
   testWidgets('phone screens', (tester) async {
-    setScreen(tester, 412, 915);
-    await _scenes(tester, 'phone', tablet: false);
+    setScreen(tester, 390, 844);
+    await _phoneScenes(tester);
   }, skip: _dir == null);
 
   testWidgets('phone landscape', (tester) async {
@@ -143,10 +196,10 @@ void main() {
     await tester.pump(const Duration(seconds: 61));
   }, skip: _dir == null);
 
-  testWidgets('connect', (tester) async {
-    setScreen(tester, 412, 915);
+  testWidgets('start', (tester) async {
+    setScreen(tester, 390, 844);
     await _start(tester, card: false);
-    await shot(tester, 'phone_connect');
+    await shot(tester, 'phone_B1_start');
     setScreen(tester, 1280, 800);
     await tester.pump();
     await shot(tester, 'tablet_connect');

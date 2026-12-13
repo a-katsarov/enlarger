@@ -39,8 +39,21 @@ class EnlargerSettings {
   /// The app's language: 'system' (the phone's: Bulgarian if it is Bulgarian, else English), 'en' or 'bg'.
   final String language;
 
-  // The desktop's `jobs` (frames at a time) has no place here: the phone develops one frame at a time.
-  // Its `out` (where the prints go) is the library's fixed place on the phone (RollLibrary.displayPath).
+  /// How hard the phone works while developing: 'light', 'medium' or 'fast' (the desktop's settings.speed);
+  /// 'medium' unless chosen (the owner's decision of 12.12.2026).
+  /// The phone develops one frame at a time; the speed is how many of its cores the core's own threads use
+  /// ([threadsFor]): fewer keep it cooler and leave the battery more.
+  final String speed;
+
+  /// “Contact sheet”: after a roll is developed, one JPEG with all its prints, their numbers and the film
+  /// and the date, in the roll's folder (the desktop's settings.contactSheet).
+  final bool contactSheet;
+
+  /// Look for a new version when the app opens (the desktop's settings.updates).
+  final bool updates;
+
+  // The desktop's `out` (where the prints go) is the library's fixed place on the phone
+  // (RollLibrary.displayPath).
 
   const EnlargerSettings({
     this.quality = 95,
@@ -52,6 +65,9 @@ class EnlargerSettings {
     this.keepRaw = false,
     this.thumbSize = 's',
     this.language = 'system',
+    this.speed = 'medium',
+    this.contactSheet = false,
+    this.updates = true,
   });
 
   static const demosaics = ['AHD', 'DHT', 'AAHD', 'VNG', 'PPG', 'LINEAR'];
@@ -61,6 +77,20 @@ class EnlargerSettings {
 
   /// The languages to choose from ('system': the phone's).
   static const languages = ['system', 'en', 'bg'];
+
+  /// The speeds to choose from, lightest first.
+  static const speeds = ['light', 'medium', 'fast'];
+
+  /// The core's threads for [speed] on a phone with [cores] cores: a quarter or half of them (the core uses
+  /// at most 8), or 0 for 'fast': as many as the core takes by itself.
+  static int threadsFor(String speed, int cores) {
+    final n = (cores < 1 ? 1 : cores).clamp(1, 8);
+    return switch (speed) {
+      'light' => (n / 4).ceil(),
+      'medium' => (n / 2).ceil(),
+      _ => 0,
+    };
+  }
 
   EnlargerSettings copyWith({
     int? quality,
@@ -72,6 +102,9 @@ class EnlargerSettings {
     bool? keepRaw,
     String? thumbSize,
     String? language,
+    String? speed,
+    bool? contactSheet,
+    bool? updates,
   }) =>
       EnlargerSettings(
         quality: quality ?? this.quality,
@@ -83,6 +116,9 @@ class EnlargerSettings {
         keepRaw: keepRaw ?? this.keepRaw,
         thumbSize: thumbSize ?? this.thumbSize,
         language: language ?? this.language,
+        speed: speed ?? this.speed,
+        contactSheet: contactSheet ?? this.contactSheet,
+        updates: updates ?? this.updates,
       );
 
   Map<String, dynamic> toJson() => {
@@ -95,6 +131,9 @@ class EnlargerSettings {
         'keepRaw': keepRaw,
         'thumbSize': thumbSize,
         'language': language,
+        'speed': speed,
+        'contactSheet': contactSheet,
+        'updates': updates,
       };
 
   /// Missing or bad values fall back to the defaults.
@@ -105,6 +144,7 @@ class EnlargerSettings {
     final dm = pick<String>('demosaic', d.demosaic);
     final ts = pick<String>('thumbSize', d.thumbSize);
     final lang = pick<String>('language', d.language);
+    final speed = pick<String>('speed', d.speed);
     return EnlargerSettings(
       quality: q,
       half: pick('half', d.half),
@@ -115,6 +155,9 @@ class EnlargerSettings {
       keepRaw: pick('keepRaw', d.keepRaw),
       thumbSize: thumbSizes.containsKey(ts) ? ts : d.thumbSize,
       language: languages.contains(lang) ? lang : d.language,
+      speed: speeds.contains(speed) ? speed : d.speed,
+      contactSheet: pick('contactSheet', d.contactSheet),
+      updates: pick('updates', d.updates),
     );
   }
 }

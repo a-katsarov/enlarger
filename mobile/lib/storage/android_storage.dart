@@ -111,6 +111,18 @@ class AndroidStorage {
 
   /// Copies a local JPEG into the shared Pictures/[relDir] through MediaStore (pending until whole),
   /// replacing one of the same name the app made. Returns the file's path.
+  /// The roll folders with pictures under [from] (a Pictures/... path).
+  Future<List<String>> legacyRolls(String from) async => [for (final d in (await _call<List>('legacyRolls', {'from': from})) ?? const []) '$d'];
+
+  /// Android 11+: one question for the pictures under [from] the app did not make; false if refused.
+  Future<bool> askToMove(String from) async => (await _call<bool>('askToMove', {'from': from})) ?? false;
+
+  /// Moves [dir]'s pictures from [from] to [to] (Pictures/... paths).
+  Future<({int moved, int left})> moveRoll(String from, String to, String dir) async {
+    final m = (await _call<Map>('moveRoll', {'from': from, 'to': to, 'dir': dir}))!;
+    return (moved: (m['moved'] as num).toInt(), left: (m['left'] as num).toInt());
+  }
+
   Future<String> publishImage(String relDir, String name, String src) async =>
       (await _call<String>('publishImage', {'dir': relDir, 'name': name, 'src': src}))!;
 
@@ -225,12 +237,43 @@ class AndroidLibrary extends RollLibrary {
   @override
   final DirectoryTree raws;
 
-  /// The folder under Pictures.
-  static const folder = 'M-Film';
+  /// The folder under Pictures (the owner's decision of 12.12.2026; before, M-Film: [legacyFolder]).
+  static const folder = 'Enlarger';
+
+  /// Where the prints were before: their rolls are offered to be moved (legacyRolls, moveLegacyRoll).
+  static const legacyFolder = 'M-Film';
+
+  /// The RAW copies stay in the app's own storage, in its M-Film folder (nothing to move there).
+  static const rawFolder = 'M-Film';
 
   AndroidLibrary(this.storage, this.paths)
       : prints = DirectoryTree('${paths.pictures}/$folder'),
-        raws = DirectoryTree('${paths.externalFiles ?? paths.files}/$folder');
+        raws = DirectoryTree('${paths.externalFiles ?? paths.files}/$rawFolder');
+
+  @override
+  String get legacyDisplayPath => 'Pictures/$legacyFolder';
+
+  @override
+  Future<List<String>> legacyRolls() async {
+    try {
+      return await storage.legacyRolls('Pictures/$legacyFolder');
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<bool> askToMoveLegacy() async {
+    try {
+      return await storage.askToMove('Pictures/$legacyFolder');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<({int moved, int left})> moveLegacyRoll(String dirName) =>
+      storage.moveRoll('Pictures/$legacyFolder', 'Pictures/$folder', dirName);
 
   @override
   String get displayPath => 'Pictures/$folder';
@@ -271,4 +314,15 @@ class AndroidLibrary extends RollLibrary {
 
   @override
   Future<int?> freeBytes() => storage.freeBytes(paths.pictures);
+
+  /// READ_MEDIA_IMAGES (13+) / READ_EXTERNAL_STORAGE: the prints in Pictures/Enlarger made before the app was
+  /// installed again are not the app's own any more.
+  @override
+  Future<void> askToRead() async {
+    try {
+      await storage.mediaPermission(request: true);
+    } catch (_) {
+      // refused or not there: the app's own prints are read all the same
+    }
+  }
 }

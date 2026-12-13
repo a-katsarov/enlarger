@@ -9,6 +9,8 @@ extern "C" {
 #include <jpeglib.h>
 }
 
+#include "fileio.h"
+
 namespace mf {
 
 namespace {
@@ -94,15 +96,15 @@ RGB8 decode_jpeg(const std::vector<uint8_t>& data) {
 
 void write_file_atomic(const std::string& path, const std::vector<uint8_t>& data) {
   std::string tmp = path;
-  size_t dot = tmp.find_last_of('.'), slash = tmp.find_last_of('/');
+  size_t dot = tmp.find_last_of('.'), slash = tmp.find_last_of(PATH_SEPARATORS);
   if (dot != std::string::npos && (slash == std::string::npos || dot > slash)) tmp.resize(dot);
   tmp += ".part";
-  FILE* f = std::fopen(tmp.c_str(), "wb");
+  FILE* f = open_file(tmp, "wb");
   if (!f) throw std::runtime_error("cannot write " + tmp);
   bool ok = std::fwrite(data.data(), 1, data.size(), f) == data.size();
   ok = (std::fclose(f) == 0) && ok;
-  if (!ok || std::rename(tmp.c_str(), path.c_str()) != 0) {
-    std::remove(tmp.c_str());
+  if (!ok || !rename_file(tmp, path)) {
+    remove_file(tmp);
     throw std::runtime_error("cannot write " + path);
   }
 }

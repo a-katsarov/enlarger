@@ -283,6 +283,37 @@ void main() {
       expect(File(developedFrom).existsSync(), isFalse);
     });
 
+    test('a copy keeps its time when used again; the oldest by use go; none is made only to read ahead', () async {
+      final slow = _SlowTree(card);
+      final staging = RawStaging(Directory('${root.path}/cache/raw'), keep: 2);
+      final raws = Directory('${root.path}/card').listSync(recursive: true).whereType<File>()
+          .where((f) => f.path.toUpperCase().endsWith('.CR2'))
+          .map((f) => (f.path.substring('${root.path}/card/'.length), f.lengthSync()))
+          .take(3)
+          .toList();
+      expect(raws, hasLength(3));
+      final (a, sa) = raws[0];
+      final (b, sb) = raws[1];
+      final (c3, sc) = raws[2];
+      expect(await staging.leaseIfStaged(slow, a, sa), isNull);
+      expect(slow.copies, 0, reason: 'nothing copied for a look');
+      final pa = await staging.stage(slow, a, sa);
+      final made = File(pa).lastModifiedSync();
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await staging.stage(slow, b, sb);
+      final again = await staging.leaseIfStaged(slow, a, sa);
+      expect(again?.path, pa);
+      again!.release();
+      expect((await staging.lease(slow, a, sa)).path, pa);
+      expect(File(pa).lastModifiedSync(), made, reason: "the core's preview cache knows the copy by its time");
+      expect(slow.copies, 2);
+      // a was used after b: b is the oldest by use and goes when a third is made
+      await staging.stage(slow, c3, sc);
+      expect(File(pa).existsSync(), isTrue);
+      expect(Directory('${root.path}/cache/raw').listSync().whereType<File>(), hasLength(2));
+      expect(await staging.leaseIfStaged(slow, b, sb), isNull);
+    });
+
     test('two stages of the same RAW at once copy it once and share it', () async {
       final slow = _SlowTree(card);
       final staging = RawStaging(Directory('${root.path}/cache/raw'), keep: 1);
@@ -510,32 +541,45 @@ void main() {
       expect(s.of(r7), isEmpty, reason: 'unknown film');
       expect(s.filter, RollFilter.todo);
       s.toggleFrame(r9, 'IMG_0901');
-      expect(s.redo, {9});
+      expect(s.redo, {r9.key});
       expect(s.toDevelop(r9).length, 3);
       s.toggleFrame(r9, 'IMG_0901');
       expect(s.redo, isEmpty);
       expect(s.toDevelop(r9).length, 2);
-      // the EV is each frame's own, and correcting a frame does not choose it
-      s.stepEv(r9, 'IMG_0902', 0.3);
-      s.stepEv(r9, 'IMG_0902', 0.3);
-      s.stepEv(r9, 'IMG_0901', -0.3);
-      expect(s.frameEv(r9, 'IMG_0902'), 0.6);
+      // the EV is each frame's own, in thirds (and halves) of a stop, and correcting a frame does not choose it
+      s.stepEv(r9, 'IMG_0902', 1 / 3);
+      s.stepEv(r9, 'IMG_0902', 1 / 3);
+      s.stepEv(r9, 'IMG_0901', -1 / 3);
+      expect(s.frameEv(r9, 'IMG_0902'), closeTo(2 / 3, 1e-9));
       expect(s.frameEv(r9, 'IMG_0903'), 0);
       expect(s.corrected(r9), 2);
       expect(s.of(r9), {'IMG_0902', 'IMG_0903'}, reason: 'EV does not change what is chosen');
       for (var i = 0; i < 20; i++) {
-        s.stepEv(r9, 'IMG_0903', 0.3);
+        s.stepEv(r9, 'IMG_0903', 1 / 3);
       }
       expect(s.frameEv(r9, 'IMG_0903'), 3.0);
-      s.stepEv(r9, 'IMG_0901', 0.3);
+      s.stepEv(r9, 'IMG_0901', 1 / 3);
       expect(s.frameEv(r9, 'IMG_0901'), 0);
+      // the desktop's 0.3 lands on a third; a half and a third make five sixths
+      s.stepEv(r9, 'IMG_0901', 0.3);
+      expect(s.frameEv(r9, 'IMG_0901'), closeTo(1 / 3, 1e-9));
+      s.stepEv(r9, 'IMG_0901', .5);
+      expect(s.frameEv(r9, 'IMG_0901'), closeTo(5 / 6, 1e-9));
+      s.stepEv(r9, 'IMG_0901', -5 / 6);
+      expect(s.frameEv(r9, 'IMG_0901'), 0);
+      // the whole roll's correction is added to each frame's own: roll +1, frame −⅓ develop at +⅔
+      s.stepRollEv(r9, 1);
+      expect(s.rollEvOf(r9), 1.0);
+      s.stepEv(r9, 'IMG_0901', -1 / 3);
+      expect(s.totalEv(r9, 'IMG_0901'), closeTo(2 / 3, 1e-9));
+      expect(s.of(r9), {'IMG_0902', 'IMG_0903'}, reason: 'the roll\'s EV does not choose either');
       s.developAgain(r9, ['IMG_0901']);
       final jobs = s.takeJobs(res.rolls);
       final j9 = jobs.firstWhere((j) => j.roll.number == 9);
       expect((j9.force, j9.only.length), (true, 3));
-      expect(j9.frameEv, {'IMG_0902': 0.6, 'IMG_0903': 3.0});
-      expect((j9.evOf('IMG_0902'), j9.evOf('IMG_0903'), j9.evOf('IMG_0901')), (0.6, 3.0, 0.0), reason: 'only the frame\'s own EV');
-      s.clearEv(9, 'IMG_0902');
+      expect((j9.evOf('IMG_0901'), j9.evOf('IMG_0902'), j9.evOf('IMG_0903')), (0.67, 1.67, 4.0), reason: 'the roll\'s EV and the frame\'s');
+      expect(s.rollEvOf(r9), 1.0, reason: 'the roll keeps its correction after a run is started');
+      s.clearEv(r9.key, 'IMG_0902');
       expect(s.frameEv(r9, 'IMG_0902'), 0);
       expect(s.of(r9), isEmpty, reason: 'a forced roll is cleared once started');
       s.place = RollPlace.phone;
@@ -548,7 +592,7 @@ void main() {
       final s = Selection()..reset(res.rolls);
       final r9 = res.rolls.firstWhere((r) => r.number == 9);
       // IMG_0901 is developed: left chosen by a run (not redone), a rescan drops it
-      s.frames[9] = {'IMG_0901', 'IMG_0902'};
+      s.frames[r9.key] = {'IMG_0901', 'IMG_0902'};
       s.keep(res.rolls);
       expect(s.of(r9), {'IMG_0902'});
       expect(s.chosen(res.rolls).todo, s.chosen(res.rolls).photos);
@@ -556,7 +600,7 @@ void main() {
       s.toggleFrame(r9, 'IMG_0901');
       s.keep(res.rolls);
       expect(s.of(r9), {'IMG_0901', 'IMG_0902'});
-      expect(s.redo, {9});
+      expect(s.redo, {r9.key});
       expect(s.toDevelop(r9).length, 2);
     });
   });
@@ -600,6 +644,182 @@ void main() {
     });
   });
 
+  group('reading ahead (prefetch)', () {
+    Frame fr(int no, {bool local = true, FrameState state = FrameState.ok}) => Frame(
+        no: no,
+        name: 'IMG_000$no',
+        read: local ? LocalFile('/phone/IMG_000$no.CR2') : CardFile('/DCIM/100CANON/IMG_000$no.CR2'),
+        source: CardFile('/DCIM/100CANON/IMG_000$no.CR2'),
+        when: '',
+        fstop: '',
+        state: state,
+        jpgPath: '/out/IMG_000$no.jpg',
+        developed: false,
+        kept: local);
+
+    test('the next frame, then the one before, of those that can be previewed', () {
+      final fs = [fr(1), fr(2), fr(3), fr(4, local: false), fr(5, state: FrameState.missing), fr(6)];
+      List<int> t(int i) => EnlargerController.prefetchTargets(fs, fs[i]).map((f) => f.no).toList();
+      expect(t(1), [3, 1]);
+      expect(t(0), [2], reason: 'nothing before the first');
+      expect(t(5), <int>[], reason: 'the one before is missing; nothing after the last');
+      expect(t(2), [4, 2], reason: 'one on the card too (read ahead only from a copy on the phone)');
+      expect(EnlargerController.prefetchTargets(fs, fr(9)), isEmpty, reason: 'a frame not on the roll');
+    });
+
+    test('controller: reads the neighbours ahead, cancels what the focus left, never during a job', () async {
+      final engine = FakeEngine()..delay = const Duration(milliseconds: 30);
+      final c = EnlargerController(
+        engine: engine,
+        access: FolderCardAccess(['${root.path}/card']),
+        library: library,
+        films: films,
+        settingsStore: SettingsStore(File('${root.path}/settings.json')),
+        cacheDir: Directory('${root.path}/cache'),
+        encoder: passthroughEncoder,
+        pollInterval: Duration.zero,
+      );
+      await c.start(lifecycle: false);
+      for (var i = 0; i < 50 && c.scan == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      // a roll read from the card: a frame without a copy on the phone is not copied only to be read ahead
+      final onCard = c.scan!.rolls.firstWhere((r) => r.frames.where((f) => f.usable).length >= 3 && r.frames.every((f) => f.read is CardFile));
+      final copies = Directory('${root.path}/cache/raw');
+      int copied() => copies.existsSync() ? copies.listSync().whereType<File>().length : 0;
+      Future<void> settle() async {
+        for (var i = 0; i < 20; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      }
+
+      final cf = onCard.frames;
+      c.prefetchAround(onCard, cf[1], film: 'portra400');
+      await settle();
+      expect(engine.prefetches, isEmpty);
+      expect(copied(), 0);
+      expect(c.prefetching, isEmpty);
+      // its preview made a copy: from then on it is read ahead from that copy, and the preview finds it by the
+      // same name, size and time (the core's cache), however often the copy is used
+      await c.preview(cf[2], film: 'portra400');
+      final staged = File(engine.previews.last.$1);
+      final made = staged.lastModifiedSync();
+      c.prefetchAround(onCard, cf[1], film: 'portra400');
+      await settle();
+      expect(engine.prefetches.map((p) => p.raw), [staged.path], reason: 'the next one, from its copy; not the one before');
+      expect(engine.prefetches.single.longEdge, 1296);
+      expect(copied(), 1, reason: 'nothing copied to read ahead');
+      engine.finishPrefetches();
+      await settle();
+      await c.preview(cf[2], film: 'portra400', ev: 0.5);
+      expect(engine.previews.last.$1, staged.path);
+      expect(staged.lastModifiedSync(), made, reason: 'the copy keeps its time when used again');
+      engine.prefetches.clear();
+      // the same frames as if they were on the phone
+      Frame local(Frame f) => Frame(no: f.no, name: f.name, read: LocalFile('${root.path}/phone/${f.name}.CR2'), source: f.source,
+          when: f.when, fstop: f.fstop, state: f.state, jpgPath: f.jpgPath, developed: f.developed, kept: true);
+      final o = onCard;
+      final r = Roll(
+          number: o.number, film: o.film, known: o.known, exposures: o.exposures, loaded: o.loaded, rewound: o.rewound,
+          broken: o.broken, note: o.note, dirName: o.dirName, dirPath: o.dirPath, bytes: o.bytes,
+          frames: o.frames.map(local).toList(), onCard: o.onCard, origin: o.origin, keptRoll: o.keptRoll, logs: o.logs);
+      final f = r.frames;
+      c.prefetchAround(r, f[1], film: 'portra400', longEdge: 1296);
+      expect(engine.prefetches.map((p) => p.raw), [f[2].read.path, f[0].read.path], reason: 'next, then the one before');
+      expect(engine.prefetches.first.longEdge, 1296, reason: "the preview's own size, so it finds the frame read");
+      expect(engine.prefetches.first.film, 'portra400');
+      c.prefetchAround(r, f[1], film: 'portra400', longEdge: 1296);
+      expect(engine.prefetches, hasLength(2), reason: 'asked again on every build: read once');
+      // a step on: the frame left behind is cancelled; the new focus (being read) is kept for its preview
+      c.prefetchAround(r, f[2], film: 'portra400', longEdge: 1296);
+      expect(engine.prefetches[1].cancelled(), isTrue, reason: f[0].name);
+      expect(engine.prefetches[0].cancelled(), isFalse, reason: 'the frame now on the easel');
+      expect(c.prefetching, {f[2].read.path, if (f.length > 3) f[3].read.path, f[1].read.path});
+      engine.finishPrefetches();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.prefetching, isEmpty, reason: 'done: no longer held');
+      // a develop starts: whatever is read ahead stops, and nothing is read ahead while it runs
+      c.prefetchAround(r, f[0], film: 'portra400', longEdge: 1296);
+      final before = engine.prefetches.length;
+      final reading = engine.prefetches.last;
+      final run = c.developChosen()!;
+      expect(reading.cancelled(), isTrue);
+      c.prefetchAround(r, f[1], film: 'portra400', longEdge: 1296);
+      expect(engine.prefetches, hasLength(before));
+      await run.done;
+      for (var i = 0; i < 50 && c.busy != null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      c.prefetchAround(r, f[1], film: 'portra400', longEdge: 1296);
+      expect(engine.prefetches.length, greaterThan(before), reason: 'after the develop, again');
+      c.dispose();
+    });
+  });
+
+  group("the print's size under the frame", () {
+    test('controller: learnt from a RAW on the phone, a card copy and its preview; a print without its RAW, its own', () async {
+      final engine = FakeEngine();
+      final c = EnlargerController(
+        engine: engine,
+        access: FolderCardAccess(['${root.path}/card']),
+        library: library,
+        films: films,
+        settingsStore: SettingsStore(File('${root.path}/settings.json')),
+        cacheDir: Directory('${root.path}/cache'),
+        encoder: passthroughEncoder,
+        pollInterval: Duration.zero,
+      );
+      await c.start(lifecycle: false);
+      for (var i = 0; i < 50 && c.scan == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      const big = FrameSize(5184, 3456, 70);
+      final onCard = c.scan!.rolls.firstWhere((r) => r.frames.where((f) => f.usable).length >= 2 && r.frames.every((f) => f.read is CardFile));
+      final cf = onCard.frames.where((f) => f.usable).toList();
+      // on the card and not copied: nothing is copied only for its size
+      await c.learnPrintSize(cf[0]);
+      expect(engine.sizesAsked, isEmpty);
+      expect(c.printSizes.sizeOf(cf[0]), isNull);
+      // its preview copies it: the size is learnt from the copy, while it is held
+      engine.sizeOf = (_) => big;
+      await c.preview(cf[0], film: 'portra400');
+      expect(engine.sizesAsked, [engine.previews.last.$1]);
+      expect(c.printSizes.sizeOf(cf[0]), (5184, 3456));
+      expect(c.printSizes.sizeOf(cf[0], half: true, border: true), (2662, 1798));
+      await c.learnPrintSize(cf[0]);
+      await c.preview(cf[0], film: 'portra400', ev: 0.5);
+      expect(engine.sizesAsked, hasLength(1), reason: 'known: not asked again');
+      // a copy made before, whose size the core could not tell then: learnt from the copy without a preview
+      engine.sizeOf = (_) => null;
+      await c.preview(cf[1], film: 'portra400');
+      expect(c.printSizes.sizeOf(cf[1]), isNull);
+      engine.sizeOf = (_) => const FrameSize(3456, 5184, 70);
+      final previews = engine.previews.length;
+      await c.learnPrintSize(cf[1]);
+      expect(c.printSizes.sizeOf(cf[1], half: true), (1728, 2592), reason: 'upright');
+      expect(engine.previews, hasLength(previews));
+      // a RAW on the phone: asked of the core at once
+      final local = File('${root.path}/phone/IMG_7001.CR2')..createSync(recursive: true);
+      Frame fr({required FileRef read, FrameState state = FrameState.ok, String jpg = '', bool developed = false}) => Frame(
+          no: 1, name: 'IMG_7001', read: read, source: read, when: '', fstop: '', state: state, jpgPath: jpg,
+          developed: developed, kept: true);
+      engine.sizeOf = (p) => p == local.path ? big : null;
+      final lf = fr(read: LocalFile(local.path));
+      await c.learnPrintSize(lf);
+      expect(c.printSizes.sizeOf(lf, half: true), (2592, 1728));
+      // a print without its RAW: its JPEG's own size, whatever the paper
+      final jpg = File('${root.path}/phone/IMG_7002.jpg')
+        ..writeAsBytesSync([
+          0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x08, ...'Exif'.codeUnits, 0, 0, 0xFF, 0xC0, 0x00, 0x11, 8, //
+          0x0D, 0x80, 0x14, 0x40, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1, 0xFF, 0xDA, 0x00, 0x08, 0, 0, 0, 0, 0, 0, 0xFF, 0xD9,
+        ]);
+      final pf = fr(read: CardFile('/DCIM/100CANON/IMG_7002.CR2'), state: FrameState.missing, jpg: jpg.path, developed: true);
+      await c.learnPrintSize(pf);
+      expect(c.printSizes.sizeOf(pf, half: true, border: true), (5184, 3456));
+      c.dispose();
+    });
+  });
+
   group('the card comes and goes', () {
     test('monitor: present, absent, present again', () async {
       final access = FolderCardAccess(['${root.path}/card']);
@@ -634,28 +854,28 @@ void main() {
       }
       expect(c.scan, isNotNull);
       expect(c.cardHere, isTrue);
-      final r9 = c.roll(9)!;
+      final r9 = rollNo(c, 9)!;
       final del = await c.deleteFromCard(r9);
       expect(del.error, 'needs_confirm');
       expect(File('${root.path}/card/DCIM/100CANON/IMG_0901.CR2').existsSync(), isTrue);
       final run = c.developChosen()!;
       expect(c.busy, Job.develop);
-      expect(() => c.rewind(c.roll(10)!), throwsA(isA<BusyException>()));
+      expect(() => c.rewind(rollNo(c, 10)!), throwsA(isA<BusyException>()));
       await run.done;
       for (var i = 0; i < 50 && c.busy != null; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
       expect(c.busy, isNull);
-      expect(c.roll(9)!.undeveloped, isEmpty);
-      await c.preview(c.roll(10)!.frames.first, film: 'cinestill800t', ev: 0.3);
+      expect(rollNo(c, 9)!.undeveloped, isEmpty);
+      await c.preview(rollNo(c, 10)!.frames.first, film: 'cinestill800t', ev: 0.3);
       expect(engine.previews.single.$4, 1296, reason: 'gui_api PREVIEW_W');
       expect(engine.previews.single.$1, startsWith('${root.path}/cache/raw/'), reason: 'a card RAW staged first');
-      final rw = await c.rewind(c.roll(10)!);
+      final rw = await c.rewind(rollNo(c, 10)!);
       expect(rw.rewound, isTrue);
-      expect(c.roll(10)!.rewound, isTrue, reason: 'read again after rewinding');
-      final t = await c.trashFromPhone(c.roll(5)!, rawOnly: true);
+      expect(rollNo(c, 10)!.rewound, isTrue, reason: 'read again after rewinding');
+      final t = await c.trashFromPhone(rollNo(c, 5)!, rawOnly: true);
       expect(t.rawDeleted, 2);
-      expect(c.roll(5), isNull, reason: 'its RAW copies were what listed it');
+      expect(rollNo(c, 5), isNull, reason: 'its RAW copies were what listed it');
       c.dispose();
     });
   });
@@ -695,3 +915,7 @@ class _SlowTree extends DirectoryTree {
     await super.copyToLocal(path, localDest, onBytes: onBytes);
   }
 }
+
+/// The roll numbered [n] in [c]'s scan (one of that number in these fixtures); null if none.
+Roll? rollNo(EnlargerController c, int n) => c.scan?.rolls.where((r) => r.number == n).firstOrNull;
+

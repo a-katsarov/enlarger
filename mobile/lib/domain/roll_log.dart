@@ -62,8 +62,19 @@ class RollLog {
   /// A log with neither the film nor any frame: the camera kept only its last line.
   bool get broken => film.isEmpty && frames.isEmpty;
 
-  /// The roll's folder name, NNN-YYYY-MM-DD: its number and the day it was loaded (develop.roll_dir).
-  String get dirName {
+  /// Read from its RAWs kept on the phone: the folder they are in (NNN-YYYY-MM-DD, or -2 and on), its own
+  /// (develop.py kept_in). Two rolls of one number there stay two rolls.
+  String? keptIn;
+
+  /// The folder chosen for it among the prints and RAW copies (roll_dirs.dart claimRollDirs): NNN-YYYY-MM-DD,
+  /// or -2 and on when that one holds another roll.
+  String? outDir;
+
+  /// The roll's folder: its own (keptIn), the one chosen for it (outDir), else [baseDirName].
+  String get dirName => keptIn ?? outDir ?? baseDirName;
+
+  /// NNN-YYYY-MM-DD: its number and the day it was loaded (develop.roll_dir before a -2 is added).
+  String get baseDirName {
     String day;
     if (loaded.isNotEmpty) {
       day = loaded.length >= 10 ? loaded.substring(0, 10) : loaded;
@@ -166,12 +177,16 @@ Future<List<String>> rollLogs(TreeIndex t) async {
   return out;
 }
 
-/// Every roll whose log is in the tree, by number (develop.read_rolls).
+/// Every roll whose log is in the tree (develop.read_rolls). On a card, by number (a roll that ran past IMG_9999
+/// has a log in each folder); among the RAW copies, each from its own folder (keptIn): there one number can be
+/// two rolls, as the camera counts from 001 again on a new card.
 Future<List<RollLog>> readRolls(TreeIndex t) async {
-  final rolls = <int, RollLog>{};
+  final card = await isCard(t);
+  final rolls = <String, RollLog>{};
   for (final log in await rollLogs(t)) {
     final n = int.parse(TreePath.name(log).substring(5, 8));
-    final r = rolls.putIfAbsent(n, () => RollLog(n));
+    final keptIn = card ? null : log.split('/').first;
+    final r = rolls.putIfAbsent('$n|${keptIn ?? ''}', () => RollLog(n)..keptIn = keptIn);
     r.logs.add(log);
     final dir = TreePath.parent(log);
     final entries = await t.list(dir);
@@ -198,6 +213,12 @@ Future<List<RollLog>> readRolls(TreeIndex t) async {
       ..clear()
       ..addAll(sorted);
   }
-  final keys = rolls.keys.toList()..sort();
-  return [for (final k in keys) rolls[k]!];
+  // as develop.read_rolls sorts them: by number, when loaded, and the folder
+  return rolls.values.toList()
+    ..sort((a, b) {
+      final c = a.number.compareTo(b.number);
+      if (c != 0) return c;
+      final l = a.loaded.compareTo(b.loaded);
+      return l != 0 ? l : (a.keptIn ?? '').compareTo(b.keptIn ?? '');
+    });
 }

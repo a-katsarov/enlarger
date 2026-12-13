@@ -33,9 +33,36 @@ class FakeEngine implements DarkroomEngine {
   }
 
   @override
-  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200}) async {
+  Future<Uint8List> preview(String rawPath, String filmKey, double ev, {int longEdge = 1200, Map<String, Object?> options = const {}}) async {
     previews.add((rawPath, filmKey, ev, longEdge));
+    previewOptions.add(options);
     return Uint8List.fromList([0xFF, 0xD8, ...'$filmKey $ev'.codeUnits, 0xFF, 0xD9]);
+  }
+
+  /// Each prefetch asked for: the RAW, the film, the long edge, and whether it was cancelled (so far).
+  final List<({String raw, String film, int longEdge, Map<String, Object?> options, bool Function() cancelled})>
+      prefetches = [];
+
+  /// Prefetches end only when cancelled or completed by the test ([finishPrefetches]).
+  final List<Completer<bool>> _prefetching = [];
+
+  @override
+  PreviewPrefetch prefetchPreview(String rawPath, String filmKey, {int longEdge = 1200, Map<String, Object?> options = const {}}) {
+    final c = Completer<bool>();
+    var cancelled = false;
+    _prefetching.add(c);
+    prefetches.add((raw: rawPath, film: filmKey, longEdge: longEdge, options: options, cancelled: () => cancelled));
+    return PreviewPrefetch(c.future, () {
+      cancelled = true;
+      if (!c.isCompleted) c.complete(false);
+    });
+  }
+
+  /// The prefetches still reading end, as read.
+  void finishPrefetches() {
+    for (final c in _prefetching) {
+      if (!c.isCompleted) c.complete(true);
+    }
   }
 
   @override
@@ -57,4 +84,30 @@ class FakeEngine implements DarkroomEngine {
         'half ${options.half} note ${options.filmNote}');
     yield DevelopProgress(1, 'jpeg', outPath: outPath);
   }
+
+  /// Each preview's extra options (an own profile's, film_wb).
+  final List<Map<String, Object?>> previewOptions = [];
+
+  /// What lutCheck answers (tests set it).
+  Map<String, dynamic> lutInfo = {'ok': true, 'kind': '3d', 'size': 33, 'bytes': 1000000};
+
+  @override
+  Future<Map<String, dynamic>> lutCheck(String cubePath, String input) async => lutInfo;
+
+  /// What frameSize answers for a RAW (tests set it; by default the size is not known). Each RAW asked for is in
+  /// [sizesAsked].
+  FrameSize? Function(String rawPath) sizeOf = (_) => null;
+  final List<String> sizesAsked = [];
+
+  @override
+  Future<FrameSize?> frameSize(String rawPath) async {
+    sizesAsked.add(rawPath);
+    return sizeOf(rawPath);
+  }
+
+  /// The threads asked for last (the speed setting).
+  int? threads;
+
+  @override
+  void setThreads(int threads) => this.threads = threads;
 }

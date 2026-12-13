@@ -16,11 +16,16 @@ import '../storage/library.dart';
 import '../storage/raw_staging.dart';
 import '../storage/storage_tree.dart';
 import '../storage/ui_thumb_encoder.dart';
+import '../storage/usb_camera.dart';
 import 'card_ops.dart';
 import 'cr2_header.dart';
 import 'develop_queue.dart';
 import 'films.dart';
+import 'manual_rolls.dart';
 import 'models.dart';
+import 'print_format.dart';
+import 'profiles.dart';
+import 'roll_dirs.dart';
 import 'scanner.dart';
 import 'selection.dart';
 import 'settings.dart';
@@ -35,7 +40,7 @@ class BusyException implements Exception {
 }
 
 /// The job under way.
-enum Job { develop, keep, delete, rewind, trash }
+enum Job { develop, keep, delete, rewind, trash, move }
 
 /// Why the last source could not be opened or read again; the UI puts it in words.
 enum SourceError {
@@ -53,6 +58,9 @@ enum SourceError {
 
   /// The open card could not be read again.
   unreadableAgain,
+
+  /// The camera on the cable was not opened (no permission, or it does not speak PTP).
+  cameraRefused,
 }
 
 class EnlargerController extends ChangeNotifier {
@@ -68,6 +76,9 @@ class EnlargerController extends ChangeNotifier {
   final CardOps ops;
   final Scanner _scanner;
 
+  /// Cameras on a USB cable (read only).
+  final CameraAccess cameraAccess;
+
   EnlargerController({
     required this.engine,
     required this.access,
@@ -78,6 +89,7 @@ class EnlargerController extends ChangeNotifier {
     ThumbEncoder encoder = uiThumbEncoder,
     DateTime Function()? now,
     Duration pollInterval = const Duration(seconds: 3),
+    this.cameraAccess = const NoCameras(),
   })  : monitor = CardMonitor(access, interval: pollInterval),
         staging = RawStaging(Directory('${cacheDir.path}/raw')),
         _scanner = Scanner(films: films, library: library),
@@ -85,7 +97,20 @@ class EnlargerController extends ChangeNotifier {
     thumbs = ThumbnailCache(dir: Directory('${cacheDir.path}/thumbs'), engine: engine, encoder: encoder, staging: staging);
     queue = DevelopQueue(
         engine: engine, library: library, films: films, staging: staging, workDir: Directory('${cacheDir.path}/develop'));
+    queue.resolve = resolveFilm;
+    final files = settingsStore.file.parent.path;
+    profileStore = ProfileStore(File('$files/profiles.json'), Directory('$files/luts'));
+    manualStore = ManualRollStore(File('$files/manual_rolls.json'));
   }
+
+  /// Own profiles and their .cube files (beside the settings).
+  late final ProfileStore profileStore;
+
+  /// The rolls loaded by hand, by source (beside the settings).
+  late final ManualRollStore manualStore;
+
+  /// The memory free now, in bytes (the platform's; null: unknown): an own LUT is weighed against it.
+  Future<int?> Function() freeMemory = () async => null;
 
   /// Everything wired for Android: the card through SAF, prints in Pictures/M-Film, RAW copies in the
   /// app's external storage. [films] from the assets' films.json (and TABLES.txt).
@@ -99,6 +124,7 @@ class EnlargerController extends ChangeNotifier {
       films: films,
       settingsStore: SettingsStore(File('${paths.files}/settings.json')),
       cacheDir: Directory(paths.cache),
+      cameraAccess: const UsbPtpCameras(),
     );
   }
 
@@ -121,6 +147,60 @@ class EnlargerController extends ChangeNotifier {
   /// A source is being read.
   bool get loading => _loading;
   bool _loading = false;
+
+  /// The id of the tree being read (a card's, a camera's, the library's), while [loading].
+  String? get loadingId => _loadingId;
+  String? _loadingId;
+
+  /// The open source is a camera on the cable: it is read, never written (no rewinding, no deleting).
+  bool get readOnly => _source is CameraTree;
+
+  /// The cameras on the cable now.
+  List<CameraInfo> get cameras => _cameras;
+  List<CameraInfo> _cameras = const [];
+  StreamSubscription<void>? _cameraSub;
+
+  /// The rolls whose prints are still in the older folder (Pictures/M-Film), to be moved.
+  List<String> get legacyRolls => _legacyRolls;
+  List<String> _legacyRolls = const [];
+
+  /// Progress of moving them: (done, total), while under way.
+  (int, int)? get moveProgress => _moveProgress;
+  (int, int)? _moveProgress;
+
+  /// Looks again for rolls in the older folder.
+  Future<void> lookForLegacy() async {
+    _legacyRolls = await library.legacyRolls();
+    notifyListeners();
+  }
+
+  /// Moves every roll of the older folder into the new one (asking first where the system wants a yes for
+  /// prints this install did not make). Null when the user said no; else what moved and what stayed.
+  Future<({int rolls, int moved, int left})?> moveLegacy() => _job(Job.move, () async {
+        final dirs = await library.legacyRolls();
+        if (dirs.isEmpty) return (rolls: 0, moved: 0, left: 0);
+        if (!await library.askToMoveLegacy()) return null;
+        var moved = 0, left = 0;
+        try {
+          for (var i = 0; i < dirs.length; i++) {
+            _moveProgress = (i, dirs.length);
+            notifyListeners();
+            final r = await library.moveLegacyRoll(dirs[i]);
+            moved += r.moved;
+            left += r.left;
+          }
+        } finally {
+          _moveProgress = null;
+        }
+        _legacyRolls = await library.legacyRolls();
+        await rescan();
+        unawaited(countPhoneRolls());
+        return (rolls: dirs.length, moved: moved, left: left);
+      });
+
+  /// How many rolls the phone keeps RAW copies of (“The rolls on the phone · 2”); null until counted.
+  int? get phoneRolls => _phoneRolls;
+  int? _phoneRolls;
 
   /// The open card is still in the phone (false: the dot goes grey; the rolls stay listed).
   bool get cardHere =>
@@ -153,9 +233,18 @@ class EnlargerController extends ChangeNotifier {
   /// The rolls shown by the selection's switches, newest on top.
   List<Roll> get shownRolls => _scan == null ? const [] : selection.shown(_scan!.newestFirst);
 
-  Roll? roll(int number) {
+  /// The roll whose key is [key] ([Roll.key]: its folder; two rolls can have one number).
+  Roll? roll(String key) {
     for (final r in _scan?.rolls ?? const <Roll>[]) {
-      if (r.number == number) return r;
+      if (r.key == key) return r;
+    }
+    return null;
+  }
+
+  /// The roll loaded by hand as [number] (their numbers are new ones: one each).
+  Roll? manualRoll(int number) {
+    for (final r in _scan?.rolls ?? const <Roll>[]) {
+      if (r.manual && r.number == number) return r;
     }
     return null;
   }
@@ -167,10 +256,49 @@ class EnlargerController extends ChangeNotifier {
     if (_started) return;
     _started = true;
     _settings = await settingsStore.load();
+    _manual = await manualStore.load();
+    _setProfiles(await profileStore.load());
+    unawaited(refreshFreeMemory());
     monitor.addListener(_onCard);
     monitor.start(lifecycle: lifecycle);
     unawaited(thumbs.prune(const Duration(days: 30)));
+    _cameraSub = cameraAccess.changes.listen((_) => unawaited(_lookForCameras()));
+    unawaited(_lookForCameras());
+    unawaited(countPhoneRolls());
+    _legacyRolls = await library.legacyRolls();
     notifyListeners();
+  }
+
+  Future<void> _lookForCameras() async {
+    final l = await cameraAccess.list();
+    if (l.length == _cameras.length && l.every(_cameras.contains)) return;
+    _cameras = l;
+    notifyListeners();
+  }
+
+  /// Counts the rolls on the phone: a folder NNN-YYYY-MM-DD with RAW/ and its log, or with prints.
+  Future<void> countPhoneRolls() async {
+    final dirs = <String>{};
+    final roll = rollDirName;          // NNN-YYYY-MM-DD, or -2 and on
+    try {
+      final root = library.raws;
+      for (final d in await root.list('')) {
+        if (!d.isDir || !roll.hasMatch(d.name)) continue;
+        final raw = await root.list('${d.name}/RAW');
+        if (raw.any((e) => e.isFile && RegExp(r'^ROLL_\d{3}\.TXT$', caseSensitive: false).hasMatch(e.name))) dirs.add(d.name);
+      }
+      for (final d in await library.prints.list('')) {
+        if (!d.isDir || !roll.hasMatch(d.name) || dirs.contains(d.name)) continue;
+        if ((await library.prints.list(d.name)).any((e) => e.isFile && e.name.toLowerCase().endsWith('.jpg'))) dirs.add(d.name);
+      }
+    } catch (_) {
+      // the library cannot be read: no count
+    }
+    final n = dirs.length;
+    if (n != _phoneRolls) {
+      _phoneRolls = n;
+      notifyListeners();
+    }
   }
 
   void _onCard() {
@@ -185,11 +313,22 @@ class EnlargerController extends ChangeNotifier {
   /// Look for the card again now (e.g. a refresh button).
   Future<void> recheckCard() => monitor.refresh();
 
+  /// Disposed: what finishes later (counting, looking for cameras) tells no one.
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     monitor.removeListener(_onCard);
     monitor.dispose();
+    _cameraSub?.cancel();
     _run?.cancel();
+    printSizes.dispose();
     super.dispose();
   }
 
@@ -214,8 +353,34 @@ class EnlargerController extends ChangeNotifier {
     return _open(t);
   }
 
-  /// “The rolls on the computer”: the rolls whose RAWs were copied to the phone, without the card.
-  Future<bool> openLibrary() => _open(library.raws);
+  /// “The rolls on the phone”, without the card: the rolls whose RAWs were copied, and those with only their
+  /// prints (looked at, not developed).
+  Future<bool> openLibrary() async {
+    await library.askToRead();
+    return _open(library.raws);
+  }
+
+  /// A camera on the cable (asking for the permission first), read only.
+  Future<bool> openCamera(CameraInfo camera) async {
+    _error = null;
+    _loading = true;
+    _loadingId = 'camera:${camera.id}';
+    notifyListeners();
+    StorageTree? t;
+    try {
+      t = await cameraAccess.open(camera);
+    } on StorageException {
+      t = null;
+    }
+    if (t == null) {
+      _loading = false;
+      _loadingId = null;
+      _error = SourceError.cameraRefused;
+      notifyListeners();
+      return false;
+    }
+    return _open(t);
+  }
 
   /// Back to the connect screen.
   void close() {
@@ -226,10 +391,11 @@ class EnlargerController extends ChangeNotifier {
 
   Future<bool> _open(StorageTree tree) async {
     _loading = true;
+    _loadingId = tree.id;
     _error = null;
     notifyListeners();
     try {
-      final res = await _scanner.scan(tree);
+      final res = await _scanner.scan(tree, printOnly: identical(tree, library.raws), manual: _manual[tree.id] ?? const []);
       final same = _source?.id == tree.id;
       _source = tree;
       _setScan(res, fresh: !same);
@@ -247,6 +413,7 @@ class EnlargerController extends ChangeNotifier {
       return false;
     } finally {
       _loading = false;
+      _loadingId = null;
       notifyListeners();
     }
   }
@@ -256,7 +423,7 @@ class EnlargerController extends ChangeNotifier {
     final t = _source;
     if (t == null) return;
     try {
-      final res = await _scanner.scan(t);
+      final res = await _scanner.scan(t, printOnly: identical(t, library.raws), manual: _manual[t.id] ?? const []);
       _setScan(res, fresh: false);
     } on ScanException {
       if (_scan?.source == ScanSource.library) {
@@ -281,6 +448,157 @@ class EnlargerController extends ChangeNotifier {
     }
   }
 
+  // ---------------------------------------------------------------- own profiles
+
+  /// The own profiles, in the order they were made.
+  List<FilmProfile> get profiles => _profiles;
+  List<FilmProfile> _profiles = const [];
+
+  /// The memory free when it was last asked (for the biggest LUT a develop may take).
+  int? _free;
+
+  void _setProfiles(List<FilmProfile> list) {
+    _profiles = List.unmodifiable(list);
+    films.own
+      ..clear()
+      ..addAll({
+        for (final p in list)
+          if (films.byKey[p.base] != null) p.key: p.asFilm(films.byKey[p.base]!),
+      });
+  }
+
+  FilmProfile? profile(String key) => _profiles.where((p) => p.key == key).firstOrNull;
+
+  /// An own profile's key -> its base film and the core's keys (null for a stock film's key).
+  ({String base, Map<String, Object?> options})? resolveFilm(String key) {
+    final p = profile(key);
+    if (p == null) return null;
+    return (base: p.base, options: p.coreOptions(lutMaxSize: p.lut == null ? null : lutMaxSize(p.lutSize, p.lutBytes, _free)));
+  }
+
+  /// Asks the platform how much memory is free (before developing or previewing with an own LUT).
+  Future<int?> refreshFreeMemory() async {
+    _free = await freeMemory();
+    return _free;
+  }
+
+  /// Checks an own LUT for [input] against the core and the memory free: the core's answer with "fit".
+  Future<({Map<String, dynamic> info, LutFit fit})> checkLut(String cube, String input) async {
+    final info = await engine.lutCheck(cube, input);
+    final free = await refreshFreeMemory();
+    final bytes = (info['bytes'] as num?)?.toInt() ?? 0;
+    return (info: info, fit: info['ok'] == true ? lutFit(bytes, free) : LutFit.fits);
+  }
+
+  /// Adds or changes a profile; [cube]: a .cube file to take in (copied into the app's files).
+  Future<FilmProfile> saveProfile(FilmProfile p, {String? cube}) async {
+    var q = p;
+    if (cube != null) {
+      final old = profile(p.key)?.lut;
+      q = p.copyWith(lut: await profileStore.keepLut('${p.id}-${DateTime.now().millisecondsSinceEpoch}', cube));
+      if (old != null && old != q.lut) await profileStore.dropLut(old);
+    } else if (p.lut == null) {
+      await profileStore.dropLut(profile(p.key)?.lut);
+    }
+    final list = [for (final x in _profiles) if (x.id != q.id) x];
+    final at = _profiles.indexWhere((x) => x.id == q.id);
+    list.insert(at < 0 ? list.length : at, q);
+    _setProfiles(list);
+    await profileStore.save(_profiles);
+    notifyListeners();
+    return q;
+  }
+
+  /// Takes a profile away; rolls set to it go back to their own film.
+  Future<void> deleteProfile(FilmProfile p) async {
+    _setProfiles([for (final x in _profiles) if (x.id != p.id) x]);
+    selection.film.removeWhere((_, k) => k == p.key);
+    await profileStore.dropLut(p.lut);
+    await profileStore.save(_profiles);
+    notifyListeners();
+  }
+
+  /// A new profile's id.
+  String newProfileId() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+
+  // ---------------------------------------------------------------- rolls loaded by hand
+
+  /// The rolls loaded by hand, by source id.
+  Map<String, List<ManualRoll>> _manual = {};
+
+  /// The photos of the rolls loaded by hand from the open source (previewed with the film's white balance).
+  Set<String> get _manualPaths => {
+        for (final m in _manual[_source?.id] ?? const <ManualRoll>[]) for (final f in m.frames) f.path,
+      };
+
+  /// The next free roll number: past every roll on the card, every roll folder on the phone and every roll
+  /// loaded by hand (sources.load_roll).
+  Future<int> nextRollNumber() async {
+    final used = <int>{for (final r in _scan?.rolls ?? const <Roll>[]) r.number};
+    for (final list in _manual.values) {
+      used.addAll(list.map((m) => m.number));
+    }
+    final dir = rollDirName;
+    for (final tree in {library.prints, library.raws}) {
+      try {
+        for (final e in await tree.list('')) {
+          final m = dir.firstMatch(e.name);
+          if (e.isDir && m != null) used.add(int.parse(m.group(1)!));
+        }
+      } catch (_) {
+        // not there yet
+      }
+    }
+    return used.fold<int>(0, (a, b) => a > b ? a : b) + 1;
+  }
+
+  /// Loads [paths] (photos of the open card without a roll) as a roll of [film]: in the order they were shot,
+  /// at most 36. Returns the roll's number; throws [ArgumentError] ('no_files', 'too_many', 'unknown_film',
+  /// 'in_a_roll', 'no_number').
+  Future<int> loadRoll(String film, List<String> paths) async {
+    final scan = _scan, src = _source;
+    if (scan == null || src == null || scan.source != ScanSource.card) throw ArgumentError('no_source');
+    if (paths.isEmpty) throw ArgumentError('no_files');
+    if (paths.length > maxManualFrames) throw ArgumentError('too_many');
+    if (!films.knows(film)) throw ArgumentError('unknown_film');
+    final free = {for (final u in scan.unrolled) u.path: u};
+    if (paths.any((p) => !free.containsKey(p))) throw ArgumentError('in_a_roll');
+    final picked = [for (final p in paths) free[p]!]..sort((a, b) {
+        final t = (a.modified ?? DateTime(0)).compareTo(b.modified ?? DateTime(0));
+        return t != 0 ? t : a.name.compareTo(b.name);
+      });
+    final n = await nextRollNumber();
+    if (n > 999) throw ArgumentError('no_number');
+    String stamp(DateTime t) {
+      String two(int x) => x.toString().padLeft(2, '0');
+      return '${t.year.toString().padLeft(4, '0')}-${two(t.month)}-${two(t.day)} ${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+    }
+
+    final roll = ManualRoll(
+      number: n,
+      film: film,
+      loaded: stamp(DateTime.now()),
+      frames: [for (final u in picked) ManualFrame(u.path, u.modified == null ? '' : stamp(u.modified!))],
+    );
+    _manual = {..._manual, src.id: [...?_manual[src.id], roll]};
+    await manualStore.save(_manual);
+    await rescan();
+    final r = manualRoll(n);
+    if (r != null) selection.frames[r.key] = {for (final f in r.undeveloped) f.name};
+    notifyListeners();
+    return n;
+  }
+
+  /// “Take the roll away”: a roll loaded by hand leaves the list; the photos and the prints stay.
+  Future<void> unloadRoll(Roll r) async {
+    final id = _source?.id;
+    if (id == null || !r.manual) return;
+    _manual = {..._manual, id: [for (final m in _manual[id] ?? const <ManualRoll>[]) if (m.number != r.number) m]};
+    selection.frames.remove(r.key);
+    await manualStore.save(_manual);
+    await rescan();
+  }
+
   // ---------------------------------------------------------------- settings
 
   Future<void> updateSettings(EnlargerSettings s) async {
@@ -295,6 +613,7 @@ class EnlargerController extends ChangeNotifier {
     if (_busy != null) throw BusyException(_busy!.name);
     _busy = j;
     _error = null;
+    _stopPrefetch();
     notifyListeners();
     try {
       return await f();
@@ -310,36 +629,69 @@ class EnlargerController extends ChangeNotifier {
     return s;
   }
 
+  /// The card, to write to: never a camera on the cable.
+  StorageTree _writableCard() {
+    if (readOnly) throw const StorageException('readonly', 'a camera on the cable is read only');
+    return _card();
+  }
+
   /// What rewinding the roll would write (for the confirmation): frames shot, the log, the camera's
   /// settings file. Nothing is written.
   Future<RewindResult> rewindPlan(Roll r) {
     if (_busy != null) throw BusyException(_busy!.name);
-    return ops.rewind(_card(), r.number, dry: true);
+    return ops.rewind(_writableCard(), r.number, dry: true);
   }
 
   /// Rewinds the roll still in the camera, then reads the card again.
   Future<RewindResult> rewind(Roll r) => _job(Job.rewind, () async {
-        final res = await ops.rewind(_card(), r.number);
+        final res = await ops.rewind(_writableCard(), r.number);
         await rescan();
         return res;
       });
 
+  /// What putting the card's last roll back in the camera would write (for the confirmation). Nothing is
+  /// written.
+  Future<ReopenResult> reopenPlan(Roll r) {
+    if (_busy != null) throw BusyException(_busy!.name);
+    return ops.reopen(_writableCard(), r.number, dry: true);
+  }
+
+  /// Puts the card's last roll back in the camera to shoot the rest of it, then reads the card again.
+  Future<ReopenResult> reopen(Roll r) => _job(Job.rewind, () async {
+        final res = await ops.reopen(_writableCard(), r.number);
+        await rescan();
+        return res;
+      });
+
+  /// Why the roll cannot go back in the camera now (a code the UI puts in words), or null when it can
+  /// (app.js reopenWhy): only the card's last roll, not shot to its end, rewound or counted to its end.
+  String? reopenWhy(Roll r) {
+    final scan = _scan;
+    if (!r.onCard || r.broken || r.manual || scan == null || scan.source != ScanSource.card || readOnly) return 'card';
+    final last = scan.rolls.where((x) => x.onCard).map((x) => x.number).fold<int>(0, (a, b) => a > b ? a : b);
+    if (r.number != last) return 'not_last';
+    final real = r.frames.where((f) => f.state != FrameState.missing).length;
+    if (real >= r.exposures) return 'full';
+    if (!(r.rewound || r.frames.length >= r.exposures)) return 'open';
+    return null;
+  }
+
   /// What deleting the roll from the card would take (for the confirmation).
   Future<DeletePlan> deletePlan(Roll r) async {
     if (_busy != null) throw BusyException(_busy!.name);
-    return (await ops.deletePlan(_card(), [r.number])).first;
+    return (await ops.deletePlan(_writableCard(), [r.number])).first;
   }
 
   /// Deletes the roll from the card. Refused (error 'needs_confirm') if frames would be lost and
   /// [loseUndeveloped] is not set, as the window's “I understand” checkbox.
   Future<DeleteResult> deleteFromCard(Roll r, {bool loseUndeveloped = false}) => _job(Job.delete, () async {
-        final card = _card();
+        final card = _writableCard();
         final plan = (await ops.deletePlan(card, [r.number])).first;
         if (plan.ok && plan.undeveloped > 0 && !loseUndeveloped) {
           return DeleteResult([plan], error: 'needs_confirm');
         }
         final res = await ops.delete(card, [r.number]);
-        selection.frames.remove(r.number);
+        selection.frames.remove(r.key);
         await rescan();
         return res;
       });
@@ -353,6 +705,7 @@ class EnlargerController extends ChangeNotifier {
             notifyListeners();
           }, cancel: () => _keepStop);
           await rescan();
+          unawaited(countPhoneRolls());
           return res;
         } finally {
           _keepProgress = null;
@@ -364,6 +717,7 @@ class EnlargerController extends ChangeNotifier {
   Future<LibraryTrashResult> trashFromPhone(Roll r, {required bool rawOnly}) => _job(Job.trash, () async {
         final res = await library.trashRoll(r.dirName, rawOnly: rawOnly);
         await rescan();
+        unawaited(countPhoneRolls());
         return res;
       });
 
@@ -382,7 +736,9 @@ class EnlargerController extends ChangeNotifier {
     if (_busy != null) throw BusyException(_busy!.name);
     _busy = Job.develop;
     _error = null;
+    _stopPrefetch();
     final card = _scan?.source == ScanSource.card ? _source : null;
+    engine.setThreads(EnlargerSettings.threadsFor(_settings.speed, Platform.numberOfProcessors));
     final run = queue.start(card, jobs, _settings);
     _run = run;
     _developIdle = Completer<void>();
@@ -397,8 +753,11 @@ class EnlargerController extends ChangeNotifier {
     notifyListeners();
     run.done.whenComplete(() async {
       // the rolls read again before the next job may start
+      // the previews again with every core the core takes
+      engine.setThreads(0);
       try {
         await rescan();
+        unawaited(countPhoneRolls());
       } finally {
         _run = null;
         _busy = null;
@@ -436,12 +795,16 @@ class EnlargerController extends ChangeNotifier {
   /// Waits while a develop runs: the two would share the CPU and the memory (the desktop has them in
   /// separate processes), and the develop comes first.
   Future<Uint8List> preview(Frame f, {required String film, double ev = 0, int longEdge = previewLongEdge}) async {
+    final (:base, :options) = _previewFilm(f, film);
+    film = base;
     for (var run = _run; run != null; run = _run) {
       await _developIdle.future;
     }
     switch (f.read) {
       case LocalFile(:final path):
-        return engine.preview(path, film, ev, longEdge: longEdge);
+        final jpg = await engine.preview(path, film, ev, longEdge: longEdge, options: options);
+        unawaited(_learnFrameSize(f, path));
+        return jpg;
       case CardFile(path: final p):
         final card = _card();
         final e = (await card.list(TreePath.parent(p))).where((x) => x.name == TreePath.name(p)).firstOrNull;
@@ -449,13 +812,171 @@ class EnlargerController extends ChangeNotifier {
         // held while the engine reads it, so neither a develop nor other previews remove it meanwhile
         final staged = await staging.lease(card, p, e.size);
         try {
-          return await engine.preview(staged.path, film, ev, longEdge: longEdge);
+          final jpg = await engine.preview(staged.path, film, ev, longEdge: longEdge, options: options);
+          // its size, while the copy is held (the core has its tags from the read just made)
+          await _learnFrameSize(f, staged.path);
+          return jpg;
         } finally {
           staged.release();
         }
     }
   }
 
+  // ---------------------------------------------------------------- the print's size
+
+  /// The sizes of the frames' prints learnt so far, for the caption under the frame on the enlarger (only it
+  /// listens): a RAW's from the core, a print's without its RAW from its JPEG.
+  final PrintSizes printSizes = PrintSizes();
+
+  /// Learns [f]'s print size, when that needs nothing copied from the card: a RAW on the phone, a card frame's copy
+  /// already on the phone, or a print without its RAW. A card frame not copied yet is learnt by its [preview].
+  Future<void> learnPrintSize(Frame f) async {
+    if (!printSizes.ask(f)) return;
+    try {
+      if (!f.usable) {
+        if (f.developed) printSizes.setPrint(f.jpgPath, await _jpegSize(f.jpgPath));
+        return;
+      }
+      switch (f.read) {
+        case LocalFile(:final path):
+          await _learnFrameSize(f, path);
+        case CardFile(path: final p):
+          final card = _card();
+          final e = (await card.list(TreePath.parent(p))).where((x) => x.name == TreePath.name(p)).firstOrNull;
+          final staged = e == null ? null : await staging.leaseIfStaged(card, p, e.size);
+          if (staged == null) return;
+          try {
+            await _learnFrameSize(f, staged.path);
+          } finally {
+            staged.release();
+          }
+      }
+    } catch (_) {
+      // no card, or the file is not readable now: the caption keeps the frame's number alone
+    } finally {
+      printSizes.asked(f);
+    }
+  }
+
+  Future<void> _learnFrameSize(Frame f, String path) async {
+    if (printSizes.frame(f) != null || _disposed) return;
+    try {
+      final s = await engine.frameSize(path);
+      if (s != null && !_disposed) printSizes.setFrame(f, s);
+    } catch (_) {
+      // the core could not tell: nothing to show
+    }
+  }
+
+  /// A print's width and height from the start of its JPEG (its frame header comes after the EXIF).
+  static Future<(int, int)?> _jpegSize(String path) async {
+    final raf = await File(path).open();
+    try {
+      return jpegPixelSize(await raf.read(256 * 1024));
+    } finally {
+      await raf.close();
+    }
+  }
+
   /// Completes when the develop under way (and the reading of the rolls after it) is over.
   Completer<void> _developIdle = Completer<void>()..complete();
+
+  /// What a frame's preview is developed as: an own profile's base and its keys; another make's photo at the
+  /// film's white balance.
+  ({String base, Map<String, Object?> options}) _previewFilm(Frame f, String film) {
+    final own = resolveFilm(film);
+    final options = <String, Object?>{...?own?.options, if (_manualPaths.contains(f.source.path)) 'film_wb': true};
+    return (base: own?.base ?? film, options: options);
+  }
+
+  // ---------------------------------------------------------------- reading ahead
+
+  /// The frames read ahead for their previews, by the path read ([Frame.read]), while they are read; null while a
+  /// card frame's copy on the phone is looked for.
+  final Map<String, PreviewPrefetch?> _prefetching = {};
+
+  /// The frames read ahead now, and the one on the easel (paths read): what an earlier focus asked for and is
+  /// not among them is cancelled.
+  Set<String> _prefetchWanted = {};
+
+  /// The frames read ahead now (their paths): for the tests.
+  @visibleForTesting
+  Set<String> get prefetching => {..._prefetching.keys};
+
+  /// The frames to read ahead when [focus] is on the easel: the next one, then the one before, of those that
+  /// can be previewed. One on the card is read ahead only if its copy is on the phone already
+  /// ([prefetchAround]): nothing is copied from the card only to be looked at maybe.
+  static List<Frame> prefetchTargets(List<Frame> frames, Frame focus) {
+    final i = frames.indexOf(focus);
+    if (i < 0) return const [];
+    return [
+      for (final j in [i + 1, i - 1])
+        if (j >= 0 && j < frames.length && frames[j].usable) frames[j],
+    ];
+  }
+
+  /// Reads the frames beside [focus] on [r] ahead (prefetchTargets), as [preview] will read them with [film]
+  /// and [longEdge], so stepping to one takes only its developing. What is read ahead for an earlier focus is
+  /// cancelled (not the frame now on the easel: its preview finds it read). Nothing while a roll is developed
+  /// or copied, or another job runs: they come first.
+  void prefetchAround(Roll r, Frame focus, {required String film, int longEdge = previewLongEdge}) {
+    final want = _busy != null || _run != null ? const <Frame>[] : prefetchTargets(r.frames, focus);
+    _prefetchWanted = {for (final f in want) f.read.path, focus.read.path};
+    for (final e in [..._prefetching.entries]) {
+      if (!_prefetchWanted.contains(e.key)) {
+        e.value?.cancel();
+        _prefetching.remove(e.key);
+      }
+    }
+    for (final f in want) {
+      if (_prefetching.containsKey(f.read.path)) continue;
+      switch (f.read) {
+        case LocalFile(:final path):
+          _startPrefetch(f, path, film, longEdge, null);
+        case CardFile():
+          _prefetching[f.read.path] = null;
+          unawaited(_prefetchStaged(f, film, longEdge));
+      }
+    }
+  }
+
+  /// A card frame read ahead from its copy on the phone, if there is one already (RawStaging.leaseIfStaged).
+  Future<void> _prefetchStaged(Frame f, String film, int longEdge) async {
+    final key = f.read.path;
+    StagedRaw? staged;
+    try {
+      final card = _card();
+      final e = (await card.list(TreePath.parent(key))).where((x) => x.name == TreePath.name(key)).firstOrNull;
+      if (e != null) staged = await staging.leaseIfStaged(card, key, e.size);
+    } catch (_) {
+      staged = null; // no card, or not readable now: nothing to read ahead
+    }
+    // still wanted, and nothing started meanwhile
+    final wanted = _prefetching.containsKey(key) && _prefetching[key] == null && _busy == null && _run == null;
+    if (staged == null || !wanted) {
+      staged?.release();
+      if (_prefetching.containsKey(key) && _prefetching[key] == null) _prefetching.remove(key);
+      return;
+    }
+    _startPrefetch(f, staged.path, film, longEdge, staged);
+  }
+
+  void _startPrefetch(Frame f, String path, String film, int longEdge, StagedRaw? staged) {
+    final key = f.read.path;
+    final (:base, :options) = _previewFilm(f, film);
+    final p = engine.prefetchPreview(path, base, longEdge: longEdge, options: options);
+    _prefetching[key] = p;
+    p.done.whenComplete(() {
+      staged?.release();
+      if (identical(_prefetching[key], p)) _prefetching.remove(key);
+    }).ignore();
+  }
+
+  /// Stops every frame being read ahead (a job starts).
+  void _stopPrefetch() {
+    for (final p in _prefetching.values) {
+      p?.cancel();
+    }
+    _prefetching.clear();
+  }
 }

@@ -44,15 +44,18 @@ MFDEV_API int64_t mfdev_job_result_size(mfdev_job* job);
 /* darkroom.develop + develop.py's JPEG with EXIF to out_path. options: JSON object
  *   {"film": "portra400", "ev": 0, "half": false, "quality": 95, "dust": false,
  *    "border": false, "date": false, "when": "", "demosaic": "AHD", "film_note": "",
- *    "seed": null, "frame_name": "", "data_dir": null, "film_def": null}
+ *    "seed": null, "frame_name": "", "data_dir": null, "film_def": null,
+ *    "lut": "", "lut_input": "", "lut_max_size": 256}
  * film_def: a films.json entry to develop as in place of the "film" key's (e.g. other values)
+ * lut, lut_input: an own LUT in place of the film's colour table (see mfdev_lut_check)
  * returns 0 on success, -1 on failure (mfdev_job_error), -2 if cancelled */
 MFDEV_API int32_t mfdev_develop(mfdev_job* job, const char* raw_path, const char* out_path,
                                 const char* options_json);
 
-/* gui_api.preview: the frame read small (LINEAR demosaic) and developed as film_key; the RAW
- * read small is cached, so another exposure of the same frame is quick. long_edge <= 0 gives
- * gui_api's PREVIEW_W (1296 wide). The JPEG is in mfdev_job_result. */
+/* gui_api.preview: the frame read small (at half size, mfdev_preview_linear) and developed as
+ * film_key; the RAW read small is cached, so another exposure of the same frame is quick.
+ * long_edge <= 0 gives gui_api's PREVIEW_W (1296) on the longer side, upright frames too. The JPEG
+ * is in mfdev_job_result. */
 MFDEV_API int32_t mfdev_preview(mfdev_job* job, const char* raw_path, const char* film_key,
                                 double ev, int32_t long_edge);
 
@@ -68,14 +71,35 @@ MFDEV_API int32_t mfdev_embedded_jpeg(mfdev_job* job, const char* raw_path);
  * mfdev_job_info. demosaic: "AHD", "DHT", "AAHD", "VNG", "PPG" or "LINEAR". */
 MFDEV_API int32_t mfdev_linear(mfdev_job* job, const char* raw_path, const char* demosaic);
 
+/* mfdev_linear with a film's white balance in place of the camera's: light of kelvin (K) comes
+ * out grey (see "film_wb" below); kelvin <= 0: the camera's, as mfdev_linear */
+MFDEV_API int32_t mfdev_linear_kelvin(mfdev_job* job, const char* raw_path, const char* demosaic,
+                                      double kelvin);
+
+/* the exposure preview's picture as mfdev_preview reads it: the RAW at half size (LibRaw's
+ * half_size; a sensor less than twice as wide as the preview, or one without a colour filter
+ * pattern, whole), LINEAR, shrunk to long_edge on its longer side (<= 0: PREVIEW_W), at
+ * kelvin's white balance as mfdev_linear_kelvin (<= 0: the camera's). h x w x 3 float32 in
+ * mfdev_job_pixels, what was read in mfdev_job_info. mfdev_develop_linear then develops the same
+ * print as mfdev_preview_opts (the desktop's preview keeps these in memory for a roll). */
+MFDEV_API int32_t mfdev_preview_linear(mfdev_job* job, const char* raw_path, int32_t long_edge,
+                                       double kelvin);
+
+/* LibRaw reads that may run at once, each on a thread of its own that never ends (LibRaw's
+ * OpenMP must not be torn down, core/src/raw.cpp): 1 at first, never fewer than asked before,
+ * at most 16. Calls that read a RAW wait for a free one. */
+MFDEV_API void mfdev_set_raw_threads(int32_t n);
+
 /* darkroom.develop(frame_path, Film.of(film), load_table(table_path), linear_image=(lin, info)):
  * lin is h x w x 3 float32 and is not changed; info_json as mfdev_job_info gave it; film_json one
  * entry of films.json. frame_path names the frame: its grain comes from it, unless options give
  * a "seed" (or "frame_name", the RAW's own name when frame_path is a copy). options: JSON object
  *   {"ev": 0, "seed": null, "frame_name": "", "dust": false, "border": false, "when": "",
+ *    "lut": "", "lut_input": "",
  *    "knobs": {"GRAIN_SHARED": 0.97, "GRAIN_SCALES": [[0.25, 0.9], [0.45, 0.35]],
  *              "GRAIN_RGB": [1, 1, 1.3], "CHROMA_SIGMA": 6, "SENSOR_QUIET": 2}}
- * (any knob left out keeps the darkroom's value). The print, h x w x 3 uint8, is in
+ * (any knob left out keeps the darkroom's value; "lut", "lut_input": an own LUT in place of
+ * table_path's table, see mfdev_lut_check). The print, h x w x 3 uint8, is in
  * mfdev_job_pixels, {"ev": the scanner's judgement} in mfdev_job_info. */
 MFDEV_API int32_t mfdev_develop_linear(mfdev_job* job, const char* frame_path, const float* lin,
                                        int32_t w, int32_t h, const char* info_json,
@@ -92,12 +116,80 @@ MFDEV_API int32_t mfdev_shrink(const float* lin, int32_t w, int32_t h, float* ou
                                int32_t oh);
 /* darkroom.print_size: the camera's print size for a w x h frame */
 MFDEV_API void mfdev_print_size(int32_t w, int32_t h, int32_t* pw, int32_t* ph);
+/* the print a RAW gives, from its tags (LibRaw opens it without unpacking; a RAW just read for its preview
+ * is not opened again): w x h, the frame as mfdev_develop develops it before "border" and "half" (the
+ * camera's crop, an upright frame upright), and border, the width "border" adds on each side. The print
+ * is then (w + 2 border) x (h + 2 border) with the border, and each side halved, rounded up, with "half".
+ * Returns 0, or -1 when the size cannot be told (not a RAW LibRaw opens). */
+MFDEV_API int32_t mfdev_frame_size(const char* raw_path, int32_t* w, int32_t* h, int32_t* border);
 /* darkroom.scanner_ev on a print-sized linear picture (h x w x 3 float32) as this film */
 MFDEV_API double mfdev_scanner_ev(const float* small, int32_t w, int32_t h, const char* film_json);
 /* darkroom._gauss_here on one h x w float32 plane, into out */
 MFDEV_API int32_t mfdev_gauss_here(const float* in, int32_t w, int32_t h, double sigma, float* out);
 /* film_extras.edge_for: the edge effect of a process */
 MFDEV_API double mfdev_edge_for(const char* process, int32_t mono);
+
+/* ---- own LUTs: a .cube file (Adobe Cube LUT 1.0, 1D or 3D) in place of a film's colour table;
+ * the rest of the film (exposure, softness, halation, grain, ...) stays. The .cube's input is
+ * one of mfdev_lut_inputs(); its output is taken as the print's sRGB, 0..1. ---- */
+
+/* the input encodings a .cube may expect, as JSON:
+ * ["logc3", "slog3", "slog3sg3", "cineon", "rec709", "srgb", "linear"]
+ *   logc3: ARRI LogC3 EI 800 with ALEXA Wide Gamut 3; slog3: Sony S-Log3 with S-Gamut3.Cine;
+ *   slog3sg3: Sony S-Log3 with S-Gamut3;
+ *   cineon: Kodak Cineon printing density; rec709: ITU-R BT.709; srgb: IEC 61966-2-1; linear */
+MFDEV_API const char* mfdev_lut_inputs(void);
+
+/* reads and checks a .cube, and input (unless NULL or ""), without loading its entries. 0: it can
+ * be used, and mfdev_job_info is {"title": "...", "kind": "3d" | "1d", "size": 33,
+ * "domain_min": [0, 0, 0], "domain_max": [1, 1, 1], "bytes": 1-2 x 10^8 for 256 points}, "bytes"
+ * the memory developing with it takes (its entries as floats, 12 x size^3, and the darkroom's
+ * table made from it): a phone compares it with its free memory. -1: it cannot be used;
+ * mfdev_job_error says why (English) and mfdev_job_info is {"error": CODE, "line": N} (N the
+ * file's line, 0 for the whole file), CODE one of open, too_big, no_memory, number,
+ * size_missing, size_range, both_sizes, domain, data_count, keyword_after_data, unknown_keyword,
+ * input, other. 3D tables of 2..256 points a side (the specification's), 1D of 2..65536. The
+ * develop and preview calls take "lut_max_size" (default 256): a bigger 3D .cube fails there with
+ * too_big before its memory is taken. Does not use the job's progress. */
+MFDEV_API int32_t mfdev_lut_check(mfdev_job* job, const char* cube_path, const char* input);
+
+/* mfdev_preview with an own LUT in place of the film's colour table (lut_path NULL or "": the
+ * film's own, as mfdev_preview) */
+MFDEV_API int32_t mfdev_preview_lut(mfdev_job* job, const char* raw_path, const char* film_key,
+                                    double ev, int32_t long_edge, const char* lut_path,
+                                    const char* lut_input);
+
+/* ---- own profiles: a stock film as the base (films.json is never changed), optionally with an
+ * own LUT, and these keys in the options of mfdev_develop, mfdev_develop_linear and
+ * mfdev_preview_opts (absent: the base film exactly as it is):
+ *   "grain_size"   x the base's grain size      0.25 .. 4
+ *   "grain_amount" x the base's grain strength  0 .. 4
+ *   "halation"     x the base's halation        0 .. 4
+ *   "softness"     x the base's softness        0 .. 4
+ *   "no_grain"     true: no grain at all
+ *   "film_wb"      true: the base film's white balance (its "kelvin") in place of the camera's,
+ *                  for other makes' RAWs (an M-Film CR2 was shot at it already)
+ *   "kelvin"       the white balance in K, 2000 .. 12000, in place of the camera's
+ * A value out of its range fails the call ("profile: KEY must be a number from LO to HI").
+ * mfdev_develop_linear cannot change the white balance (the picture is read already): read it
+ * with mfdev_linear_kelvin. ---- */
+
+/* the ranges above as JSON: {"grain_size": [0.25, 4], "grain_amount": [0, 4], ...} */
+MFDEV_API const char* mfdev_profile_limits(void);
+
+/* the preview (as mfdev_preview) with all its settings in one JSON object:
+ *   {"film": "portra400", "ev": 0, "long_edge": 0, "lut": "", "lut_input": "", "lut_max_size": 256,
+ *    "data_dir": null, + the profile keys above}
+ * The JPEG is in mfdev_job_result, the print's pixels (h x w x 3 uint8) in mfdev_job_pixels. */
+MFDEV_API int32_t mfdev_preview_opts(mfdev_job* job, const char* raw_path, const char* options_json);
+
+/* the frame read small as mfdev_preview_opts with these options reads it ("film", "long_edge",
+ * "data_dir" and the profile keys: what its white balance is; "ev" and the LUT do not matter), kept
+ * for its preview without developing it. The phone reads the frames beside the one on the easel
+ * ahead. The cache keeps the last four frames. mfdev_job_info: {"read": true}, or false when it was
+ * kept already. Cancelling (mfdev_job_cancel) stops it after the RAW is unpacked. A preview asked
+ * for meanwhile waits for it and finds the frame kept. */
+MFDEV_API int32_t mfdev_preview_prefetch(mfdev_job* job, const char* raw_path, const char* options_json);
 
 /* memory for strings passed in from Dart (no package:ffi needed) */
 MFDEV_API void* mfdev_alloc(int64_t size);

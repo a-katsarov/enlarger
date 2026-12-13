@@ -16,7 +16,9 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     for (final (packages, asset) in const [
       (['Enlarger'], 'assets/licenses/Enlarger-LICENSE.txt'),
-      (['Fira Sans', 'Oswald'], 'assets/fonts/OFL.txt'),
+      (['Sofia Sans', 'Sofia Sans Condensed'], 'assets/fonts/OFL-SofiaSans.txt'),
+      (['Overpass Mono'], 'assets/fonts/OFL-OverpassMono.txt'),
+      (['Oswald'], 'assets/fonts/OFL-Oswald.txt'),
       (['LibRaw'], 'assets/licenses/LibRaw-COPYRIGHT.txt'),
       (['LibRaw'], 'assets/licenses/LibRaw-LICENSE.LGPL.txt'),
       (['libjpeg-turbo'], 'assets/licenses/libjpeg-turbo-LICENSE.md'),

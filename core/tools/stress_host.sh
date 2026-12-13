@@ -14,6 +14,13 @@ CMAKE="${CMAKE:-$(ls -d "$SDK"/cmake/*/bin 2>/dev/null | sort -V | tail -1)/cmak
 NINJA="$(dirname "$CMAKE")/ninja"
 R1="${R1:-$HOME/Photos/M-Film/001-2026-12-05/RAW}"; R3="${R3:-$HOME/Photos/M-Film/003-2026-12-05/RAW}"   # folders holding the test RAWs
 RAWS="${RAWS:-$R1/IMG_8893.CR2 $R1/IMG_8901.CR2 $R1/IMG_8910.CR2 $R1/IMG_8920.CR2 $R3/IMG_8945.CR2}"
+# a RAW that is not there would fail every job with LibRaw's error for an unopenable file (which reads
+# "Image too big" or "Input/output error"): say which one is missing instead
+missing=0
+for r in $RAWS; do
+  [ -f "$r" ] || { echo "stress_host.sh: no RAW at $r: set RAWS=\"a.CR2 b.CR2 ...\" (or R1, R3)" >&2; missing=1; }
+done
+[ "$missing" -eq 0 ] || exit 2
 OUT="${OUT:-${TMPDIR:-/tmp}/mfdev_stress}"; mkdir -p "$OUT"
 modes=("$@"); [ ${#modes[@]} -eq 0 ] && modes=(plain address thread)
 for m in "${modes[@]}"; do

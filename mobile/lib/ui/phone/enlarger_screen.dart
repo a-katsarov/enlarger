@@ -1,0 +1,784 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
+//
+// The enlarger on the phone (B3): the roll on it as its film's box (a tap lists the rolls, ⋯ is what the
+// roll can do), the frame as it will come out on paper (the print preview with the film and the
+// correction; a swipe goes to the next frame), the spring timer with − and + (the frame's correction as
+// seconds of exposure; the roll's own time under it), the roll's frames with their ticks and states, and
+// at the bottom the paper and extras and “Expose N frames”.
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/enlarger_controller.dart' show EnlargerController;
+import '../../domain/models.dart';
+import '../../domain/selection.dart';
+import '../develop/darkroom_screen.dart' show DialPainter;
+import '../develop/panels.dart' show startDeveloping;
+import '../format.dart';
+import '../l10n.dart';
+import '../media/thumb.dart';
+import '../rolls/actions.dart';
+import '../rolls/roll_parts.dart' show RollView;
+import '../theme.dart';
+import '../ui_state.dart';
+import '../widgets/common.dart' show CheckState;
+import '../widgets/film_box.dart';
+import '../widgets/icons.dart';
+import 'print_sheet.dart';
+import 'roll_sheet.dart';
+import 'rolls_sheet.dart';
+import 'sheet.dart';
+
+/// The roll on the enlarger: the one chosen, else the newest with something to develop, else the newest.
+Roll? rollOnEnlarger(Ui u) {
+  final c = u.c;
+  final scan = c.scan;
+  if (scan == null || scan.rolls.isEmpty) return null;
+  final n = u.ui.phoneRoll;
+  if (n != null) {
+    final r = c.roll(n);
+    if (r != null) return r;
+  }
+  final newest = scan.newestFirst;
+  return newest.where((r) => r.undeveloped.isNotEmpty && !r.broken).firstOrNull ?? newest.where((r) => !r.broken).firstOrNull ?? newest.first;
+}
+
+/// The frame on the enlarger: the focused one on [r], else its first frame to develop, else its first.
+Frame? frameOnEnlarger(Ui u, Roll r) {
+  final name = u.ui.focusIn(r.key);
+  if (name != null) {
+    final f = r.frames.where((f) => f.name == name).firstOrNull;
+    if (f != null) return f;
+  }
+  return r.undeveloped.firstOrNull ?? r.usable.firstOrNull ?? r.frames.firstOrNull;
+}
+
+/// “KODAK · ROLL 002 · 7 DEC”
+String boxTop(AppLocalizations l, Roll r, String brand) =>
+    [if (brand.isNotEmpty) brand.toUpperCase(), l.roll(r.label).toUpperCase(), dayMonth(l, r.loaded)].where((s) => s.isNotEmpty).join(' · ');
+
+class EnlargerScreen extends StatelessWidget {
+  const EnlargerScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final u = Ui.of(context);
+    final l = context.l10n;
+    final r = rollOnEnlarger(u);
+    final body = <Widget>[];
+    if (r == null) {
+      body.add(Padding(
+        padding: const EdgeInsets.fromLTRB(24, 60, 24, 0),
+        child: Column(children: [
+          Text(l.noRollsHere, style: T.h(26), textAlign: TextAlign.center),
+          const SizedBox(height: 10),
+          Text(l.noMfilmRolls, style: const TextStyle(color: C.soft, fontSize: 15, height: 1.5), textAlign: TextAlign.center),
+        ]),
+      ));
+    } else {
+      final f = frameOnEnlarger(u, r);
+      body.addAll([
+        Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _RollRow(r)),
+        if (r.rawless)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Container(
+              key: const ValueKey('rawless-note'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(color: C.note, borderRadius: BorderRadius.circular(14)),
+              child: Text(l.rawlessNote, style: const TextStyle(fontSize: 13, height: 1.45, color: C.noteInk)),
+            ),
+          ),
+        if (r.broken)
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _Broken(r))
+        else ...[
+          Padding(padding: const EdgeInsets.only(top: 12), child: _FrameView(r, f)),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _Timer(r, f)),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: _Frames(r, f)),
+        ],
+      ]);
+    }
+    return PopScope(
+      canPop: true,
+      child: Column(children: [
+        Expanded(child: SingleChildScrollView(key: const PageStorageKey('enlarger'), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body))),
+        const _BottomBar(),
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- the roll's box
+
+class _RollRow extends StatelessWidget {
+  final Roll r;
+  const _RollRow(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    final u = Ui.of(context);
+    final c = u.c;
+    final l = context.l10n;
+    final s = c.selection;
+    final film = c.films[s.filmOf(r)];
+    final overridden = s.film.containsKey(r.key);
+    final count = c.scan!.rolls.length;
+    final tag = BoxChip('${l.rollCount(count)} ▾', filmKey: film?.key ?? r.film, filled: true);
+    return SizedBox(
+      height: 106,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(
+          child: FilmBox(
+            key: const ValueKey('roll-box'),
+            film: film,
+            filmKey: r.film,
+            top: boxTop(l, r, film?.brand ?? ''),
+            exposures: r.exposures,
+            tags: [
+              if (overridden) BoxChip(l.otherFilmTag, filmKey: film?.key ?? r.film),
+              tag,
+            ],
+            semanticLabel: l.rollBoxLabel(r.label, film?.displayTitle ?? r.film, count),
+            onTap: () => openRolls(context),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Tooltip(
+          message: l.rollMoreTip,
+          child: Semantics(
+            button: true,
+            label: l.rollMoreTip,
+            child: SizedBox(
+              width: 44,
+              child: Material(
+                type: MaterialType.transparency,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: C.line2)),
+                child: InkWell(
+                  key: const ValueKey('roll-more'),
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => openRollSheet(context, r),
+                  child: const Center(child: Text('⋯', style: TextStyle(fontFamily: F.mono, fontSize: 18, fontWeight: FontWeight.w700, color: C.ink))),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Broken extends StatelessWidget {
+  final Roll r;
+  const _Broken(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final m = RegExp(r'after (\d+) of (\d+)').firstMatch(r.note);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: C.note, borderRadius: BorderRadius.circular(14)),
+      child: Text([l.brokenLog, if (m != null) l.brokenRewound(m.group(1)!, m.group(2)!), l.nothingToDevelopHere].join(' '),
+          style: const TextStyle(color: C.noteInk, fontSize: 14, height: 1.5)),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- the frame on the enlarger
+
+class _FrameView extends StatelessWidget {
+  final Roll r;
+  final Frame? f;
+  const _FrameView(this.r, this.f);
+
+  @override
+  Widget build(BuildContext context) {
+    final u = Ui.of(context);
+    final l = context.l10n;
+    final v = RollView.of(context, r);
+    final f = this.f;
+    final a = RollActions(context);
+    final w = math.min(MediaQuery.sizeOf(context).width - 58, 460.0);
+    final pw = w - 32, ph = pw * 2 / 3;
+    Widget photo;
+    if (f != null && !f.usable && f.developed) {
+      // a roll with only its prints on the phone: the print itself
+      photo = PrintThumb(LocalFile(f.jpgPath), size: thumbSizeFor(pw));
+    } else if (f == null || !f.usable) {
+      photo = Container(
+        color: const Color(0xFF241D1B),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(16),
+        child: Text(f == null ? '' : (f.state == FrameState.jpeg ? l.shotAsJpeg : l.rawNotOnCard),
+            textAlign: TextAlign.center, style: const TextStyle(color: C.muted, fontSize: 14)),
+      );
+    } else if (v.film != null && v.canDevelop) {
+      // the exposure preview at its own size, as the desktop's (1296 on the longer side), and the frames beside
+      // it read ahead at that size, so a swipe shows the next print at once (idempotent: build is often)
+      u.c.prefetchAround(r, f, film: v.film!.key);
+      photo = PreviewThumb(
+          key: ValueKey('big-${f.read.path}'),
+          frame: f,
+          film: v.film!.key,
+          ev: u.c.selection.totalEv(r, f.name),
+          size: EnlargerController.previewLongEdge,
+          first: true,
+          spinner: false);
+    } else {
+      photo = PrintThumb(f.read, size: thumbSizeFor(pw));
+    }
+    void step(int d) {
+      if (f == null) return;
+      final i = r.frames.indexOf(f) + d;
+      if (i < 0 || i >= r.frames.length) return;
+      u.ui.setFocus(r.key, r.frames[i].name);
+    }
+
+    return Center(
+      child: GestureDetector(
+        onHorizontalDragEnd: (d) {
+          final vx = d.primaryVelocity ?? 0;
+          if (vx < -150) step(1);
+          if (vx > 150) step(-1);
+        },
+        onTap: f != null && f.developed ? () => a.showPrint(r, f) : null,
+        onLongPressStart: f != null && f.usable ? (d) => a.showFrameMenu(r, f, at: d.globalPosition) : null,
+        child: Semantics(
+          label: f == null ? null : [l.frameNo('${f.no}'), if (f.developed) l.frameDeveloped].join(', '),
+          hint: l.swipeFramesHint,
+          onIncrease: () => step(1),
+          onDecrease: () => step(-1),
+          child: Container(
+            key: const ValueKey('enlarger-frame'),
+            width: w,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            decoration: BoxDecoration(
+              color: C.mount,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 36, offset: Offset(0, 16))],
+            ),
+            child: Stack(clipBehavior: Clip.none, children: [
+              SizedBox(width: pw, height: ph, child: ColoredBox(color: const Color(0xFF241D1B), child: photo)),
+              Positioned(left: 2, right: 2, top: -11, height: 6, child: CustomPaint(painter: _RulerPainter())),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: -14,
+                child: f == null ? const SizedBox.shrink() : _Caption(f),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Under the frame: its number, the frame's format (without the film border) and the file's size as it will come out
+/// with the paper's size and border (a print without its RAW, its JPEG's own): „КАДЪР 12 · 3:2 · 5184 × 3456“. The number alone until the size is
+/// known (EnlargerController.learnPrintSize).
+class _Caption extends StatefulWidget {
+  final Frame f;
+  const _Caption(this.f);
+
+  @override
+  State<_Caption> createState() => _CaptionState();
+}
+
+class _CaptionState extends State<_Caption> {
+  String? _asked;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _learn();
+  }
+
+  @override
+  void didUpdateWidget(_Caption old) {
+    super.didUpdateWidget(old);
+    _learn();
+  }
+
+  void _learn() {
+    final f = widget.f;
+    final k = '${f.read.path}|${f.jpgPath}|${f.usable}|${f.developed}';
+    if (_asked == k) return;
+    _asked = k;
+    Ui.of(context).c.learnPrintSize(f);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Ui.of(context).c;
+    final l = context.l10n;
+    final f = widget.f;
+    return ListenableBuilder(
+      listenable: c.printSizes,
+      builder: (context, _) {
+        final st = c.settings;
+        final label = c.printSizes.labelOf(f, half: st.half, border: st.border, decimal: l.decimalMark);
+        final text = label == null ? l.frameCaptionNumber('${f.no}') : l.frameCaption('${f.no}', label.format, label.size);
+        return Text(text, textAlign: TextAlign.center, style: T.mono(9, color: const Color(0xFFD9CBC7), spacing: .9));
+      },
+    );
+  }
+}
+
+/// The ruler above the frame (a tick every 8 px).
+class _RulerPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = const Color(0xFF9C8F8B);
+    for (var x = 0.0; x < size.width; x += 8) {
+      canvas.drawRect(Rect.fromLTWH(x, 0, 1, size.height), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RulerPainter old) => false;
+}
+
+// ---------------------------------------------------------------- the timer
+
+class _Timer extends StatelessWidget {
+  final Roll r;
+  final Frame? f;
+  const _Timer(this.r, this.f);
+
+  /// The phone's buttons step by a third of a stop.
+  static const step = 1 / 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = Ui.of(context);
+    final c = u.c;
+    final l = context.l10n;
+    final s = c.selection;
+    final f = this.f;
+    final on = f != null && f.usable && s.canDevelop(r);
+    final rollEv = s.rollEvOf(r);
+    final frameEv = f == null ? 0.0 : s.frameEv(r, f.name);
+    final total = rollEv + frameEv;
+    final secs = exposureSeconds(total);
+    void nudge(double d) {
+      if (!on) return;
+      s.stepEv(r, f.name, d);
+      u.ui.setFocus(r.key, f.name);
+      u.ui.touch();
+    }
+
+    Widget pm(String t, double d, String label) => Semantics(
+          button: true,
+          enabled: on,
+          label: label,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Material(
+              type: MaterialType.transparency,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.line2)),
+              child: InkWell(
+                key: ValueKey('ev-${d > 0 ? 'plus' : 'minus'}'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: on ? () => nudge(d) : null,
+                child: Center(child: ExcludeSemantics(child: Text(t, style: T.mono(16, color: on ? C.ink : C.faint)))),
+              ),
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(color: C.deep, border: Border.all(color: const Color(0xFF3A211E)), borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        pm('−', -step, l.darkerBy(stops(-step))),
+        Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Semantics(
+              label: l.timerLabel(decimal(l, secs), stops(total)),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: math.min(secs, 59.9)),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeInOutCubic,
+                builder: (context, v, _) => SizedBox(
+                  width: 104,
+                  height: 104,
+                  child: CustomPaint(key: const ValueKey('timer'), painter: DialPainter(remaining: v, run: 0, seconds: l.seconds)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            // the roll's own time and the frame's correction; a tap sets the whole roll's correction
+            InkWell(
+              key: const ValueKey('roll-ev'),
+              borderRadius: BorderRadius.circular(8),
+              onTap: s.canDevelop(r) ? () => openRollEv(context, r) : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(
+                        text: l.rollTime(decimal(l, exposureSeconds(rollEv))),
+                        style: const TextStyle(color: C.accentHi, decoration: TextDecoration.underline, decorationColor: C.accentHi)),
+                    if (f != null) TextSpan(text: ' · ${l.frameStops(stops(frameEv))}'),
+                  ]),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11.5, color: C.muted),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        pm('+', step, l.lighterBy(stops(step))),
+      ]),
+    );
+  }
+}
+
+/// “The whole roll”: its correction, added to each frame's own.
+Future<void> openRollEv(BuildContext context, Roll r) => showSheet<void>(context, (context) {
+      final u = Ui.of(context);
+      final s = u.c.selection;
+      final l = context.l10n;
+      final ev = s.rollEvOf(r);
+      void step(double d) {
+        s.stepRollEv(r, d);
+        u.ui.touch();
+      }
+
+      Widget b(String t, double d, String label) => Semantics(
+            button: true,
+            label: label,
+            child: OutlineButton(t, height: 48, onTap: () => step(d)),
+          );
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SheetHead(title: l.wholeRoll, kicker: Text(l.roll(r.label).toUpperCase(), style: T.kicker)),
+            const SizedBox(height: 10),
+            Text(l.rollEvExplain, style: const TextStyle(fontSize: 14, height: 1.5, color: C.soft)),
+            const SizedBox(height: 16),
+            Row(children: [
+              b('−½', -.5, l.darkerBy(stops(-.5))),
+              const SizedBox(width: 6),
+              b('−⅓', -1 / 3, l.darkerBy(stops(-1 / 3))),
+              Expanded(
+                child: Column(children: [
+                  Text(stops(ev), key: const ValueKey('roll-ev-value'), style: T.mono(22, color: C.ink, weight: FontWeight.w600)),
+                  Text(l.secondsShort(decimal(l, exposureSeconds(ev))), style: const TextStyle(fontSize: 12, color: C.muted)),
+                ]),
+              ),
+              b('+⅓', 1 / 3, l.lighterBy(stops(1 / 3))),
+              const SizedBox(width: 6),
+              b('+½', .5, l.lighterBy(stops(.5))),
+            ]),
+            if (ev != 0) ...[
+              const SizedBox(height: 12),
+              Center(child: TextButton(onPressed: () => step(-ev), child: Text(l.backToZero, style: const TextStyle(color: C.accentHi)))),
+            ],
+          ]),
+        ),
+      );
+    });
+
+// ---------------------------------------------------------------- the roll's frames
+
+class _Frames extends StatefulWidget {
+  final Roll r;
+  final Frame? focus;
+  const _Frames(this.r, this.focus);
+
+  @override
+  State<_Frames> createState() => _FramesState();
+}
+
+class _FramesState extends State<_Frames> {
+  final _scroll = ScrollController();
+  static const _w = 86.0;
+
+  @override
+  void didUpdateWidget(_Frames old) {
+    super.didUpdateWidget(old);
+    if (old.focus?.name != widget.focus?.name || old.r.key != widget.r.key) _reveal();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal(jump: true);
+  }
+
+  void _reveal({bool jump = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final f = widget.focus;
+      if (!mounted || !_scroll.hasClients || f == null) return;
+      final i = widget.r.frames.indexOf(f);
+      final view = _scroll.position.viewportDimension;
+      final x = (i * (_w + 6) - (view - _w) / 2).clamp(0.0, _scroll.position.maxScrollExtent);
+      if (jump) {
+        _scroll.jumpTo(x);
+      } else {
+        _scroll.animateTo(x, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = Ui.of(context);
+    final c = u.c;
+    final l = context.l10n;
+    final r = widget.r;
+    final s = c.selection;
+    final chosen = s.of(r).length;
+    void sel({required bool all, bool onlyNew = false}) {
+      s.selectFrames(r, all: all, onlyNew: onlyNew);
+      u.ui.touch();
+    }
+
+    Widget link(String t, VoidCallback f) => InkWell(
+          onTap: s.canDevelop(r) ? f : null,
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Text(t, style: TextStyle(fontSize: 12.5, color: s.canDevelop(r) ? C.accentHi : C.faint)),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Expanded(
+          child: Text('${l.framesKicker} · ${l.chosenOf(chosen, r.frames.length)}'.toUpperCase(),
+              key: const ValueKey('frames-count'), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.mono(10, spacing: .8)),
+        ),
+        link(l.all, () => sel(all: true)),
+        const SizedBox(width: 4),
+        link(l.notDeveloped, () => sel(all: true, onlyNew: true)),
+        const SizedBox(width: 4),
+        link(l.none, () => sel(all: false)),
+      ]),
+      const SizedBox(height: 4),
+      Container(
+        height: 92,
+        decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(12)),
+        clipBehavior: Clip.antiAlias,
+        child: ListView.separated(
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.all(6),
+          itemCount: r.frames.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 6),
+          itemBuilder: (context, i) => _FrameChip(r, r.frames[i], focused: r.frames[i].name == widget.focus?.name),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _FrameChip extends StatelessWidget {
+  final Roll r;
+  final Frame f;
+  final bool focused;
+  const _FrameChip(this.r, this.f, {required this.focused});
+
+  @override
+  Widget build(BuildContext context) {
+    final u = Ui.of(context);
+    final s = u.c.selection;
+    final l = context.l10n;
+    final a = RollActions(context);
+    final on = s.of(r).contains(f.name);
+    final ev = s.frameEv(r, f.name);
+    final printOnly = !f.usable && f.developed;
+    final state = f.developed ? l.stateDeveloped : (!f.usable ? (f.state == FrameState.jpeg ? l.stateJpeg : l.stateNoRaw) : null);
+    Widget img = f.usable ? PrintThumb(f.read, size: 480) : (printOnly ? PrintThumb(LocalFile(f.jpgPath), size: 480) : const SizedBox.expand());
+    if (f.developed && !on) {
+      // a developed frame, not chosen again: paler (saturate .5, brightness .75)
+      img = ColorFiltered(colorFilter: ColorFilter.matrix(_dim), child: img);
+    }
+    final tick = !f.usable
+        ? null
+        : Semantics(
+            button: true,
+            checked: on,
+            label: l.selectFrame(f.no),
+            child: GestureDetector(
+              key: ValueKey('check-${r.key}-${f.name}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => a.toggleFrame(r, f),
+              child: SizedBox(
+                width: 36,
+                height: 36,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: on
+                        ? Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(5)),
+                            alignment: Alignment.center,
+                            child: tickIcon(),
+                          )
+                        : Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: const Color(0x8C0A0505),
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(color: const Color(0xFF8C6F68), width: 1.5),
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          );
+    return Semantics(
+      button: true,
+      selected: focused,
+      label: [l.frameNo('${f.no}'), ?state, if (ev != 0) l.frameStops(stops(ev))].join(', '),
+      child: GestureDetector(
+        key: ValueKey('frame-${r.key}-${f.name}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => u.ui.setFocus(r.key, f.name),
+        onLongPressStart: f.usable ? (d) => a.showFrameMenu(r, f, at: d.globalPosition) : null,
+        child: Container(
+          width: 86,
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: focused ? C.accent : Colors.transparent, width: 2),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: SizedBox(
+                width: 78,
+                height: 52,
+                child: Opacity(
+                  opacity: f.usable || printOnly ? 1 : .35,
+                  child: Stack(fit: StackFit.expand, children: [
+                    const ColoredBox(color: Color(0xFF2A2422)),
+                    ExcludeSemantics(child: img),
+                    if (state != null)
+                      Positioned(
+                        left: 3,
+                        right: 3,
+                        bottom: 3,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(color: const Color(0xC70A0505), borderRadius: BorderRadius.circular(4)),
+                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            if (f.developed) ...[tickIcon(color: C.ink, size: 8), const SizedBox(width: 3)],
+                            Flexible(
+                              child: Text(state,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: C.ink, height: 1.3)),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ?tick,
+                  ]),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text('${f.no}${ev != 0 ? ' ${stops(ev)}' : ''}', maxLines: 1, style: T.mono(9, color: C.amber)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  static final _dim = () {
+    // saturate(.5) then brightness(.75)
+    const t = .5, b = .75;
+    return <double>[
+      (.213 + .787 * t) * b, (.715 - .715 * t) * b, (.072 - .072 * t) * b, 0, 0, //
+      (.213 - .213 * t) * b, (.715 + .285 * t) * b, (.072 - .072 * t) * b, 0, 0,
+      (.213 - .213 * t) * b, (.715 - .715 * t) * b, (.072 + .928 * t) * b, 0, 0,
+      0, 0, 0, 1, 0,
+    ];
+  }();
+}
+
+// ---------------------------------------------------------------- the bottom
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final u = Ui.of(context);
+    final c = u.c;
+    final l = context.l10n;
+    final scan = c.scan;
+    final st = c.settings;
+    final ch = scan == null ? null : c.selection.chosen(scan.rolls);
+    final n = ch?.todo ?? 0;
+    final summary = [
+      st.half ? l.paperHalf : l.paperFull,
+      speedWord(l, st.speed),
+      if (st.dust) l.extraDust,
+      if (st.border) l.extraBorder,
+      if (st.date) l.extraDate,
+      if (st.contactSheet) l.extraSheet,
+    ].join(' · ');
+    return Container(
+      decoration: const BoxDecoration(color: Color(0xFF0D0706), border: Border(top: BorderSide(color: C.rule))),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+      child: SafeArea(
+        top: false,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text(summary, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: C.muted))),
+            const SizedBox(width: 8),
+            InkWell(
+              key: const ValueKey('print-settings'),
+              onTap: () => openPrintSheet(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(l.printSettingsLink,
+                    style: const TextStyle(fontSize: 12, color: C.accentHi, decoration: TextDecoration.underline, decorationColor: C.accentHi)),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          MainButton(
+            n == 0 ? l.nothingChosen : l.exposeFrames(n),
+            key: const ValueKey('expose'),
+            onTap: n == 0 || c.busy != null ? null : () => startDeveloping(context),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Light / Moderate / Fast, in the summary's words.
+String speedWord(AppLocalizations l, String speed) => switch (speed) {
+      'light' => l.speedLightLower,
+      'medium' => l.speedMediumLower,
+      _ => l.speedFastLower,
+    };
+
+/// The roll's whole check, for the list of rolls.
+CheckState rollCheck(Selection s, Roll r) {
+  final n = s.of(r).length;
+  return n == 0 ? CheckState.off : (n >= r.usable.length ? CheckState.on : CheckState.some);
+}

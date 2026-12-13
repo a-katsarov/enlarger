@@ -4,6 +4,7 @@
 // The window's small parts (gui/app.css): buttons, segmented switches, checks, badges, panels, options.
 import 'package:material_ui/material_ui.dart';
 
+import '../format.dart';
 import '../l10n.dart';
 import '../theme.dart';
 
@@ -376,8 +377,7 @@ class EvStepper extends StatelessWidget {
   const EvStepper({super.key, required this.label, required this.onMinus, required this.onPlus});
 
   /// “Frame 07 · EV +0.3”
-  static String frameLabel(AppLocalizations l, int no, double ev) =>
-      l.evFrame(no.toString().padLeft(2, '0'), '${ev > 0 ? '+' : ''}${ev.toStringAsFixed(1)}');
+  static String frameLabel(AppLocalizations l, int no, double ev) => l.evFrame(no.toString().padLeft(2, '0'), stops(ev));
 
   @override
   Widget build(BuildContext context) {

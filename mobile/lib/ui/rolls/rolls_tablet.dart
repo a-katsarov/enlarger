@@ -81,7 +81,7 @@ class _RollsTabletState extends State<RollsTablet> {
   }
 
   Widget _rollSliver(BuildContext context, Roll r) {
-    final key = ValueKey('roll-${r.number}-${r.origin.name}');
+    final key = ValueKey('roll-${r.key}-${r.origin.name}');
     if (r.broken) {
       return SliverPadding(
         key: key,
@@ -91,7 +91,7 @@ class _RollsTabletState extends State<RollsTablet> {
     }
     final u = Ui.of(context);
     final v = RollView.of(context, r);
-    final open = u.ui.open.contains(r.number);
+    final open = u.ui.open.contains(r.key);
     final thumb = (u.c.settings.thumbSize == 'l' ? 420 : u.c.settings.thumbSize == 'm' ? 260 : 160).toDouble();
     final toolsH = MediaQuery.textScalerOf(context).scale(48) + 16;
     return SliverPadding(
@@ -157,7 +157,7 @@ class _RollHead extends StatelessWidget {
         ...rollButtons(context, v, withCheck: false),
         const SizedBox(width: 4),
         _FramesBtn(open: open, onTap: () {
-          if (!u.ui.open.remove(r.number)) u.ui.open.add(r.number);
+          if (!u.ui.open.remove(r.key)) u.ui.open.add(r.key);
           u.ui.touch();
         }),
         ?rollCheck(context, v),

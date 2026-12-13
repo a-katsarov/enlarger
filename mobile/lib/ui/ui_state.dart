@@ -15,26 +15,40 @@ import '../domain/models.dart';
 import 'develop/dev_session.dart';
 import 'media/loader.dart';
 import 'platform/screen.dart';
+import 'updates.dart';
 
 class UiState extends ChangeNotifier {
-  /// Phone: the roll whose screen is open (null: the list).
-  int? phoneRoll;
+  /// Phone: the roll whose screen is open, by its key ([Roll.key]; null: the list).
+  String? phoneRoll;
 
-  /// Tablet: the rolls opened with “Frames” (their prints in the tray).
-  final Set<int> open = {};
+  /// Tablet: the rolls opened with “Frames” (their prints in the tray), by their keys.
+  final Set<String> open = {};
 
   /// The focused frame (one in the whole app): the one the roll's EV stepper corrects. Tapping a photo
   /// focuses it; it never changes what is chosen.
-  ({int roll, String name})? focus;
+  ({String roll, String name})? focus;
 
-  void setFocus(int roll, String name) {
+  /// [roll]: the roll's key ([Roll.key]).
+  void setFocus(String roll, String name) {
     if (focus?.roll == roll && focus?.name == name) return;
     focus = (roll: roll, name: name);
     notifyListeners();
   }
 
   /// The focused frame's name if it is on roll [roll].
-  String? focusIn(int roll) => focus?.roll == roll ? focus!.name : null;
+  String? focusIn(String roll) => focus?.roll == roll ? focus!.name : null;
+
+  /// What the store said about a new version (null: not asked, or no answer).
+  StoreUpdate? update;
+
+  /// Where new versions come from: 'play', or 'none' (F-Droid and the App Store update the app themselves).
+  String updateStore = 'none';
+
+  /// The move of the prints to their new folder was offered in this start of the app.
+  bool moveOffered = false;
+
+  /// Asking for the latest release now.
+  bool updateChecking = false;
 
   /// The develop run shown (darkroom, then lights on), until “Develop more”.
   DevSession? get session => _session;
@@ -126,6 +140,9 @@ class Ui extends InheritedNotifier<Listenable> {
     assert(u != null, 'no Ui above');
     return u!;
   }
+
+  /// The controller and UI state if there are any above (film boxes drawn outside the app: tests).
+  static Ui? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<Ui>();
 
   /// Outside build (callbacks, lifecycle): the same, without depending on changes.
   static Ui read(BuildContext context) {

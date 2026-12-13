@@ -122,7 +122,8 @@ Future<List<String>> tree(Directory d) async {
   return out..sort();
 }
 
-String stampless(String s) => s.replaceAll(RegExp(r'# rewound \d{4}-\d\d-\d\d \d\d:\d\d:\d\d'), '# rewound WHEN');
+String stampless(String s) => s.replaceAllMapped(
+    RegExp(r'# (rewound|reopened) \d{4}-\d\d-\d\d \d\d:\d\d:\d\d'), (m) => '# ${m.group(1)} WHEN');
 
 void main() {
   final films = FilmCatalog.parse(File('test/fixtures/films.json').readAsStringSync(),
@@ -227,6 +228,58 @@ void main() {
           await b.delete(recursive: true);
         }
       });
+
+      test('putting the last roll back in the camera writes the same as the Python', () async {
+        if (!havePython) {
+          markTestSkipped('the desktop project\'s Python is not here');
+          return;
+        }
+        final last = numbers.reduce((x, y) => x > y ? x : y);
+        var putBack = 0;
+        for (final cfgText in [
+          // the camera's settings with the last roll rewound, and with it loaded and counted further than its frames
+          'filmroll.loaded = 0\r\nfilmroll.roll = $last\r\nfilmroll.shot = 2\r\n',
+          'filmroll.loaded = 1\nfilmroll.roll = $last\nfilmroll.shot = 30\nfilmroll.lastfile = 9001\n',
+          null,
+        ]) {
+          final a = await Directory.systemTemp.createTemp('mfilm-py-');
+          final b = await Directory.systemTemp.createTemp('mfilm-dart-');
+          try {
+            for (final d in [a, b]) {
+              await buildManifest(s.value(), d);
+              if (cfgText != null) {
+                await Directory('${d.path}/card/ML/SETTINGS').create(recursive: true);
+                await File('${d.path}/card/ML/SETTINGS/FILMOS.CFG').writeAsString(cfgText);
+              }
+            }
+            final ops = CardOps(library: DirectoryLibrary('${b.path}/lib'));
+            final bCard = DirectoryTree('${b.path}/card');
+            for (final n in numbers) {
+              final dry = await runPy(['reopen', '--card', '${a.path}/card', '--roll', '$n', '--out', '${a.path}/lib', '--dry-run']) as Map;
+              final ddry = await ops.reopen(bCard, n, dry: true);
+              expect(ddry.error, dry['error'], reason: 'reopen plan $n');
+              if (dry['error'] == null) {
+                expect((ddry.shot, ddry.shotNow, ddry.wasRewound), (dry['shot'], dry['shot_now'], dry['was_rewound']), reason: 'reopen plan $n');
+                expect(ddry.removed, dry['removed'], reason: 'reopen plan $n');
+              }
+              final py = await runPy(['reopen', '--card', '${a.path}/card', '--roll', '$n', '--out', '${a.path}/lib']) as Map;
+              final dart = await ops.reopen(bCard, n);
+              expect((dart.reopened, dart.error), (py['reopened'] == true, py['error']), reason: 'reopen $n');
+              if (dart.reopened) putBack++;
+            }
+            expect(await tree(Directory('${b.path}/card')), await tree(Directory('${a.path}/card')));
+            for (final f in await tree(Directory('${a.path}/card'))) {
+              if (!RegExp(r'\.(TXT|CFG)$', caseSensitive: false).hasMatch(f)) continue;
+              expect(stampless(File('${b.path}/card/$f').readAsStringSync()), stampless(File('${a.path}/card/$f').readAsStringSync()),
+                  reason: f);
+            }
+          } finally {
+            await a.delete(recursive: true);
+            await b.delete(recursive: true);
+          }
+        }
+        if (s.key == 'synthetic') expect(putBack, greaterThan(0), reason: 'a roll went back in the camera at least once');
+      }, timeout: const Timeout(Duration(minutes: 4)));
     });
   }
 }

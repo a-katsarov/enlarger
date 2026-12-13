@@ -16,11 +16,14 @@ class FailedList extends StatelessWidget {
 
   /// Under the safelight (red tones) or with the lights on.
   final bool dark;
-  const FailedList(this.session, {super.key, this.dark = false});
+
+  /// Only what was skipped (the failed frames are shown on their own, with “Again”).
+  final bool infosOnly;
+  const FailedList(this.session, {super.key, this.dark = false, this.infosOnly = false});
 
   @override
   Widget build(BuildContext context) {
-    final fails = session.failures.toList();
+    final fails = infosOnly ? <FrameDone>[] : session.failures.toList();
     final infos = session.infos;
     if (fails.isEmpty && infos.isEmpty) return const SizedBox.shrink();
     final l = context.l10n;
@@ -48,7 +51,7 @@ class FailedList extends StatelessWidget {
                     TextSpan(
                         text: '${l.frameNo(two(f.frame.no))} · ${f.frame.name}: ',
                         style: TextStyle(fontWeight: FontWeight.w700, color: dark ? C.darkHi : C.ink)),
-                    TextSpan(text: _why(l, f)),
+                    TextSpan(text: failureText(l, f)),
                   ]),
                   style: TextStyle(color: text, fontSize: 13),
                 ),
@@ -69,7 +72,7 @@ class FailedList extends StatelessWidget {
 }
 
 /// The reason without Dart's "Exception: " wrapping; a RAW the card no longer has, in words.
-String _why(AppLocalizations l, FrameDone f) {
+String failureText(AppLocalizations l, FrameDone f) {
   if (f.errorCode == 'not_found') return l.rawNotOnCard;
   final t = (f.error ?? '').trim().replaceFirst(RegExp(r'^(Exception|StorageException|FileSystemException): '), '');
   return t.isEmpty ? l.unknownError : t;

@@ -47,8 +47,8 @@ class RollView {
   /// A frame's own exposure correction.
   double frameEv(String name) => _s.frameEv(r, name);
 
-  /// What a frame is developed with (its own correction); 0 when it cannot be developed.
-  double effectiveEv(String name) => canDevelop && film != null ? _s.frameEv(r, name) : 0;
+  /// What a frame is developed with (the roll's correction and its own); 0 when it cannot be developed.
+  double effectiveEv(String name) => canDevelop && film != null ? _s.totalEv(r, name) : 0;
 
   /// The focused frame, if it is one of this roll's usable frames.
   Frame? get focused => focus == null ? null : r.usable.where((f) => f.name == focus).firstOrNull;
@@ -64,11 +64,11 @@ class RollView {
       r,
       own,
       film,
-      s.film.containsKey(r.number),
+      s.film.containsKey(r.key),
       s.of(r),
-      s.redo.contains(r.number),
+      s.redo.contains(r.key),
       can,
-      u.ui.focusIn(r.number),
+      u.ui.focusIn(r.key),
       s,
     );
   }
@@ -310,8 +310,8 @@ class RollTools extends StatelessWidget {
 
     final stepper = EvStepper(
       label: ff != null ? EvStepper.frameLabel(l, ff.no, v.frameEv(ff.name)) : l.evOff,
-      onMinus: ff != null ? () => step(-0.3) : null,
-      onPlus: ff != null ? () => step(0.3) : null,
+      onMinus: ff != null ? () => step(-1 / 3) : null,
+      onPlus: ff != null ? () => step(1 / 3) : null,
     );
     final sizes = Seg<String>(
       small: true,
@@ -460,7 +460,7 @@ class FrameTile extends StatelessWidget {
     final canPreview = film != null && v.canDevelop;
     final preview =
         canPreview &&
-        (focused || own != 0 || Ui.read(context).ui.previews.cached(PreviewThumb.keyFor(f, film.key, eff, thumbSize)));
+        (focused || eff != 0 || Ui.read(context).ui.previews.cached(PreviewThumb.keyFor(f, film.key, eff, thumbSize)));
     final photo = preview
         ? PreviewThumb(frame: f, film: film.key, ev: eff, size: thumbSize, first: focused)
         : PrintThumb(f.read, size: thumbSize);
@@ -515,7 +515,7 @@ class FrameTile extends StatelessWidget {
                     checked: on,
                     label: l.selectFrame(f.no),
                     child: GestureDetector(
-                      key: ValueKey('check-${v.r.number}-${f.name}'),
+                      key: ValueKey('check-${v.r.key}-${f.name}'),
                       behavior: HitTestBehavior.opaque,
                       onTap: () => a.toggleFrame(v.r, f),
                       child: SizedBox(
@@ -595,7 +595,7 @@ class FrameTile extends StatelessWidget {
       ].join(', '),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => u.ui.setFocus(v.r.number, f.name),
+        onTap: () => u.ui.setFocus(v.r.key, f.name),
         onLongPressStart: (d) => a.showFrameMenu(v.r, f, at: d.globalPosition),
         child: Transform.rotate(angle: on || focused ? 0 : frameTilt(f.no), child: print),
       ),

@@ -7,12 +7,15 @@
 //   mfdev develop RAW OUT.jpg --data DIR --film KEY [--ev E] [--half] [--dust] [--border]
 //                 [--date] [--when "YYYY-MM-DD HH:MM:SS"] [--demosaic AHD] [--quality 95]
 //                 [--seed N] [--threads N] [--dump DIR] [--rgb OUT.npy]
+//                 [--lut FILE.cube --lut-input logc3|slog3|slog3sg3|cineon|rec709|srgb|linear]
+//                 [--profile '{"grain_size": 1.2, "film_wb": true, ...}']  (core/src/profile.h)
 //   mfdev preview RAW OUT.jpg --data DIR --film KEY [--ev E] [--long-edge N] [--rgb OUT.npy]
+//                 [--lut FILE.cube --lut-input ...] [--profile JSON]
 //   mfdev embedded RAW OUT.jpg
 //
 // --dump writes each step's result as .npy (linear, exposed, sensor, chroma, soften, edge, glow,
 // grain0-2, print); --rgb the final pixels before JPEG.
-#include <sys/resource.h>
+#include "peak_rss.h"
 
 #include <chrono>
 #include <cstdio>
@@ -78,6 +81,9 @@ int main(int argc, char** argv) {
     else if (a == "--rgb") rgb_path = next();
     else if (a == "--long-edge") long_edge = std::stoi(next());
     else if (a == "--film-note") o.film_note = next();
+    else if (a == "--lut") o.lut = next();
+    else if (a == "--lut-input") o.lut_input = next();
+    else if (a == "--profile") o.profile = profile_from_json(Json::parse(next()));
     else throw std::runtime_error("unknown option " + a);
   }
   auto t0 = std::chrono::steady_clock::now();
@@ -115,7 +121,7 @@ int main(int argc, char** argv) {
     if (cmd == "develop") {
       info = develop_frame(raw, out, o, pr, dump_dir.empty() ? nullptr : &d, &px);
     } else if (cmd == "preview") {
-      std::vector<uint8_t> j = preview_jpeg(raw, o.film, o.ev, long_edge, o.data_dir, pr, &px);
+      std::vector<uint8_t> j = preview_jpeg(raw, o.film, o.ev, long_edge, o.data_dir, pr, &px, o.lut, o.lut_input, o.profile, o.lut_max_size);
       write_file_atomic(out, j);
       info = "{\"w\": " + std::to_string(px.w) + ", \"h\": " + std::to_string(px.h) + "}";
     } else {
@@ -123,9 +129,7 @@ int main(int argc, char** argv) {
     }
     if (!rgb_path.empty()) npy(rgb_path, "|u1", px.d.data(), px.d.size(), {px.h, px.w, 3});
     double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    struct rusage ru;
-    getrusage(RUSAGE_SELF, &ru);
-    std::printf("%s\n{\"wall\": %.2f, \"peak_rss_mb\": %.0f}\n", info.c_str(), secs, ru.ru_maxrss / 1024.0);
+    std::printf("%s\n{\"wall\": %.2f, \"peak_rss_mb\": %.0f}\n", info.c_str(), secs, peak_rss_mb());
   } catch (const std::exception& e) {
     std::fprintf(stderr, "mfdev: %s\n", e.what());
     return 1;
