@@ -73,6 +73,9 @@ endif()
 
 # ------------------------------------------------------------------ LibRaw (as rawpy builds it: libraw_r)
 file(GLOB LIBRAW_SRC ${TP}/LibRaw/src/*.cpp ${TP}/LibRaw/src/*/*.cpp)
+# without the *_ph.cpp placeholders (the empty stand-ins for a LibRaw without postprocessing): they define
+# dcraw_process() and the rest a second time, which GNU ld lets pass but Apple's ld refuses (duplicate symbol)
+list(FILTER LIBRAW_SRC EXCLUDE REGEX "_ph\\.cpp$")
 add_library(raw_r STATIC ${LIBRAW_SRC})
 target_include_directories(raw_r PUBLIC ${TP}/LibRaw)
 target_compile_definitions(raw_r PUBLIC LIBRAW_NODLL PRIVATE USE_X3FTOOLS USE_6BY9RPI USE_JPEG)
