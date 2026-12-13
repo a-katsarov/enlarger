@@ -159,7 +159,7 @@ class Roll {
   /// The log files the roll was read from (paths in the card's or the library's tree).
   final List<String> logs;
 
-  /// Only its prints are on the phone: no RAW copy and no log (the Darkrooms PRD 1a, work without the card).
+  /// Only its prints are on the phone: no RAW copy and no log, so the roll can be looked at without the card.
   /// Its frames are the prints, looked at, never developed again; its number and date come from the
   /// folder's name, its film from the prints' EXIF description.
   final bool rawless;

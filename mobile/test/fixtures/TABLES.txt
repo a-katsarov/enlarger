@@ -1,9 +1,9 @@
 # file, film stock, made from, SHA-256 (tools/gentables.py)
 # "lut": adapted from a film emulation table by Pat David, CC BY-SA 4.0, and licensed the same
-# (https://creativecommons.org/licenses/by-sa/4.0/). THIRD_PARTY says what was changed.
+# (https://creativecommons.org/licenses/by-sa/4.0/). TABLES-NOTICE.txt says what was changed.
 # "spektrafilm": derived from spektrafilm by Andrea Volpato, https://github.com/andreavolpato/spektrafilm,
-# CC BY-SA 4.0, and licensed the same; rendered and changed by M-Film (SPEKTRAFILM_CHANGELOG.txt).
-# "look": mixed from M-Film's own film model.
+# CC BY-SA 4.0, and licensed the same; rendered and changed by M-Film (TABLES-NOTICE.txt).
+# "look": mixed from M-Film's own film model, part of M-Film and under the GNU GPL (TABLES-NOTICE.txt).
 # "reference": built from a paired shot of the real film, which the film stock is measured against
 # (ml-dev/references).
 LOOK00.LUT  portra400        spektrafilm                                c39c3c00a4e376b9c39fd8c6a3f5baa61bd96513550ee49d8333b04b903536a5

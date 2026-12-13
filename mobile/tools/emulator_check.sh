@@ -19,7 +19,7 @@ CORE="$(cd "$M/../core" && pwd)"
 SDK="${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}"
 ADB="$SDK/platform-tools/adb"
 FLUTTER="${FLUTTER:-$HOME/development/flutter/bin/flutter}"
-PKG=dev.mfilm.mfilm_enlarger
+PKG=org.katsarov.enlarger
 OUT="$1"; shift
 RAWS=(); JOB='{}'
 while [ $# -gt 0 ]; do

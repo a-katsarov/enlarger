@@ -230,7 +230,8 @@ test('no key in this build: told of, never installed, nothing fetched', async ()
   assert.strictEqual((await u.apply()).error, 'no_key');
   assert.ok(!f.asked.some((a) => a.url.startsWith(DL)));
   assert.strictEqual(fs.readFileSync(p, 'utf8'), 'the old one');
-  assert.strictEqual(PUBLIC_KEY, '', "the owner's key goes here once made (minisign -G)");
+  // the owner's key (made 13.12.2026, minisign 0.12): an Ed25519 key the updater takes
+  assert.strictEqual(parsePublicKey(PUBLIC_KEY).key.asymmetricKeyType, 'ed25519', "the owner's minisign key, an Ed25519 public key");
 });
 
 test('no signature in the release: not installed, the AppImage not fetched', async () => {

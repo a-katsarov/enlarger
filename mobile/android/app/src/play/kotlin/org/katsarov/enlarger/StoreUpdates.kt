@@ -4,7 +4,7 @@
 // A new version from Google Play (the `play` build): Play's In-App Updates, lib/ui/updates.dart. The app asks
 // the Play app on the phone (no permission of its own, no internet of its own); Play downloads the new version
 // while the app is used (a flexible update) and installs it when the user restarts into it.
-package dev.mfilm.mfilm_enlarger
+package org.katsarov.enlarger
 
 import android.app.Activity
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory

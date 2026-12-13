@@ -8,5 +8,6 @@
 | rawpy | 0.28.0: `data_helper.h` (the black levels) and the way `apply_params` sets LibRaw up, ported in part (`src/raw.cpp`) | — | MIT (`RAWPY_LICENSE.txt`) |
 | Pillow | 11.1.0: Resample.c, Reduce.c, BoxBlur.c, Draw.c ported in part (`src/pil.cpp`) | — | MIT-CMU / HPND (`PILLOW_LICENSE.txt`) |
 
-The film tables in `core/data/tables/` carry their own licences (CC BY-SA 4.0), listed in
-`core/data/tables/TABLES.txt`.
+The film tables in `core/data/tables/` carry their own licences: 62 are under CC BY-SA 4.0 (Pat David's tables
+and spektrafilm's) and the 6 "look" tables, mixed from M-Film's own film model, are under the GNU GPL. Which is which,
+with the credits and the changes, is in `core/data/tables/TABLES-NOTICE.txt`.

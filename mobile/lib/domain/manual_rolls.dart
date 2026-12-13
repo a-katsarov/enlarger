@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
-// Other makes' cameras (the Darkrooms PRD: “Other brands”; desktop/sources.py unrolled, load_roll,
+// Cameras of other makes (as in desktop/sources.py: unrolled, load_roll,
 // unload_roll): RAW photos on a card that no roll's log names can be loaded by hand as a roll: a film and up
 // to 36 photos, in the order they were shot. The roll is kept in the app's files (nothing on the card
 // changes), gets the next free number and a folder NNN-YYYY-MM-DD like any other, stays after it is developed,

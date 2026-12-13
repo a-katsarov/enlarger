@@ -12,7 +12,7 @@
 // (counted again once the app is opened): past them onTimeout asks the run to stop after the frame in the
 // developer, says why in a notification of its own, and the service stops at once, as Android requires (it
 // would otherwise end the app).
-package dev.mfilm.mfilm_enlarger
+package org.katsarov.enlarger
 
 import android.Manifest
 import android.app.Activity
@@ -37,7 +37,7 @@ class DevelopService : Service() {
     companion object {
         const val CHANNEL_ID = "develop"
         const val NOTE_ID = 4720
-        const val ACTION_STOP = "dev.mfilm.mfilm_enlarger.STOP_AFTER_FRAME"
+        const val ACTION_STOP = "org.katsarov.enlarger.STOP_AFTER_FRAME"
         const val EXTRA_REASON = "reason"            // "timeout": Android's time for the service is up
         const val TIMEOUT_NOTE_ID = 4722
     }

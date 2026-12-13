@@ -7,7 +7,7 @@
 //     files are then listed, read, written, deleted and copied by paths relative to the picked folder;
 //   * storage volume / USB events (a drive put in or taken out) on an event channel;
 //   * prints published into Pictures/M-Film through MediaStore (seen by the gallery), and trashed there.
-package dev.mfilm.mfilm_enlarger
+package org.katsarov.enlarger
 
 import android.Manifest
 import android.app.Activity

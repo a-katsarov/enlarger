@@ -3,7 +3,7 @@
 //
 // The `fdroid` build: no Google libraries, and nothing to ask; F-Droid updates the app itself
 // (lib/ui/updates.dart then offers nothing).
-package dev.mfilm.mfilm_enlarger
+package org.katsarov.enlarger
 
 import android.app.Activity
 import io.flutter.plugin.common.BinaryMessenger

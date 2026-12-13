@@ -33,7 +33,7 @@ body:
     id: link
     attributes:
       label: Link to the files
-      description: A share link (Google Drive, Dropbox, WeTransfer or similar). TIFF or PNG preferred.
+      description: A share link (Google Drive, Dropbox, WeTransfer or similar). TIFF or PNG preferred. This issue is public, so anyone can open the link while it is shared. Stop sharing once we answer that the files are downloaded.
     validations:
       required: true
   - type: textarea

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
-// “Film for roll 002” (B4, the Darkrooms PRD: changing the roll's film): a warning that the camera shot
+// “Film for roll 002” (B4, another film for a roll): a warning that the camera shot
 // with the settings for the roll's own film (white balance, speed, exposure), so another film will not look
 // as true; a search among all the films and sections by kind; the films as their boxes, the roll's own
 // marked “in the camera” and back with one tap; “Develop with Ektar 100”.

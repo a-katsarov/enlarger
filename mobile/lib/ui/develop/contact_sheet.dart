@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
-// The contact sheet as a file (the Darkrooms PRD: “Contact sheet as a file”): one JPEG with every print of
+// The contact sheet as a file: one JPEG with every print of
 // the roll as a small picture, its number under it, and a line with the roll, the film and the date; in the
 // roll's folder beside the prints (in the gallery on Android), named NNN-YYYY-MM-DD-contact.jpg. Drawn with
 // Flutter's own canvas; Android encodes it as JPEG (SystemChannel.kt). Where the system cannot, it is kept

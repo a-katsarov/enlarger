@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
-// A camera on a USB cable as a source, read only (the Darkrooms PRD: “Camera by cable”). The rolls are read
+// A camera on a USB cable as a source, read only. The rolls are read
 // and developed from it as from a card; rewinding, putting a roll back and deleting stay with the card.
 //
 // The platform's part is behind [CameraAccess]:

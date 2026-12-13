@@ -53,9 +53,12 @@ A scan is useful when it shows the grain as the film made it. Please send it onl
 2. Open an issue with the **Film scan for grain measuring** form
    ([new issue](https://github.com/a-katsarov/enlarger/issues/new?template=film-scan.yml)) and paste the link and the
    details above.
+3. **Issues are public, and so is the link in yours: anyone can open it while it is shared.** We answer in the
+   issue as soon as we have downloaded the files. Then stop sharing them (or delete the share), and the link leads
+   nowhere. Send only frames you are happy for others to see in that time.
 
-You keep the copyright of your scans. By sending them, you agree that we use them to measure the film's grain. Your
-scans are not published, and neither are crops of them. This repository publishes only:
+You keep the copyright of your scans. By sending them, you agree that we use them to measure the film's grain. We do
+not publish your scans or crops of them. This repository publishes only:
 
 - [registry.json](../../desktop/filmcheck/grain/registry.json): every scan we use, with its source and your credit, and
   the position, size and tone of each area we measured;

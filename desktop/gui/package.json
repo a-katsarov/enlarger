@@ -2,7 +2,7 @@
   "name": "enlarger",
   "productName": "Enlarger",
   "desktopName": "enlarger.desktop",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Develops M-Film rolls from the card at every pixel of the RAW. Not part of M-Film, and not made by its developers.",
   "main": "main.js",
   "license": "GPL-3.0-or-later",
@@ -19,9 +19,9 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "org.mfilm.enlarger",
+    "appId": "org.katsarov.enlarger",
     "productName": "Enlarger",
-    "copyright": "Copyright (C) 2026 Anton Katsarov; GPL-3.0-or-later; colour tables CC BY-SA 4.0 (TABLES.txt)",
+    "copyright": "Copyright (C) 2026 Anton Katsarov; GPL-3.0-or-later; colour tables CC BY-SA 4.0 or GNU GPL (TABLES-NOTICE.txt)",
     "directories": {
       "output": "../dist"
     },

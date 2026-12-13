@@ -58,6 +58,7 @@ echo "backend: $BACKEND ($(du -sh "$BUILD/backend/enlarger-backend" | cut -f1))"
 # the licence texts that go along (electron-builder's extraResources)
 mkdir -p "$BUILD/licenses"
 cp "$CORE/data/tables/TABLES.txt" "$BUILD/licenses/TABLES.txt"
+cp "$CORE/data/tables/TABLES-NOTICE.txt" "$BUILD/licenses/TABLES-NOTICE.txt"
 # the libraries inside libmfdev.so: LibRaw (LGPL 2.1 or CDDL 1.0) and libjpeg-turbo
 cp "$CORE/third_party/LibRaw/LICENSE.LGPL" "$BUILD/licenses/LibRaw-LICENSE.LGPL.txt"
 cp "$CORE/third_party/LibRaw/LICENSE.CDDL" "$BUILD/licenses/LibRaw-LICENSE.CDDL.txt"

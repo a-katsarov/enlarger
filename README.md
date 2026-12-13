@@ -1,6 +1,102 @@
-# Enlarger
+<p align="center">
+  <img src="docs/images/enlarger-logo.png" width="128" height="128" alt="The Enlarger logo">
+</p>
 
-Develops M-Film rolls at the full resolution of the RAW files, on the computer and on the phone.
+<h1 align="center">Enlarger</h1>
+
+<p align="center">Develops M-Film rolls at the full resolution of the RAW files, on the computer and on the phone.</p>
+
+<p align="center">
+  <a href="https://github.com/a-katsarov/enlarger/actions/workflows/checks.yml"><img src="https://github.com/a-katsarov/enlarger/actions/workflows/checks.yml/badge.svg?branch=master" alt="Checks"></a>
+  <a href="https://github.com/a-katsarov/enlarger/releases/latest"><img src="https://img.shields.io/github/v/release/a-katsarov/enlarger?style=flat&amp;label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-informational?style=flat" alt="License: GPL-3.0-or-later"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS%20%7C%20Android-informational?style=flat" alt="Platforms: Linux, Windows, macOS, Android"></a>
+  <a href="desktop/README.md"><img src="https://img.shields.io/badge/desktop-Electron-informational?style=flat" alt="Desktop: Electron"></a>
+  <a href="mobile/README.md"><img src="https://img.shields.io/badge/phone-Flutter-informational?style=flat" alt="Phone: Flutter"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/a-katsarov/enlarger/releases/latest"><b>Download</b></a> ·
+  <a href="#install">Install</a> ·
+  <a href="#features">Features</a>
+</p>
+
+[M-Film](https://github.com/HNGSeries/mfilm-canon-film-simulation) is a film simulation for Canon EOS cameras running
+Magic Lantern; Enlarger develops its rolls from the camera's memory card.
+
+![The desktop window: three rolls as their film boxes, a frame of the Kodak Portra 400 roll on the easel, the darkroom timer, and the roll's frames below](docs/images/desktop-enlarger.webp)
+
+## Features
+
+- Each frame is developed from its RAW file at the RAW's full resolution: 5184 × 3456 on an 18 MP Canon, where the
+  camera reaches 2592 × 1728 at most. A roll is developed with the film it was shot on, read from the roll log the
+  camera writes.
+- 68 films: colour negative, slide, black and white, and cinema film.
+- The frame on the easel shows its print as the film will make it. The timer works as in a darkroom: a brighter
+  print (+) takes half the time, a darker one (−) twice as long, and *Whole roll* sets an EV for all of the roll.
+- A roll can be developed as another film. Own profiles are a stock film with one's changes: the grain, the
+  halation, the softness, the white balance, or a `.cube` LUT in place of the film's colours.
+- Extras: dust and hairs, the film border, the date in the corner, a contact sheet of the roll, and a copy of the
+  RAW files beside the prints.
+- The rolls come from a card in the computer, the photos folder, a card reader on the phone, or a camera on a USB
+  cable, which is only read. Photos from cameras without M-Film (Canon, Sony, Nikon, Olympus/OM System, Panasonic
+  Lumix, Pentax, Leica, DNG) can be loaded by hand as a roll of a chosen film.
+- The camera's EXIF is kept (the camera, the lens, the exposure, the date and the GPS), and the film is written to
+  the description.
+- On the phone, developing goes on with the screen locked, and the prints show up in the gallery.
+- The window looks for a new version on GitHub and installs it only when its SHA-256 and its minisign signature
+  check out. On the phone, the store the app came from updates it.
+- In English and Bulgarian.
+
+<table>
+  <tr>
+    <td width="58%"><img src="docs/images/desktop-darkroom.webp" alt="The desktop darkroom while a roll develops: the print in the tray, the prints on the line, the timer and the frames left"></td>
+    <td width="21%"><img src="docs/images/phone-enlarger.webp" alt="The phone's enlarger screen: the roll's film box, the frame on the easel, the spring timer and the frames"></td>
+    <td width="21%"><img src="docs/images/phone-film.webp" alt="The phone's film choice: the warning, the search, the sections and the film boxes"></td>
+  </tr>
+  <tr>
+    <td>The darkroom on the computer, while three rolls develop</td>
+    <td>The enlarger on the phone</td>
+    <td>Choosing another film for a roll</td>
+  </tr>
+</table>
+
+The pictures are of the app itself, with made-up landscapes in place of real photos.
+
+## Install
+
+The packages are on the [latest release](https://github.com/a-katsarov/enlarger/releases/latest), with
+`SHA256SUMS` and a minisign signature (`.minisig`) for each package and for `SHA256SUMS`. Linux and Android are the
+systems Enlarger is used on now; the macOS and Windows packages are built and checked on GitHub's machines, but have
+not yet been tried on a real Mac or Windows computer.
+
+| System | Package | Signed |
+|---|---|---|
+| Linux (x86_64) | `Enlarger-X.Y.Z-x86_64.AppImage` | minisign |
+| macOS 12 and newer | `Enlarger-X.Y.Z-mac-arm64.dmg` (Apple silicon), `Enlarger-X.Y.Z-mac-x64.dmg` (Intel), and a `.zip` of each | minisign; a Developer ID and Apple's notarisation once the project's Apple account is set up |
+| Windows (x64) | `Enlarger-Setup-X.Y.Z-x64.exe` | not signed yet |
+| Android (64-bit) | `Enlarger-X.Y.Z-android-fdroid.apk` | the owner's Android release key; minisign |
+
+- **Linux.** The AppImage is one file that runs without Python: `chmod +x Enlarger-X.Y.Z-x86_64.AppImage`, then
+  `./Enlarger-X.Y.Z-x86_64.AppImage` (without FUSE, add `--appimage-extract-and-run`). It needs glibc 2.39 or newer
+  (Ubuntu 24.04, Debian 13, Fedora 40). The window can replace it in place with a new version.
+- **macOS.** Signed with a Developer ID and notarised when the release is built with the project's Apple keys; a
+  package built without them is unsigned, and macOS will not open it from a download.
+- **Windows.** The installer (NSIS) is built with every release, but goes into the releases only when Windows' turn
+  comes. It is not signed yet (SignPath is planned), so SmartScreen warns about it.
+- **Android.** The APK is the build without Google libraries, for installing by hand. A release carries it only when
+  it is signed with the owner's release key; Android does not install an unsigned APK.
+- There is no iOS package yet.
+
+To check a download by hand, with [minisign](https://jedisct1.github.io/minisign/) and the key the window itself
+trusts (`PUBLIC_KEY` in `desktop/gui/updates.js`):
+
+```bash
+minisign -Vm SHA256SUMS -P RWRX6pDjJKjqgd/FPe/s2AtbeTq4MS6tn3SoMQOl4YRGb4LNFuFGcrJf
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+## The repository
 
 | | |
 |---|---|
@@ -16,7 +112,8 @@ desktop/develop.sh    # develops the card in the computer
 desktop/gui.sh        # the window
 ```
 
-The repository combines the history of `enlarger-desktop` and `enlarger-mobile`.
+The repository brings together what were two projects, `enlarger-desktop` and `enlarger-mobile`; their history is not
+carried over.
 
 ## Help measure real film grain
 
@@ -37,12 +134,16 @@ This project is licensed under the GNU General Public License, version 3 or (at 
 is ported from [M-Film](https://github.com/HNGSeries/mfilm-canon-film-simulation), which is published under the GNU
 GPL; its source files carry no licence notice that limits them to one version of the GPL.
 
-- The colour tables are under CC BY-SA 4.0 (Pat David / Film-Luts, and spektrafilm by Andrea Volpato); the details
-  are in `core/data/tables/TABLES.txt`.
+- The colour tables in `core/data/tables/` are M-Film's. 62 of the 68 are under CC BY-SA 4.0: 53 adapted from Pat
+  David's film emulation tables (through Film-Luts), and 9 derived from spektrafilm by Andrea Volpato. The other 6,
+  the "look" tables of CineStill 800T, Superia 400, Velvia 50, HP5 Plus, Tri-X 400 and CineStill 400T, are mixed from
+  M-Film's own film model and are under the GNU GPL like the rest of M-Film. The credits, the changes and the links
+  are in `core/data/tables/TABLES-NOTICE.txt`; `TABLES.txt` marks the source of each table.
 - Third-party code in `core/third_party/` (see `core/third_party/README.md`): LibRaw (LGPL-2.1 or CDDL-1.0, used here under the LGPL-2.1),
   libjpeg-turbo (IJG, BSD-3-Clause and zlib), NumPy (BSD-3-Clause), Pillow (HPND), rawpy (MIT), and PCG64, used under its MIT
   licence option.
-- The fonts are under the SIL Open Font License 1.1 (`desktop/gui/fonts/OFL.txt`, `mobile/assets/fonts/OFL.txt`).
+- The fonts are under the SIL Open Font License 1.1 (`desktop/gui/fonts/OFL.txt`; in `mobile/assets/fonts/`,
+  `OFL-SofiaSans.txt`, which covers Sofia Sans Condensed too, `OFL-OverpassMono.txt` and `OFL-Oswald.txt`).
 
 This project is not part of M-Film and was not made by its authors (HNGSeries). It is not affiliated with Canon,
 Kodak, Fujifilm, Ilford, CineStill or any other film maker; film names are used only to describe the films the

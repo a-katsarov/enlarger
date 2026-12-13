@@ -93,7 +93,7 @@ flutter build appbundle --release --flavor play     # for Google Play (needs the
 flutter build apk --release --flavor fdroid         # the release APK without Google libraries
 ```
 
-The application id is `dev.mfilm.mfilm_enlarger`.
+The application id is `org.katsarov.enlarger`.
 
 The version is the desktop app's (`../desktop/gui/package.json`): `version` in `pubspec.yaml` is `X.Y.Z+CODE`,
 where the build number CODE (Android's `versionCode`) is X × 1 000 000 + Y × 1 000 + Z, so `0.2.0+2000`. It is raised

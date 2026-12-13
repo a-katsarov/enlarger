@@ -165,7 +165,7 @@ the camera.
 It is not part of M-Film and was not made by its authors: it is a modified version that reads its rolls.
 The first time, `./gui.sh` downloads Electron with `npm` (about 100 MB, only into `gui/node_modules`). Node.js and
 npm are needed. For a name and an icon in the taskbar and in the list of applications: `tools/install_desktop.sh`
-(for the AppImage: `tools/install_desktop.sh path/to/Enlarger-0.2.0-x86_64.AppImage`; removed with `--remove`). For
+(for the AppImage: `tools/install_desktop.sh path/to/Enlarger-X.Y.Z-x86_64.AppImage`; removed with `--remove`). For
 the user only, without sudo.
 
 ## How it develops
@@ -250,7 +250,7 @@ discrepancy, and `core/tools/film_extras.py` adds what the camera's table does n
 tools/build_appimage.sh
 ```
 
-It makes a single file, `dist/Enlarger-0.2.0-x86_64.AppImage` (about 155 MB), that runs on another Linux (x86_64)
+It makes a single file, `dist/Enlarger-X.Y.Z-x86_64.AppImage` (about 155 MB), that runs on another Linux (x86_64)
 **without Python, numpy and Pillow**: the Python part is frozen with PyInstaller and is inside it together with the
 core (`libmfdev.so`) and the film data.
 
@@ -260,14 +260,14 @@ core (`libmfdev.so`) and the film data.
   `gui/node_modules`.
 - The version is `version` in `gui/package.json` (the third number for fixes, the second for new features; on a
   release it is raised and a tag `vX.Y.Z` is made). The app shows it at the bottom of the left column together with
-  the number of commits and the commit it was packaged from (`0.2.0 (4·a1b2c3d)`; `+` means there were uncommitted
+  the number of commits and the commit it was packaged from (`X.Y.Z (4·a1b2c3d)`; `+` means there were uncommitted
   changes).
 - The script can be run again: the environment is reused, and the AppImage is made anew (about 2 minutes).
 - Beside the AppImage it writes `dist/SHA256SUMS`, and with `minisign` and the owner's key
   (`MINISIGN_KEY=~/.minisign/enlarger.key tools/build_appimage.sh`) the signature `dist/Enlarger-…AppImage.minisig`.
   A release carries all three: without the signature the window does not install it as an update.
-- It is started with `./Enlarger-0.2.0-x86_64.AppImage`, and `--card FOLDER` works as with `./gui.sh`. Without FUSE:
-  `./Enlarger-0.2.0-x86_64.AppImage --appimage-extract-and-run`.
+- It is started with `./Enlarger-X.Y.Z-x86_64.AppImage`, and `--card FOLDER` works as with `./gui.sh`. Without FUSE:
+  `./Enlarger-X.Y.Z-x86_64.AppImage --appimage-extract-and-run`.
 - The Python in the package is Debian 13's, so glibc 2.38 or newer is needed (Debian 13, Ubuntu 24.04, Fedora 39 and
   newer).
 
@@ -295,7 +295,7 @@ Two workflows in `.github/workflows/` build Enlarger on GitHub's own machines, f
 
 The phone's packages carry the same version: `versionName` is `X.Y.Z` and `versionCode` is
 X × 1 000 000 + Y × 1 000 + Z (0.2.0 → 2000; Y and Z stay below 1000), given to `flutter build` as
-`--build-name` and `--build-number`. `mobile/pubspec.yaml` says the same (`version: 0.2.0+2000`), so that a build
+`--build-name` and `--build-number`. `mobile/pubspec.yaml` says the same (`version: X.Y.Z+CODE`), so that a build
 on a computer, or F-Droid's own build from the source, gets it too; the run stops at once when it does not. The
 APK is the `fdroid` build (no Google libraries), for installing by hand; F-Droid builds and signs its own from the
 source. The AAB is the `play` build, the one uploaded to Google Play (by hand; nothing here talks to Play).
@@ -424,6 +424,7 @@ project.
 ## License
 
 This project is under GPL-3.0-or-later (see `LICENSE` and the root README). The developing logic is ported from M-Film,
-which is published under the GNU GPL. The colour tables are under CC BY-SA 4.0 (Pat David / Film-Luts and spektrafilm; details in
-`core/data/tables/TABLES.txt` and in M-Film's `THIRD_PARTY.md`). The core contains LibRaw (LGPL 2.1 or CDDL 1.0, used under the
-LGPL 2.1) and libjpeg-turbo; their licences go into the AppImage as well.
+which is published under the GNU GPL. 62 of the colour tables are under CC BY-SA 4.0 (Pat David / Film-Luts and
+spektrafilm), and the 6 "look" tables, mixed from M-Film's own film model, under the GNU GPL; details in
+`core/data/tables/TABLES-NOTICE.txt`. The core contains LibRaw (LGPL 2.1 or CDDL 1.0, used under the LGPL 2.1) and
+libjpeg-turbo; their licences go into the AppImage as well, with `TABLES.txt` and `TABLES-NOTICE.txt`.

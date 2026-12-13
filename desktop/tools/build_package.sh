@@ -118,6 +118,7 @@ echo "backend: $BACKEND ($(du -sh "$BUILD/backend/enlarger-backend" | cut -f1))"
 # the licence texts, as in build_appimage.sh
 mkdir -p "$BUILD/licenses"
 cp "$CORE/data/tables/TABLES.txt" "$BUILD/licenses/TABLES.txt"
+cp "$CORE/data/tables/TABLES-NOTICE.txt" "$BUILD/licenses/TABLES-NOTICE.txt"
 cp "$CORE/third_party/LibRaw/LICENSE.LGPL" "$BUILD/licenses/LibRaw-LICENSE.LGPL.txt"
 cp "$CORE/third_party/LibRaw/LICENSE.CDDL" "$BUILD/licenses/LibRaw-LICENSE.CDDL.txt"
 cp "$CORE/third_party/LibRaw/COPYRIGHT" "$BUILD/licenses/LibRaw-COPYRIGHT.txt"

@@ -26,7 +26,7 @@ val hasReleaseKey = listOf(releaseStore, releaseStorePassword, releaseKeyAlias, 
 val unsignedReleaseAllowed = System.getenv("ENLARGER_UNSIGNED_RELEASE") == "true"
 
 android {
-    namespace = "dev.mfilm.mfilm_enlarger"
+    namespace = "org.katsarov.enlarger"
     compileSdk = flutter.compileSdkVersion
     // the developing core (core/, LibRaw + the darkroom, shared with the desktop app) is built with this NDK
     ndkVersion = "30.0.16248370"
@@ -37,8 +37,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "dev.mfilm.mfilm_enlarger"
+        applicationId = "org.katsarov.enlarger"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

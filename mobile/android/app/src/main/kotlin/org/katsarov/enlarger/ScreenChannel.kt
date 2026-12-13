@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 
-package dev.mfilm.mfilm_enlarger
+package org.katsarov.enlarger
 
 import android.app.Activity
 import android.view.WindowManager

@@ -8,7 +8,7 @@
 //   * usbDevices: what is on the USB port (“What does the phone see?”);
 //   * memory: the memory free now (an own LUT's table against it);
 //   * pickFile: the system's file picker (an own LUT's .cube), copied into the cache.
-package dev.mfilm.mfilm_enlarger
+package org.katsarov.enlarger
 
 import android.app.Activity
 import android.content.ContentUris

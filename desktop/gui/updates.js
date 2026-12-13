@@ -23,7 +23,7 @@ const REPO = 'a-katsarov/enlarger';
 // The minisign public key the releases are signed with: the second line of the owner's minisign.pub
 // (minisign -G; desktop/README.md says how), base64 that starts with "RW". The secret key never comes into
 // the repository. Empty: a new version is told of but never installed (reason and error 'no_key').
-const PUBLIC_KEY = '';
+const PUBLIC_KEY = 'RWRX6pDjJKjqgd/FPe/s2AtbeTq4MS6tn3SoMQOl4YRGb4LNFuFGcrJf';
 
 // A release: tag vX.Y.Z, its notes in the body, and among its assets the AppImage
 // (Enlarger-X.Y.Z-x86_64.AppImage, electron-builder's artifactName), SHA256SUMS (sha256sum's lines,

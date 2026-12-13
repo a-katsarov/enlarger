@@ -1,0 +1,36 @@
+The film colour tables (LOOKnn.LUT) and their licences
+
+The tables are M-Film's (https://github.com/HNGSeries/mfilm-canon-film-simulation), taken unchanged from its
+build by core/tools/update_from_mfilm.sh; Enlarger changes none of them. TABLES.txt beside this file lists every
+table and marks where it comes from: "lut", "spektrafilm" or "look". The three kinds are under different licences.
+The notes below sum up M-Film's own, linked at M-Film 0.2.4: the tables were taken from M-Film's source after
+0.2.3 (the version films.json records), and 0.2.4 is the first release with the same split into 53, 9 and 6.
+
+"lut" (53 tables): CC BY-SA 4.0
+  Adapted from film emulation tables by Pat David, https://patdavid.net, licensed CC BY-SA 4.0, and licensed the
+  same: https://creativecommons.org/licenses/by-sa/4.0/. Credit: "Pat David", https://patdavid.net.
+  What was changed, and by whom: the tables reach M-Film through G'MIC, which has them built in, and Film-Luts by
+  Yahia Angelo (https://github.com/YahiaAngelo/Film-Luts, MIT), an export of them as .cube files, 13 points a
+  side. M-Film resamples each one to 33 points a side over Cineon code and gives its input the tone curve of a
+  finished photo. M-Film's notice, in full:
+  https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/v0.2.4/THIRD_PARTY.md
+
+"spektrafilm" (9 tables: portra160, portra400, portra800, ektar100, gold200, pro400h, velvia100, provia100f,
+kodachrome64): CC BY-SA 4.0
+  Derived from spektrafilm by Andrea Volpato, https://github.com/andreavolpato/spektrafilm, licensed CC BY-SA 4.0,
+  and licensed the same: https://creativecommons.org/licenses/by-sa/4.0/. Modified by the M-Film project.
+  What was changed: M-Film rendered each film's profile through spektrafilm (at its commit
+  3bb2c2d2801ff68b92019cf1dbcbb133d60832bc; a negative printed on Kodak Portra Endura and the print scanned, a
+  slide film scanned as it is, no spatial effects, nothing random), at an exposure of its own, and sampled it at
+  33 points a side over Cineon code. How each was made, film by film (in M-Film's table zips this file is
+  SPEKTRAFILM_CHANGELOG.txt):
+  https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/v0.2.4/ml-dev/films/spektra/CHANGELOG.txt
+  spektrafilm's licence notice:
+  https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/v0.2.4/ml-dev/films/spektra/SPEKTRAFILM_LICENSE.txt
+  Their author also asks that they not be sold on their own as a LUT pack, and that his name and spektrafilm's
+  not be used to brand a product without asking.
+
+"look" (6 tables: LOOK01 cinestill800t, LOOK04 superia400, LOOK05 velvia50, LOOK06 hp5, LOOK07 trix400,
+LOOK08 cinestill400t): GNU GPL
+  Mixed from M-Film's own film model, and part of M-Film: under the GNU GPL like the code ported from M-Film, and
+  used here, like that code, under GPL-3.0-or-later (Enlarger's LICENSE). They are not under CC BY-SA.

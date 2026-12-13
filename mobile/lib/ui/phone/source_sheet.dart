@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
-// “Where do we load from?” (B2, the Darkrooms PRD point 1): every card in the phone, the one open now
+// “Where do we load from?” (B2, the choice of source): every card in the phone, the one open now
 // marked; a camera on the cable; the rolls on the phone; a folder of your choice (always there, a card in
 // or not). “Back” returns to what is open without reading anything again. A card put in or taken out
 // while it is open comes and goes in the list; nothing opens by itself. Nothing changes the source while

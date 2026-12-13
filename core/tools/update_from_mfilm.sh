@@ -31,4 +31,10 @@ PY="$HERE/../desktop/.venv/bin/python"; [ -x "$PY" ] || PY=python3
 PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$HERE/tools/film_extras.py" "$M" "$HERE/data/films.json" "$PREV"
 rm -f "$HERE"/data/tables/LOOK*.LUT
 cp "$F"/sim/out/tables/LOOK*.LUT "$F/sim/out/tables/TABLES.txt" "$HERE/data/tables/"
+# TABLES.txt's notes point at M-Film's own files (THIRD_PARTY, SPEKTRAFILM_CHANGELOG.txt); here they are
+# summed up and linked in TABLES-NOTICE.txt, which is checked by hand against a new M-Film
+sed -i -e 's/THIRD_PARTY says what was changed\./TABLES-NOTICE.txt says what was changed./' \
+    -e 's/rendered and changed by M-Film (SPEKTRAFILM_CHANGELOG.txt)\./rendered and changed by M-Film (TABLES-NOTICE.txt)./' \
+    -e "s/^# \"look\": mixed from M-Film's own film model\.\$/# \"look\": mixed from M-Film's own film model, part of M-Film and under the GNU GPL (TABLES-NOTICE.txt)./" \
+    "$HERE/data/tables/TABLES.txt"
 echo "films and tables of M-Film $VERSION in $HERE/data (both apps)"

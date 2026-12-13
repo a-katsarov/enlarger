@@ -62,7 +62,7 @@ function macCommands({ codesign = 0, appInZip = true, mine = 'TEAM123456', their
   const signer = (team) => {
     if (!team) return { code: 1, stdout: '', stderr: 'code object is not signed at all' };
     if (team === 'adhoc') return { code: 0, stdout: '', stderr: 'Identifier=Enlarger\nSignature=adhoc\nTeamIdentifier=not set\n' };
-    return { code: 0, stdout: '', stderr: `Identifier=dev.mfilm.enlarger\nAuthority=Developer ID Application: Someone (${team})\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nTeamIdentifier=${team}\n` };
+    return { code: 0, stdout: '', stderr: `Identifier=org.katsarov.enlarger\nAuthority=Developer ID Application: Someone (${team})\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nTeamIdentifier=${team}\n` };
   };
   const run = async (cmd, args) => {
     calls.push([cmd, ...args]);

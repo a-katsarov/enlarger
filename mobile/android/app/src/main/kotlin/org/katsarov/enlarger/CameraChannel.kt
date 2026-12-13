@@ -10,7 +10,7 @@
 // the camera.
 //
 // Not tried with a camera yet.
-package dev.mfilm.mfilm_enlarger
+package org.katsarov.enlarger
 
 import android.app.Activity
 import android.app.PendingIntent
@@ -35,7 +35,7 @@ import java.util.concurrent.Executors
 
 class CameraChannel(private val activity: Activity, messenger: BinaryMessenger) : EventChannel.StreamHandler {
     companion object {
-        private const val ACTION_PERMISSION = "dev.mfilm.mfilm_enlarger.USB_CAMERA_PERMISSION"
+        private const val ACTION_PERMISSION = "org.katsarov.enlarger.USB_CAMERA_PERMISSION"
     }
 
     private val ctx: Context = activity.applicationContext

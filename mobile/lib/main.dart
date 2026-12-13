@@ -25,7 +25,8 @@ Future<void> main() async {
       (['NumPy'], 'assets/licenses/NumPy-LICENSE.txt'),
       (['Pillow'], 'assets/licenses/Pillow-LICENSE.txt'),
       (['rawpy'], 'assets/licenses/rawpy-LICENSE.txt'),
-      (['Film colour tables (CC BY-SA 4.0)'], 'assets/data/tables/TABLES.txt'),
+      (['Film colour tables'], 'assets/data/tables/TABLES-NOTICE.txt'),
+      (['Film colour tables'], 'assets/data/tables/TABLES.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks(packages, await rootBundle.loadString(asset));
     }
