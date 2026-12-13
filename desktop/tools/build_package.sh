@@ -150,6 +150,12 @@ info = {"version": json.load(open(f"{h}/gui/package.json"))["version"], "build":
 json.dump(info, open(f"{h}/gui/build.json", "w"))
 print("version", info)
 PYEOF
+# an empty signing variable is not an unset one to electron-builder: the release workflow passes a secret that is
+# not set as CSC_LINK="", which electron-builder takes for a certificate at the path "" (gui/: "not a file")
+for v in CSC_LINK CSC_KEY_PASSWORD CSC_NAME WIN_CSC_LINK WIN_CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD \
+         APPLE_TEAM_ID APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
+    [ -n "${!v:-}" ] || unset "$v"
+done
 if [ "$OS" = win ]; then
     npx --no-install electron-builder --win nsis --x64 --publish never
     ls -l "$HERE"/dist/Enlarger-Setup-*.exe
