@@ -189,6 +189,7 @@
   "toDevelop": "To develop",
   "developedFilter": "Developed",
   "selectAll": "Select all",
+  "selectNone": "Select none",
   "allDeveloped": "Everything is developed",
   "noRollsHere": "No rolls here",
   "seeAllHint": "See “All” to develop a roll again.",

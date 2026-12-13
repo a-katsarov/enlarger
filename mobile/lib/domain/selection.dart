@@ -46,18 +46,44 @@ class Selection {
   /// The film key the roll will be developed as.
   String filmOf(Roll r) => film[r.key] ?? r.film;
 
-  /// After a fresh scan: the frames of each new roll chosen (one with no frame developed yet; a roll developed
-  /// before keeps its skipped frames unchosen); “To develop”, or “All” when there is nothing new (app.js setData).
+  /// After a fresh scan: only the roll on the enlarger is chosen ([onEnlarger]: the newest with something to
+  /// develop), not every new roll on the card; “To develop”, or “All” when there is nothing new (app.js setData).
   void reset(List<Roll> rolls) {
     frames.clear();
     ev.clear();
     rollEv.clear();
     redo.clear();
     film.clear();
-    for (final r in rolls) {
-      if (developable(r) && r.untouched) frames[r.key] = {for (final f in r.undeveloped) f.name};
-    }
+    chooseOnly(onEnlarger(rolls));
     filter = rolls.any((r) => r.undeveloped.isNotEmpty) ? RollFilter.todo : RollFilter.all;
+  }
+
+  /// The roll a fresh scan puts on the enlarger: the newest with something to develop (of two with one number,
+  /// the later one), else none.
+  static Roll? onEnlarger(List<Roll> rolls) {
+    final todo = rolls.where((r) => r.undeveloped.isNotEmpty && !r.broken).toList()
+      ..sort((a, b) {
+        final c = b.number.compareTo(a.number);
+        return c != 0 ? c : b.loaded.compareTo(a.loaded);
+      });
+    return todo.isEmpty ? null : todo.first;
+  }
+
+  /// What is chosen follows the roll on the enlarger while one roll or none is chosen (app.js followsCur); with
+  /// two rolls or more chosen by hand the choice is the user's and stays as it is.
+  bool get followsEnlarger => frames.values.where((s) => s.isNotEmpty).length <= 1;
+
+  /// [r] alone chosen, with its frames not yet developed (none if it has nothing to develop) (app.js
+  /// autoSelection).
+  void chooseOnly(Roll? r) {
+    frames.clear();
+    redo.clear();
+    if (r != null && canDevelop(r) && r.undeveloped.isNotEmpty) frames[r.key] = {for (final f in r.undeveloped) f.name};
+  }
+
+  /// [r] put on the enlarger: it is the one chosen, unless two rolls or more are chosen ([followsEnlarger]).
+  void follow(Roll? r) {
+    if (followsEnlarger) chooseOnly(r);
   }
 
   /// After a rescan of the same source: what was chosen stays, frames that are gone drop out.
@@ -123,8 +149,11 @@ class Selection {
     }
   }
 
-  /// “Clear”
-  void clear() => frames.clear();
+  /// “Clear” / “Select none”
+  void clear() {
+    frames.clear();
+    redo.clear();
+  }
 
   /// “Develop again” on frames (or a roll's developed frames).
   void developAgain(Roll r, Iterable<String> names) {

@@ -268,9 +268,16 @@ function chosen() {
   const list = rolls().filter((r) => selOf(r).size && canDevelop(r));
   return { rolls: list, photos: list.reduce((a, r) => a + selOf(r).size, 0), todo: list.reduce((a, r) => a + toDevelop(r).length, 0) };
 }
-function defaultSelection() {
+// what is chosen follows the roll in the enlarger while one roll or none is chosen: a card opened chooses only the
+// roll in the enlarger (the newest), not every new roll on it, and another roll put in the enlarger is chosen in
+// its place; with two rolls or more chosen (ticked by hand) the choice is the user's and stays as it is
+const followsCur = () => Object.values(S.sel).filter((x) => x.size).length <= 1;
+// the roll in the enlarger alone, with its frames not yet developed
+function autoSelection() {
   S.sel = {};
-  for (const r of rolls()) if (canDevelop(r) && untouched(r)) S.sel[rid(r)] = new Set(undeveloped(r).map((f) => f.name));
+  S.redo = new Set();
+  const r = curRoll();
+  if (r && canDevelop(r) && undeveloped(r).length) S.sel[rid(r)] = new Set(undeveloped(r).map((f) => f.name));
 }
 // a roll is "developed again" (its prints replaced) exactly while a developed frame of it is chosen
 function syncRedo(r) {
@@ -487,9 +494,10 @@ function setData(res, fresh) {
   syncProfiles();
   if (fresh) {
     S.ev = {}; S.rollEv = {}; S.filmOf = {}; S.focus = null; S.cur = null; S.redo = new Set(); S.where = 'all';
-    defaultSelection();
     // nothing new: every roll rather than an empty list
     S.filter = rolls().some((r) => undeveloped(r).length) ? 'todo' : 'all';
+    pickCur();
+    autoSelection();            // the roll pickCur put in the enlarger
   } else {
     // keep what was chosen, corrected and focused; drop frames that are gone
     for (const r of rolls()) {
@@ -792,7 +800,7 @@ function drawNav() {
   const empty = !all.length ? `<div class="nav-empty">${t('empty.noRolls')}</div>`
     : !shown.length ? `<div class="nav-empty"><b>${S.filter === 'todo' ? t('empty.allDone') : t('empty.none')}</b>${t('empty.seeAll')}</div>` : '';
   el.innerHTML = `<div class="nav-head"><span class="kicker">${t('nav.rolls', { n: all.length })}</span>
-      <button class="link" data-act="select-all">${t('selectAll')}</button></div>
+      <span class="links"><button class="link" data-act="select-all">${t('selectAll')}</button><button class="link" data-act="select-none">${t('selectNone')}</button></span></div>
     ${both ? seg('where', [['card', t('where.card')], ['pc', t('where.pc')], ['all', t('all')]], S.where) : ''}
     ${seg('filter', [['todo', t('filter.todo')], ['all', t('all')], ['dev', t('filter.dev')]], S.filter)}
     <div class="nav-list">${shown.map(rollRow).join('')}${empty}${unrolledRows()}</div>`;
@@ -1013,9 +1021,15 @@ function setFocus(f, scroll = false) {
 
 function setCur(n) {   // n: the roll's key (rid)
   if (S.cur === n) return;
+  const was = curRoll();
+  const follow = followsCur();
   S.cur = n;
   S.ui = {};
   ensureFocus();
+  if (follow) {                  // one roll chosen or none: the roll now in the enlarger is the one chosen
+    autoSelection();
+    for (const x of [was, curRoll()]) if (x) redrawChoice(x);
+  }
   for (const el of $$('.roll-row')) {
     const on = el.dataset.roll === n;
     el.classList.toggle('cur', on);
@@ -2294,7 +2308,7 @@ function litScreen() {
     if (e.target.closest('#more')) {
       S.dev = null;
       await rescan();
-      if (next && rollById(rid(next))) { S.cur = null; S.cur = rid(next); S.focus = null; }
+      if (next && rollById(rid(next))) { S.cur = null; S.cur = rid(next); S.focus = null; ensureFocus(); if (followsCur()) autoSelection(); }
       enlargerScreen();
     }
   };
@@ -2347,6 +2361,10 @@ function bindCommon() {
       case 'where': S.where = b.dataset.v; drawNav(); break;
       case 'select-all':
         for (const x of rolls()) if (canDevelop(x)) S.sel[rid(x)] = new Set((S.redo.has(rid(x)) ? usable(x) : undeveloped(x)).map((f) => f.name));
+        drawNav(); drawMain(); drawExpose();
+        break;
+      case 'select-none':
+        S.sel = {}; S.redo = new Set();
         drawNav(); drawMain(); drawExpose();
         break;
       case 'cur-roll': {

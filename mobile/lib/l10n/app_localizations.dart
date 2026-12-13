@@ -545,6 +545,12 @@ abstract class AppLocalizations {
   /// **'Select all'**
   String get selectAll;
 
+  /// No description provided for @selectNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Select none'**
+  String get selectNone;
+
   /// No description provided for @allDeveloped.
   ///
   /// In en, this message translates to:

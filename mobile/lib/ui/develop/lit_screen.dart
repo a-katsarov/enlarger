@@ -250,6 +250,7 @@ class _LitScreenState extends State<LitScreen> {
                 if (next != null) {
                   u.ui.phoneRoll = next.key;
                   u.ui.focus = null;
+                  u.c.selection.follow(next);
                 }
                 _more();
               },

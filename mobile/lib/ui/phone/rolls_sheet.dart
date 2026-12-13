@@ -78,6 +78,10 @@ class RollsSheet extends StatelessWidget {
                   s.selectAll(scan.rolls);
                   u.ui.touch();
                 }),
+                LinkBtn(l.selectNone, onPressed: () {
+                  s.clear();
+                  u.ui.touch();
+                }),
               ]),
             ]),
           ),
@@ -141,6 +145,7 @@ class _RollItem extends StatelessWidget {
     final a = RollActions(context);
     void choose() {
       u.ui.phoneRoll = r.key;
+      s.follow(r);
       u.ui.touch();
       Navigator.of(context).maybePop();
     }

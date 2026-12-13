@@ -276,6 +276,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectAll => 'Select all';
 
   @override
+  String get selectNone => 'Select none';
+
+  @override
   String get allDeveloped => 'Everything is developed';
 
   @override

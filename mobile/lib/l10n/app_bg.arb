@@ -75,6 +75,7 @@
   "toDevelop": "За проявяване",
   "developedFilter": "Проявени",
   "selectAll": "Избери всички",
+  "selectNone": "Без избор",
   "allDeveloped": "Всичко е проявено",
   "noRollsHere": "Няма ленти тук",
   "seeAllHint": "Вижте „Всички“, за да проявите лента отново.",

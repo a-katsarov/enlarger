@@ -584,7 +584,14 @@ class EnlargerController extends ChangeNotifier {
     await manualStore.save(_manual);
     await rescan();
     final r = manualRoll(n);
-    if (r != null) selection.frames[r.key] = {for (final f in r.undeveloped) f.name};
+    // the roll loaded goes on the enlarger: chosen alone, or beside the rolls chosen by hand
+    if (r != null) {
+      if (selection.followsEnlarger) {
+        selection.chooseOnly(r);
+      } else {
+        selection.frames[r.key] = {for (final f in r.undeveloped) f.name};
+      }
+    }
     notifyListeners();
     return n;
   }

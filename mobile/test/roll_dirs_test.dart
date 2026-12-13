@@ -159,8 +159,11 @@ void main() {
     expect(res.newestFirst.first.key, '001-2026-02-10-2', reason: 'of one number, the later one on top');
     final a = res.rolls[0], b = res.rolls[1];
     final s = Selection()..reset(res.rolls);
-    expect(s.of(a), {'IMG_0001', 'IMG_0002'});
+    // a fresh scan chooses only the roll on the enlarger: the later of the two
+    expect(s.of(a), isEmpty);
     expect(s.of(b), {'IMG_0001'});
+    s.toggleRoll(a);
+    expect(s.of(a), {'IMG_0001', 'IMG_0002'});
     s.toggleFrame(a, 'IMG_0001');
     s.stepRollEv(b, 1);
     s.stepEv(a, 'IMG_0002', -1 / 3);

@@ -532,8 +532,11 @@ void main() {
       final s = Selection()..reset(res.rolls);
       final r9 = res.rolls.firstWhere((r) => r.number == 9);
       final r7 = res.rolls.firstWhere((r) => r.number == 7);
-      // roll 9 was developed before (IMG_0901): the frames left out stay out, only a new roll is chosen by itself
-      expect(s.of(r9), isEmpty, reason: 'a roll developed before is not chosen again');
+      // only the roll on the enlarger is chosen by itself: the newest with something to develop, not roll 9
+      final on = Selection.onEnlarger(res.rolls)!;
+      expect(on.number, isNot(9));
+      expect(s.chosen(res.rolls).rolls.map((r) => r.key), s.canDevelop(on) ? [on.key] : isEmpty);
+      expect(s.of(r9), isEmpty, reason: 'not on the enlarger');
       expect(s.of(r7), isEmpty, reason: 'unknown film');
       expect(s.filter, RollFilter.todo);
       s.selectFrames(r9, all: true, onlyNew: true);
@@ -583,6 +586,29 @@ void main() {
       s.place = RollPlace.phone;
       s.filter = RollFilter.all;
       expect(s.shown(res.rolls).map((r) => r.number).toSet(), {9, 5});
+    });
+
+    test('the choice follows the roll on the enlarger while one roll or none is chosen', () async {
+      final res = await scan();
+      final s = Selection()..reset(res.rolls);
+      final r9 = res.rolls.firstWhere((r) => r.number == 9);
+      final dev = res.rolls.where((r) => s.canDevelop(r) && r.undeveloped.isNotEmpty && r.key != r9.key).toList();
+      // one roll chosen: another put on the enlarger is chosen in its place, its frames not yet developed
+      s.follow(r9);
+      expect(s.chosen(res.rolls).rolls.map((r) => r.key), [r9.key]);
+      expect(s.of(r9), {'IMG_0902', 'IMG_0903'});
+      // none chosen (“Select none”): it follows too
+      s.clear();
+      s.follow(r9);
+      expect(s.of(r9), {'IMG_0902', 'IMG_0903'});
+      // two rolls chosen by hand: the choice stays
+      if (dev.isNotEmpty) {
+        s.toggleRoll(dev.first);
+        final before = {for (final e in s.frames.entries) if (e.value.isNotEmpty) e.key: {...e.value}};
+        expect(before.length, 2);
+        s.follow(dev.length > 1 ? dev[1] : r9);
+        expect({for (final e in s.frames.entries) if (e.value.isNotEmpty) e.key: e.value}, before);
+      }
     });
 
     test('after a develop: frames it developed are no longer chosen, so the count never reads 0 of N', () async {

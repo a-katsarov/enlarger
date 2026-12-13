@@ -240,6 +240,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 }
 .nav-head { display: flex; justify-content: space-between; align-items: baseline; }
 .nav-head .link { font-size: 12px; }
+.nav-head .links { display: flex; gap: 14px; }
 .nav-list { display: flex; flex-direction: column; gap: 6px; margin: 4px -6px 0; padding: 0 6px; overflow-y: auto; min-height: 0; flex: 1; }
 .nav-empty { padding: 18px 8px; color: var(--muted); font-size: 13px; text-align: center; }
 .nav-empty b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }

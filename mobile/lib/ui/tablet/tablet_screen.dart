@@ -77,6 +77,11 @@ class _RollsColumn extends StatelessWidget {
             s.selectAll(scan.rolls);
             u.ui.touch();
           }),
+          const SizedBox(width: 12),
+          LinkBtn(l.selectNone, onPressed: () {
+            s.clear();
+            u.ui.touch();
+          }),
         ]),
         const SizedBox(height: 10),
         if (scan.hasBothPlaces) ...[
@@ -147,6 +152,7 @@ class _RollCard extends StatelessWidget {
     final film = c.films[s.filmOf(r)];
     void choose() {
       u.ui.phoneRoll = r.key;
+      s.follow(r);
       u.ui.touch();
     }
 

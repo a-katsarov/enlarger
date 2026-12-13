@@ -276,6 +276,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get selectAll => 'Избери всички';
 
   @override
+  String get selectNone => 'Без избор';
+
+  @override
   String get allDeveloped => 'Всичко е проявено';
 
   @override
