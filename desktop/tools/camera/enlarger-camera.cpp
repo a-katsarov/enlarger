@@ -13,10 +13,10 @@
 // Built by build_win.cmd (MSVC, Windows SDK), shipped in the package's resources/camera/.
 // UNTESTED: written on Linux; see README.md for what to check on Windows.
 
-#define WIN32_LEAN_AND_MEAN
+// the whole windows.h (not WIN32_LEAN_AND_MEAN): PortableDevice.h needs PROPERTYKEY from ole2.h's wtypes.h
 #include <windows.h>
-#include <PortableDevice.h>
 #include <PortableDeviceApi.h>
+#include <PortableDevice.h>
 #include <propvarutil.h>
 #include <wrl/client.h>
 
