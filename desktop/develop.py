@@ -607,8 +607,36 @@ def threads_per_job(jobs):
     return max(1, (os.cpu_count() or 1) // max(1, jobs))
 
 
+def _hide_worker_consoles():
+    """Windows: the workers start with no console window. The window starts develop.py detached, with no
+    console, so each worker (a console program) would otherwise open a window of its own: in the way, and one
+    closed or clicked into (QuickEdit) ends or freezes its worker and the run with it. CREATE_NO_WINDOW gives
+    each worker a console of its own that is never shown, so its standard handles stay valid (a worker made to
+    share a hidden console of develop.py's inherits the window's pipes as handles it cannot use, and hangs).
+    Only multiprocessing's own CreateProcess is wrapped: subprocess and everything else are left as they are."""
+    from multiprocessing import popen_spawn_win32
+    winapi = popen_spawn_win32._winapi
+    if getattr(winapi, "enlarger_no_window", False):
+        return
+
+    class NoWindow:
+        enlarger_no_window = True
+
+        def __getattr__(self, name):
+            return getattr(winapi, name)
+
+        @staticmethod
+        def CreateProcess(app, cmd, proc_attrs, thread_attrs, inherit, flags, *rest):
+            return winapi.CreateProcess(app, cmd, proc_attrs, thread_attrs, inherit,
+                                        flags | 0x08000000, *rest)     # CREATE_NO_WINDOW
+
+    popen_spawn_win32._winapi = NoWindow()
+
+
 def make_pool(jobs, threads):
     """The worker processes, each with threads of the core's."""
+    if sys.platform == "win32":
+        _hide_worker_consoles()
     # spawn, not fork: LibRaw uses OpenMP, which can hang in a forked process
     return ProcessPoolExecutor(max_workers=jobs, mp_context=multiprocessing.get_context("spawn"),
                                initializer=darkroom.set_threads, initargs=(threads,))
