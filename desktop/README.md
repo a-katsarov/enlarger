@@ -411,7 +411,7 @@ release, to try the builds or the signing.
 ```bash
 core/tools/build_host.sh                     # the core first: the Python tests use it
 .venv/bin/python -m pytest tests             # from desktop/, with pytest installed in some environment
-node --test tests/                           # the new version (offline) and the main process's own profiles
+node --test tests/*.test.js                  # the new version (offline) and the main process's own profiles
 ../core/tools/test_host.sh                   # the core's own checks (the .cube reader, the C interface)
 ```
 

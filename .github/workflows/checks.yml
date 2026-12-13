@@ -48,7 +48,7 @@ jobs:
         run: python -m pytest -q -p no:cacheprovider tests
       - name: The new version, offline (node --test)
         working-directory: desktop
-        run: node --test tests/
+        run: node --test tests/*.test.js
 
   mobile:
     name: Mobile (flutter analyze, flutter test)
