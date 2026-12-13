@@ -97,6 +97,11 @@ constexpr int MID_N = 241;
 constexpr float MID_W[3] = {54.0f / 256.0f, 183.0f / 256.0f, 19.0f / 256.0f};
 constexpr double MID_GREY = 128.0;
 constexpr int MID_HALF = 3;                 // s[i-3 : i+4]
+// grain_fp (films.json): the fingerprint is measured with the frame's long side at FP_SIDE px; its
+// sigmas and blurs are in those px, at most FP_SIGMA_MAX; its probabilities at least FP_P_GAP apart
+constexpr double FP_SIDE = 3068.0;
+constexpr double FP_SIGMA_MAX = 64.0;
+constexpr double FP_P_GAP = 1e-6;
 
 // ---- extras: dust_mask() -------------------------------------------------------------
 // Sizes across (hair widths, the blur) are 3x the 5184-wide pixels below,

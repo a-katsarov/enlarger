@@ -18,6 +18,13 @@ desktop/gui.sh        # the window
 
 The repository combines the history of `enlarger-desktop` and `enlarger-mobile`.
 
+## Help measure real film grain
+
+The grain of each film is tuned against scans of real film, and many films still lack samples in the dark, mid or
+light tones. If you have good scans of these films, see [docs/film-scans/README.md](docs/film-scans/README.md): what
+a useful scan is, how to send it, and what we do with it. [docs/film-scans/status.md](docs/film-scans/status.md)
+ranks the films by how much they need new scans.
+
 ## Languages
 
 Both apps are in English by default. Bulgarian is picked automatically when the operating system's language is

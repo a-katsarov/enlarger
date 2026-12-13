@@ -29,6 +29,22 @@ struct Film {
   double grain_sharpen = 0.0;     // the grain unsharp-masked like a sharpened scan: amount ...
   double grain_sharpen_size = 1.0;  // ... and the mask's sigma, in cells
   double grain_power = 1.0;       // the grain raised to this power, sign kept: above 1, sparser and stronger clumps
+  // grain_fp: the grain as measured from scans of the film (its fingerprint, desktop/filmcheck/grain),
+  // instead of the parametric grain: band-pass layers of one noise (differences of gaussians at
+  // sigma[0..nb], in pixels of a frame 3068 px wide), their amplitudes gain[anchor][band] at the tones
+  // 32/96/160/224, the value distribution (quantiles q[anchor][i] of the grain over its sd at the
+  // probabilities p[i], mapped on the grain blurred by lp[anchor]), colour: each colour
+  // k * shared + sqrt(1 - k^2) * own noise, times rgb[anchor][c]; the strength per tone is the film's
+  // grain_tone_gain (tone_gain)
+  struct Fp {
+    int nb = 0, nq = 0;
+    double sigma[17] = {}, gain[4][16] = {}, p[33] = {}, q[4][33] = {};
+    double k[4] = {1, 1, 1, 1}, rgb[4][3] = {{1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 1}};
+    double lp[4] = {0, 0, 0, 0};
+    double tone_gain[4] = {1, 1, 1, 1};
+  };
+  bool has_fp = false;
+  Fp fp;
 
   std::string title() const { return brand + " " + name; }
   static Film of(const Json& d);  // darkroom.Film.of

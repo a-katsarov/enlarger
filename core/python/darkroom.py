@@ -248,7 +248,7 @@ def knobs():
 # ------------------------------------------------------------------ the whole frame
 
 def develop(path, film, lut, demosaic="AHD", seed=None, rows=256, ev_offset=0.0, dust=False, border=False,
-            when=None, linear_image=None, frame_name=None):
+            when=None, linear_image=None, frame_name=None, frame=None):
     """The print: H x W x 3 uint8, and what was found on the way. ev_offset makes it brighter or
     darker than the scanner judged, in stops. dust, border and when (the date to stamp,
     "YYYY-MM-DD ...") are the extras. linear_image, if given, is the frame already read, (lin, info)
@@ -269,6 +269,8 @@ def develop(path, film, lut, demosaic="AHD", seed=None, rows=256, ev_offset=0.0,
         opts["seed"] = int(seed)
     if frame_name:
         opts["frame_name"] = str(frame_name)
+    if frame:                      # measuring a crop: (frame_w, frame_h, crop_x, crop_y) of its whole frame
+        opts.update(frame_w=int(frame[0]), frame_h=int(frame[1]), crop_x=int(frame[2]), crop_y=int(frame[3]))
     info_json = json.dumps({k: (list(v) if isinstance(v, tuple) else v) for k, v in info.items()})
     with _Job() as j:
         r = _lib.mfdev_develop_linear(j.p, _b(path), _fptr(lin), lin.shape[1], lin.shape[0], _b(info_json),

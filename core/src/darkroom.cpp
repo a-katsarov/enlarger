@@ -10,6 +10,7 @@
 #include "darkroom.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 
@@ -476,9 +477,11 @@ static uint16_t f64_to_f16(double v) {
 
 // grain_fields(): each colour's grain, h x w, float16
 static std::vector<std::vector<uint16_t>> grain_fields(const Film& film, int h, int w, NpRng& rng,
-                                                       const Knobs& kn) {
-  double cell = (double)w / P::GRAIN_REF_W * film.grain_size;
-  int rw = P::GRAIN_REF_W, rh = (int)std::max(1L, pyround((double)h * P::GRAIN_REF_W / w));
+                                                       const Knobs& kn, int frame_w = 0) {
+  const int fw = frame_w > 0 ? frame_w : w;   // a crop: sizes as for its whole frame
+  double cell = (double)fw / P::GRAIN_REF_W * film.grain_size;
+  int rw = fw == w ? P::GRAIN_REF_W : (int)std::max(1L, pyround((double)w * P::GRAIN_REF_W / fw));
+  int rh = (int)std::max(1L, pyround((double)h * P::GRAIN_REF_W / fw));
   size_t N = (size_t)w * h;
   Plane shared = field(rng, h, w, cell, kn, film);
   std::vector<std::vector<uint16_t>> out;
@@ -524,6 +527,397 @@ static std::vector<std::vector<uint16_t>> grain_fields(const Film& film, int h, 
   }
   return out;
 }
+
+// ---- the grain fingerprint (grain_fp): the film's grain as measured from scans --------------------
+// Band j is G(sigma_j) - G(sigma_j+1) of one white noise (a difference of gaussians). A band with a large
+// sigma is made on a smaller copy of the same noise (2 x 2 means, a pyramid) and read back bilinearly,
+// so the cost stays a few passes over the picture. The bands are weighted per pixel by the measured
+// amplitudes at the pixel's tone, the sum is brought to unit sd at that tone (the bands' covariances,
+// from the same procedure on a small patch), and its values are mapped to the measured distribution.
+// (Random-phase textures: Galerne, Gousseau, Morel, IEEE TIP 20(1), 2011; matching a texture's band
+// spectrum and histogram: Heeger, Bergen, SIGGRAPH 1995.)
+static inline double phi_inv(double p) {   // the standard normal quantile (Acklam's rational approximation)
+  static const double a[6] = {-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02,
+                              1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00};
+  static const double b[5] = {-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02,
+                              6.680131188771972e+01, -1.328068155288572e+01};
+  static const double c[6] = {-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00,
+                              -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00};
+  static const double d[4] = {7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00,
+                              3.754408661907416e+00};
+  p = std::min(std::max(p, 1e-9), 1 - 1e-9);
+  if (p < 0.02425) {
+    const double q = std::sqrt(-2 * std::log(p));
+    return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  }
+  if (p > 1 - 0.02425) {
+    const double q = std::sqrt(-2 * std::log(1 - p));
+    return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  }
+  const double q = p - 0.5, r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q /
+         (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+
+// the bands of one noise field: band j is made on pyramid level lev[j] (where its sigma is >= 0.8 level
+// pixels), handed to `use(j, g0, g1, step)` (the band is g0 - g1); consecutive bands on one level share
+// their blurs
+static int fp_level(double sig) {
+  int l = 0;
+  while (sig / (1 << (l + 1)) >= 0.8 && l < 5) l++;
+  return l;
+}
+template <class F>
+static void fp_bands(const Plane& noise, const double* sig_full, int nb, F use, int j_from = 0) {
+  std::vector<Plane> pyr;   // levels 1, 2, ...; level 0 is the noise itself, not copied
+  auto level = [&](int l) -> const Plane& { return l == 0 ? noise : pyr[l - 1]; };
+  Plane prev;
+  int prev_l = -1, prev_j = -2;
+  for (int j = j_from; j < nb; j++) {
+    const int l = fp_level(sig_full[j]);
+    while ((int)pyr.size() < l) {   // 2 x 2 means x 2: the same noise, unit sd, half the size
+      const Plane& a = level((int)pyr.size());
+      Plane b(std::max(1, a.w / 2), std::max(1, a.h / 2));
+      parallel_for(b.h, [&](int ya, int yb) {
+        for (int y = ya; y < yb; y++)
+          for (int x = 0; x < b.w; x++) {
+            const int x0 = std::min(2 * x, a.w - 1), x1 = std::min(2 * x + 1, a.w - 1);
+            const int y0 = std::min(2 * y, a.h - 1), y1 = std::min(2 * y + 1, a.h - 1);
+            b.at(x, y) = 0.5f * (a.at(x0, y0) + a.at(x1, y0) + a.at(x0, y1) + a.at(x1, y1));
+          }
+      });
+      pyr.push_back(std::move(b));
+    }
+    const double st = (double)(1 << l);
+    Plane g0 = (prev_l == l && prev_j == j - 1) ? std::move(prev) : gauss_here(level(l), sig_full[j] / st);
+    Plane g1 = gauss_here(level(l), sig_full[j + 1] / st);
+    use(j, g0, g1, 1 << l);   // the band is g0 - g1
+    prev = std::move(g1), prev_l = l, prev_j = j;
+  }
+}
+
+// bilinear read of a level plane (step s) at full-scale pixel (x, y)
+static inline float fp_read(const Plane& p, int s, int x, int y) {
+  if (s == 1) return p.d[(size_t)y * p.w + x];
+  const float gx = (x + 0.5f) / s - 0.5f, gy = (y + 0.5f) / s - 0.5f;
+  int x0 = (int)std::floor(gx), y0 = (int)std::floor(gy);
+  const float ux = gx - x0, uy = gy - y0;
+  const int xa = std::min(std::max(x0, 0), p.w - 1), xb = std::min(std::max(x0 + 1, 0), p.w - 1);
+  const int ya = std::min(std::max(y0, 0), p.h - 1), yb = std::min(std::max(y0 + 1, 0), p.h - 1);
+  return (1 - uy) * ((1 - ux) * p.at(xa, ya) + ux * p.at(xb, ya)) + uy * ((1 - ux) * p.at(xa, yb) + ux * p.at(xb, yb));
+}
+
+// fp_fields(): each colour's grain from the film's fingerprint, h x w, float16, unit sd at every tone
+// frame_long: the long side of the whole frame (a crop's frame, or the picture itself), as measured
+static std::vector<std::vector<uint16_t>> fp_fields(const Film& film, int h, int w, NpRng& rng, int frame_long,
+                                                    const std::vector<uint8_t>& tone) {
+  const Film::Fp& F = film.fp;
+  const int nb = F.nb, nq = F.nq;
+  const double scale = (double)frame_long / P::FP_SIDE;
+  double sf[17];
+  for (int j = 0; j <= nb; j++) sf[j] = F.sigma[j] * scale;
+  // the bands' covariances, from the same procedure on a 384 x 384 patch of its own noise
+  std::vector<std::vector<double>> C(nb, std::vector<double>(nb, 0.0));
+  {
+    const int n = 384;
+    NpRng r0(12345);
+    Plane z(n, n);
+    for (auto& v : z.d) v = r0.standard_normal_f();
+    std::vector<std::vector<float>> B(nb, std::vector<float>((size_t)n * n));
+    fp_bands(z, sf, nb, [&](int j, const Plane& g0, const Plane& g1, int s) {
+      Plane p(g0.w, g0.h);
+      for (size_t i = 0; i < p.d.size(); i++) p.d[i] = g0.d[i] - g1.d[i];
+      for (int y = 0; y < n; y++)
+        for (int x = 0; x < n; x++) B[j][(size_t)y * n + x] = fp_read(p, s, x, y);
+    });
+    const int m = n / 8;   // away from the edges
+    for (int a = 0; a < nb; a++)
+      for (int b = a; b < nb; b++) {
+        double acc = 0;
+        size_t cnt = 0;
+        for (int y = m; y < n - m; y++)
+          for (int x = m; x < n - m; x++) acc += (double)B[a][(size_t)y * n + x] * B[b][(size_t)y * n + x], cnt++;
+        C[a][b] = C[b][a] = acc / cnt;
+      }
+  }
+  // per tone: the band weights (target amplitude over the band's own sd), the sum's sd, the value map
+  auto at4 = [](const double* v4, double t) {
+    static const double T[4] = {32, 96, 160, 224};
+    if (t <= T[0]) return v4[0];
+    for (int i = 1; i < 4; i++)
+      if (t <= T[i]) return v4[i - 1] + (t - T[i - 1]) / (T[i] - T[i - 1]) * (v4[i] - v4[i - 1]);
+    return v4[3];
+  };
+  std::vector<std::vector<float>> beta(nb, std::vector<float>(256));
+  std::vector<float> isd(256);
+  std::vector<double> zq(nq);
+  for (int i = 0; i < nq; i++) zq[i] = phi_inv(F.p[i]);
+  std::vector<std::vector<float>> qmap(256, std::vector<float>(nq));
+  for (int t = 0; t < 256; t++) {
+    double v[4];
+    std::vector<double> bt(nb);
+    for (int j = 0; j < nb; j++) {
+      for (int a = 0; a < 4; a++) v[a] = F.gain[a][j];
+      bt[j] = std::max(at4(v, t), 0.0) / std::sqrt(std::max(C[j][j], 1e-20));
+      beta[j][t] = (float)bt[j];
+    }
+    double var = 0;
+    for (int a = 0; a < nb; a++)
+      for (int b = 0; b < nb; b++) var += bt[a] * bt[b] * C[a][b];
+    isd[t] = (float)(1.0 / std::sqrt(std::max(var, 1e-20)));
+    for (int i = 0; i < nq; i++) {
+      for (int a = 0; a < 4; a++) v[a] = F.q[a][i];
+      qmap[t][i] = (float)at4(v, t);
+    }
+  }
+  auto mapq = [&](float z, const std::vector<float>& q) {   // piecewise linear through (zq, q), straight beyond
+    if (z <= zq[0]) return (float)(q[0] + (z - zq[0]) * (q[1] - q[0]) / (zq[1] - zq[0]));
+    for (int i = 1; i < nq; i++)
+      if (z <= zq[i]) return (float)(q[i - 1] + (z - zq[i - 1]) * (q[i] - q[i - 1]) / (zq[i] - zq[i - 1]));
+    return (float)(q[nq - 1] + (z - zq[nq - 1]) * (q[nq - 1] - q[nq - 2]) / (zq[nq - 1] - zq[nq - 2]));
+  };
+  const size_t N = (size_t)w * h;
+  // white noise, in blocks of rows with their own generators so it is made in parallel (deterministic)
+  auto make_noise = [&]() {
+    Plane z(w, h);
+    const int nbk = std::max(1, std::min(h, 64));
+    std::vector<uint64_t> seeds(nbk);
+    for (auto& v : seeds) v = rng.integers_2_32();
+    parallel_for(nbk, [&](int b0, int b1) {
+      for (int b = b0; b < b1; b++) {
+        NpRng r(seeds[b]);
+        const int y0 = (int)((int64_t)h * b / nbk), y1 = (int)((int64_t)h * (b + 1) / nbk);
+        for (size_t i = (size_t)y0 * w; i < (size_t)y1 * w; i++) z.d[i] = r.standard_normal_f();
+      }
+    });
+    return z;
+  };
+  // one noise filtered to the fingerprint's bands at each pixel's tone, unit sd at every tone
+  // where each level's pixels are read from, per full-scale column and row (bilinear, as fp_read)
+  struct Lerp { std::vector<int> i0, i1; std::vector<float> u; };
+  auto lerp_for = [](int n_full, int n_lev, int s) {
+    Lerp L;
+    L.i0.resize(n_full), L.i1.resize(n_full), L.u.resize(n_full);
+    for (int x = 0; x < n_full; x++) {
+      const float g = (x + 0.5f) / s - 0.5f;
+      const int x0 = (int)std::floor(g);
+      L.u[x] = g - x0;
+      L.i0[x] = std::min(std::max(x0, 0), n_lev - 1), L.i1[x] = std::min(std::max(x0 + 1, 0), n_lev - 1);
+    }
+    return L;
+  };
+  // the full-scale bands (pyramid level 0) are made in strips of rows that stay in the cache: every blur
+  // of a strip from the noise rows it needs, then their differences weighted at each pixel's tone
+  int j0 = 0;
+  while (j0 < nb && fp_level(sf[j0]) == 0) j0++;
+  std::vector<std::vector<float>> ker(j0 + 1);
+  std::vector<int> rad(j0 + 1, 0);
+  int R = 0;
+  for (int j = 0; j <= j0 && j0 > 0; j++) {
+    if (sf[j] < P::GAUSS_MIN_SIGMA) ker[j] = {1.0f}, rad[j] = 0;
+    else ker[j] = kernel(sf[j], rad[j]);
+    R = std::max(R, rad[j]);
+  }
+  auto level0 = [&](const Plane& noise, Plane& acc) {
+    const int SH = 32;
+    const int ns = (h + SH - 1) / SH;
+    parallel_for(ns, [&](int s0, int s1) {
+      std::vector<float> hb((size_t)(SH + 2 * R) * w), pad(w + 2 * R);
+      std::vector<std::vector<float>> g(j0 + 1, std::vector<float>((size_t)SH * w));
+      for (int st = s0; st < s1; st++) {
+        const int y0 = st * SH, y1 = std::min(h, y0 + SH), ny = y1 - y0;
+        for (int j = 0; j <= j0; j++) {
+          const int r = rad[j], n = 2 * r + 1;
+          const float* k = ker[j].data();
+          // horizontal: the rows y0 - r .. y1 + r (clamped), as gauss_here
+          for (int yy = 0; yy < ny + 2 * r; yy++) {
+            const int ys = std::min(std::max(y0 - r + yy, 0), h - 1);
+            const float* src = noise.row(ys);
+            float* o = hb.data() + (size_t)yy * w;
+            if (r == 0) { std::memcpy(o, src, sizeof(float) * w); continue; }
+            for (int i = 0; i < w + 2 * r; i++) pad[i] = src[std::min(std::max(i - r, 0), w - 1)];
+            for (int x = 0; x < w; x++) o[x] = pad[x] * k[0];
+            for (int i = 1; i < n; i++) {
+              const float* p = pad.data() + i;
+              const float ki = k[i];
+              for (int x = 0; x < w; x++) o[x] += p[x] * ki;
+            }
+          }
+          // vertical
+          for (int yy = 0; yy < ny; yy++) {
+            float* o = g[j].data() + (size_t)yy * w;
+            const float* p0 = hb.data() + (size_t)yy * w;
+            for (int x = 0; x < w; x++) o[x] = p0[x] * k[0];
+            for (int i = 1; i < n; i++) {
+              const float* p = hb.data() + (size_t)(yy + i) * w;
+              const float ki = k[i];
+              for (int x = 0; x < w; x++) o[x] += p[x] * ki;
+            }
+          }
+        }
+        for (int yy = 0; yy < ny; yy++) {
+          const uint8_t* tr = tone.data() + (size_t)(y0 + yy) * w;
+          float* a = acc.row(y0 + yy);
+          for (int j = 0; j < j0; j++) {
+            const float* bj = beta[j].data();
+            const float *p0 = g[j].data() + (size_t)yy * w, *p1 = g[j + 1].data() + (size_t)yy * w;
+            for (int x = 0; x < w; x++) a[x] += bj[tr[x]] * (p0[x] - p1[x]);
+          }
+        }
+      }
+    });
+  };
+  auto filtered = [&](const Plane& noise) {
+    std::vector<Plane> lacc(6);
+    std::vector<int> lstep(6, 0);
+    Plane acc0(w, h);
+    if (j0 > 0) level0(noise, acc0);
+    fp_bands(noise, sf, nb, [&](int j, const Plane& g0, const Plane& g1, int s) {
+      int l = 0;
+      while ((1 << l) < s) l++;
+      if (lacc[l].d.empty()) lacc[l] = Plane(g0.w, g0.h), lstep[l] = s;
+      const float* bj = beta[j].data();
+      Plane& A = lacc[l];
+      parallel_for(g0.h, [&](int y0, int y1) {
+        for (int y = y0; y < y1; y++) {
+          const int fy = std::min(y * s + s / 2, h - 1);
+          const uint8_t* tr = tone.data() + (size_t)fy * w;
+          float* a = A.d.data() + (size_t)y * g0.w;
+          const float *p0 = g0.d.data() + (size_t)y * g0.w, *p1 = g1.d.data() + (size_t)y * g0.w;
+          if (s == 1)
+            for (int x = 0; x < g0.w; x++) a[x] += bj[tr[x]] * (p0[x] - p1[x]);
+          else
+            for (int x = 0; x < g0.w; x++) a[x] += bj[tr[std::min(x * s + s / 2, w - 1)]] * (p0[x] - p1[x]);
+        }
+      });
+    }, j0);
+    // every level read up and summed in one pass (index tables, no per-pixel arithmetic for where to
+    // read), brought to unit sd at the pixel's tone
+    Plane acc = std::move(acc0);
+    std::vector<int> lev;
+    std::vector<Lerp> LX(6), LY(6);
+    for (int l = 1; l < 6; l++)
+      if (!lacc[l].d.empty()) lev.push_back(l), LX[l] = lerp_for(w, lacc[l].w, lstep[l]), LY[l] = lerp_for(h, lacc[l].h, lstep[l]);
+    parallel_for(h, [&](int y0, int y1) {
+      for (int y = y0; y < y1; y++) {
+        float* a = acc.d.data() + (size_t)y * w;
+        const uint8_t* tr = tone.data() + (size_t)y * w;
+        for (int l : lev) {
+          const Plane& P = lacc[l];
+          const float uy = LY[l].u[y];
+          const float *ra = P.d.data() + (size_t)LY[l].i0[y] * P.w, *rb = P.d.data() + (size_t)LY[l].i1[y] * P.w;
+          const int *xi0 = LX[l].i0.data(), *xi1 = LX[l].i1.data();
+          const float* ux = LX[l].u.data();
+          for (int x = 0; x < w; x++) {
+            const float top = (1 - ux[x]) * ra[xi0[x]] + ux[x] * ra[xi1[x]];
+            const float bot = (1 - ux[x]) * rb[xi0[x]] + ux[x] * rb[xi1[x]];
+            a[x] += (1 - uy) * top + uy * bot;
+          }
+        }
+        for (int x = 0; x < w; x++) a[x] *= isd[tr[x]];
+      }
+    });
+    return acc;
+  };
+  // per tone: how much the colours share, and each colour's strength
+  std::vector<float> kt(256), kb(256);
+  std::vector<std::array<float, 3>> rgbt(256);
+  for (int t = 0; t < 256; t++) {
+    double v[4];
+    for (int a = 0; a < 4; a++) v[a] = F.k[a];
+    const double k = std::min(std::max(at4(v, t), 0.0), 1.0);
+    kt[t] = (float)k, kb[t] = (float)std::sqrt(1 - k * k);
+    for (int c = 0; c < 3; c++) {
+      for (int a = 0; a < 4; a++) v[a] = F.rgb[a][c];
+      rgbt[t][c] = (float)at4(v, t);
+    }
+  }
+  // the value map, on the grain blurred by lp (the finest detail added back as it is): a per-pixel map
+  // would turn soft peaks into sharp specks
+  // the low-pass per tone: two blurs (the smallest and largest sigma) blended by the pixel's tone
+  double lpmin = 1e9, lpmax = 0;
+  for (int a = 0; a < 4; a++) lpmin = std::min(lpmin, F.lp[a]), lpmax = std::max(lpmax, F.lp[a]);
+  std::vector<float> lpu(256, 0.0f);
+  for (int t = 0; t < 256; t++) {
+    double v[4] = {F.lp[0], F.lp[1], F.lp[2], F.lp[3]};
+    lpu[t] = lpmax > lpmin + 1e-6 ? (float)((at4(v, t) - lpmin) / (lpmax - lpmin)) : 0.0f;
+  }
+  std::vector<float> lsd(256, 1.0f);
+  auto mapped = [&](Plane& z) {
+    if (lpmax * scale <= 0.05) {
+      parallel_for(h, [&](int y0, int y1) {
+        for (size_t i = (size_t)y0 * w; i < (size_t)y1 * w; i++) z.d[i] = mapq(z.d[i], qmap[tone[i]]);
+      });
+      return;
+    }
+    Plane zl = gauss_here(z, std::max(lpmin * scale, 0.05));
+    if (lpmax > lpmin + 1e-6) {
+      Plane z2 = gauss_here(z, lpmax * scale);
+      parallel_for(h, [&](int y0, int y1) {
+        for (size_t i = (size_t)y0 * w; i < (size_t)y1 * w; i++) {
+          const float u = lpu[tone[i]];
+          zl.d[i] = (1 - u) * zl.d[i] + u * z2.d[i];
+        }
+      });
+    }
+    std::vector<double> s2(256, 0.0), cnt(256, 0.0);
+    {   // per block of rows, then summed (in block order: the same result every run)
+      const int nbk = std::max(1, std::min(h, 64));
+      std::vector<std::vector<double>> bs(nbk, std::vector<double>(512, 0.0));
+      parallel_for(nbk, [&](int b0, int b1) {
+        for (int b = b0; b < b1; b++) {
+          const size_t i0 = (size_t)((int64_t)h * b / nbk) * w, i1 = (size_t)((int64_t)h * (b + 1) / nbk) * w;
+          for (size_t i = i0; i < i1; i++) bs[b][tone[i]] += (double)zl.d[i] * zl.d[i], bs[b][256 + tone[i]] += 1;
+        }
+      });
+      for (int b = 0; b < nbk; b++)
+        for (int t = 0; t < 256; t++) s2[t] += bs[b][t], cnt[t] += bs[b][256 + t];
+    }
+    for (int t = 0; t < 256; t++) {   // the blurred grain's sd per tone, smoothed over +-8 tones
+      double a = 0, b = 0;
+      for (int u = std::max(0, t - 8); u <= std::min(255, t + 8); u++) a += s2[u], b += cnt[u];
+      lsd[t] = (float)(b > 0 ? std::sqrt(a / b) : 1.0);
+    }
+    parallel_for(h, [&](int y0, int y1) {
+      for (size_t i = (size_t)y0 * w; i < (size_t)y1 * w; i++) {
+        const float sl = std::max(lsd[tone[i]], 1e-3f);
+        z.d[i] = mapq(zl.d[i] / sl, qmap[tone[i]]) * sl + (z.d[i] - zl.d[i]);
+      }
+    });
+  };
+  std::vector<std::vector<uint16_t>> out;
+  if (film.mono) {   // black and white: one field, the same for the three colours
+    Plane S = filtered(make_noise());
+    mapped(S);
+    std::vector<uint16_t> g(N);
+    parallel_for(h, [&](int y0, int y1) {
+      for (size_t i = (size_t)y0 * w; i < (size_t)y1 * w; i++) g[i] = f32_to_f16(S.d[i]);
+    });
+    out.assign(3, g);
+    return out;
+  }
+  // each colour's noise: k(t) shared + sqrt(1 - k(t)^2) its own, mixed per pixel before the filtering
+  const Plane S = make_noise();
+  for (int c = 0; c < 3; c++) {
+    Plane O;
+    {   // the colour's own noise is let go as soon as it is filtered
+      Plane n = make_noise();
+      parallel_for(h, [&](int y0, int y1) {
+        for (size_t i = (size_t)y0 * w; i < (size_t)y1 * w; i++) n.d[i] = kt[tone[i]] * S.d[i] + kb[tone[i]] * n.d[i];
+      });
+      O = filtered(n);
+    }
+    mapped(O);
+    std::vector<uint16_t> g(N);
+    parallel_for(h, [&](int y0, int y1) {
+      for (size_t i = (size_t)y0 * w; i < (size_t)y1 * w; i++) g[i] = f32_to_f16(O.d[i] * rgbt[tone[i]][c]);
+    });
+    out.push_back(std::move(g));
+  }
+  return out;
+}
+
+
 
 static double mid_slope(const Table& lut) {
   const int n = P::MID_N;
@@ -746,7 +1140,9 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
              const Progress& progress, const Dumper* dump) {
   (void)info;
   const int H = lin.h, W = lin.w;
-  const double scale = W / P::FULL_W;
+  // a crop of a larger frame (DevelopParams frame_w ...): sizes and the vignette as for the whole frame
+  const int FW = opt.frame_w > 0 ? opt.frame_w : W, FH = opt.frame_h > 0 ? opt.frame_h : H;
+  const double scale = FW / P::FULL_W;
   if (dump && dump->rgb) dump->rgb("linear", lin);
   int pw, ph;
   print_size(W, H, pw, ph);
@@ -785,18 +1181,66 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
   }
   std::vector<float> vx(W), vy(H);
   for (int x = 0; x < W; x++) {
-    float t = 2.0f * (float)x / (float)(W - 1) - 1.0f;
+    float t = 2.0f * (float)(x + opt.crop_x) / (float)(FW - 1) - 1.0f;
     vx[x] = P::VIGNETTE * (t * t);
   }
   for (int y = 0; y < H; y++) {
-    float t = 2.0f * (float)y / (float)(H - 1) - 1.0f;
+    float t = 2.0f * (float)(y + opt.crop_y) / (float)(FH - 1) - 1.0f;
     vy[y] = P::VIGNETTE * (t * t);
   }
 
   check(progress, 0.50, "grain");
   NpRng rng(opt.has_seed ? opt.seed : frame_seed(path));
   std::vector<std::vector<uint16_t>> grains;
-  if (film.grain > 0) grains = grain_fields(film, H, W, rng, opt.knobs);
+  // the fingerprint's tone map, kept for its strength per tone (grain_tone_gain) in the print loop
+  std::vector<uint8_t> fptone;
+  std::vector<float> fpgain;
+  if (film.grain > 0 && !film.has_fp) grains = grain_fields(film, H, W, rng, opt.knobs, opt.frame_w);
+  if (film.grain > 0 && film.has_fp) {   // the fingerprint: the tone of every pixel first (the table's grey axis)
+    std::vector<float> gy(P::GRID);
+    for (int i = 0; i < P::GRID; i++) {
+      float q[3] = {(float)i, (float)i, (float)i}, o[3];
+      lut_apply1(lut.v.data(), q, o);
+      gy[i] = dot3(o, P::MID_W);
+    }
+    std::vector<uint8_t>& tone = fptone;
+    tone.resize((size_t)W * H);
+    parallel_for(H, [&](int y0, int y1) {
+      for (int y = y0; y < y1; y++) {
+        const float* src = lin.row(y);
+        const float fy = 1.0f - vy[y];
+        for (int x = 0; x < W; x++) {
+          const size_t i = (size_t)y * W + x;
+          const float f = fy - vx[x];
+          float q = 0;
+          for (int c = 0; c < 3; c++) {
+            float light = src[x * 3 + c] * f;
+            if (halo) light += glow.d[i] * tint[c];
+            q += std::min(std::max(cineon_pos(light), 0.0f), (float)(P::GRID - 1)) * P::MID_W[c];
+          }
+          q = std::min(std::max(q / (P::MID_W[0] + P::MID_W[1] + P::MID_W[2]), 0.0f), (float)(P::GRID - 1));
+          const int qi = std::min((int)q, P::GRID - 2);
+          tone[i] = (uint8_t)std::min(std::max((int)(gy[qi] + (q - qi) * (gy[qi + 1] - gy[qi]) + 0.5f), 0), 255);
+        }
+      }
+    });
+    grains = fp_fields(film, H, W, rng, std::max(FW, FH), tone);
+    fpgain.resize(256);   // the strength per tone: straight lines between the tones 32/96/160/224, flat beyond
+    static const double TA[4] = {32, 96, 160, 224};
+    for (int t = 0; t < 256; t++) {
+      const double* v = film.fp.tone_gain;
+      double g = v[3];
+      if (t <= TA[0]) g = v[0];
+      else
+        for (int i = 1; i < 4; i++)
+          if (t <= TA[i]) {
+            const double u = (t - TA[i - 1]) / (TA[i] - TA[i - 1]);
+            g = v[i - 1] + u * (v[i] - v[i - 1]);
+            break;
+          }
+      fpgain[t] = (float)g;
+    }
+  }
   if (dump && dump->plane && !grains.empty())
     for (int c = 0; c < 3; c++) {
       Plane g(W, H);
@@ -836,8 +1280,14 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
           if (halo) light += glow.d[i] * tint[c];
           pos[c] = cineon_pos(light);
         }
-        if (!grains.empty())
-          for (int c = 0; c < 3; c++) pos[c] = (float)((double)pos[c] + (double)f16_to_f32(grains[c][i]) * gs_pre);
+        double gv[3];   // the grain here; a fingerprint's times its strength at the pixel's tone
+        if (!grains.empty()) {
+          if (fpgain.empty())
+            for (int c = 0; c < 3; c++) gv[c] = (double)f16_to_f32(grains[c][i]);
+          else
+            for (int c = 0; c < 3; c++) gv[c] = fpgain[fptone[i]] * (double)f16_to_f32(grains[c][i]);
+          for (int c = 0; c < 3; c++) pos[c] = (float)((double)pos[c] + gv[c] * gs_pre);
+        }
         if (opt.dust) {
           float dd = (float)((double)specks[i] * dust_depth);
           for (int c = 0; c < 3; c++) pos[c] += dd;
@@ -846,7 +1296,7 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
         float rgb[3];
         lut_apply1(L, pos, rgb);
         if (gs_post > 0 && !grains.empty())
-          for (int c = 0; c < 3; c++) rgb[c] = (float)((double)rgb[c] + (double)f16_to_f32(grains[c][i]) * gs_post);
+          for (int c = 0; c < 3; c++) rgb[c] = (float)((double)rgb[c] + gv[c] * gs_post);
         for (int c = 0; c < 3; c++) {
           float v = std::floor(rgb[c] + 0.5f);
           o[x * 3 + c] = (uint8_t)std::min(std::max(v, 0.0f), 255.0f);

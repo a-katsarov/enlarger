@@ -34,6 +34,10 @@ struct DevelopParams {
   bool has_seed = false;
   uint64_t seed = 0;
   Knobs knobs;
+  // for measuring only (filmcheck): the image is a crop at (crop_x, crop_y) of a frame_w x frame_h
+  // frame, and the grain, its size, the softening and the vignette are made as for the whole frame.
+  // 0 = the image is the whole frame (the apps never set these).
+  int frame_w = 0, frame_h = 0, crop_x = 0, crop_y = 0;
 };
 
 struct DevelopResult {

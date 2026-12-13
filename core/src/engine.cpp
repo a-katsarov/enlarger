@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <atomic>
 #include <cstring>
@@ -335,6 +336,19 @@ int32_t mfdev_develop_linear(mfdev_job* job, const char* frame, const float* lin
     dp.dust = o.boolean("dust", false);
     dp.border = o.boolean("border", false);
     dp.when = o.string("when", "");
+    // a crop of a larger frame: whole numbers, the frame at least the picture, the crop inside the frame
+    auto whole = [&](const char* k, double lo, double hi) {
+      const double v = o.number(k, 0);
+      if (!(v >= lo && v <= hi) || v != std::floor(v))
+        throw std::runtime_error(std::string("bad option ") + k);
+      return (int)v;
+    };
+    dp.frame_w = whole("frame_w", 0, 1 << 16);
+    dp.frame_h = whole("frame_h", 0, 1 << 16);
+    const int fw = dp.frame_w > 0 ? dp.frame_w : w, fh = dp.frame_h > 0 ? dp.frame_h : h;
+    if (fw < w || fh < h) throw std::runtime_error("frame_w / frame_h smaller than the picture");
+    dp.crop_x = whole("crop_x", 0, fw - w);
+    dp.crop_y = whole("crop_y", 0, fh - h);
     std::string name = o.string("frame_name", "");
     if (o["seed"].type == mf::Json::Number) {
       dp.has_seed = true;

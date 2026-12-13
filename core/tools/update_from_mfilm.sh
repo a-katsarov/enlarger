@@ -22,10 +22,13 @@ mkdir -p "$HERE/build" "$HERE/data/tables"
 gcc -O2 -std=gnu99 -ffunction-sections -fdata-sections -Wl,--gc-sections -I"$F" -DFOS_DEV_TEST \
     -DMFILM_VERSION="\"$VERSION\"" -o "$HERE/build/filmdump" "$HERE/tools/filmdump.c" \
     "$F/fos_film.c" "$F/fos_looks.c" "$F/fos_dev.c" -lm 2> /dev/null
+# the grain calibrated against film scans (grain, grain_*) is carried over from the films.json before
+PREV="$HERE/build/films.before-update.json"
+rm -f "$PREV"; [ -f "$HERE/data/films.json" ] && cp "$HERE/data/films.json" "$PREV"
 "$HERE/build/filmdump" "$F/sim/out/FOSFILMS.BIN" > "$HERE/data/films.json"
-# what the camera's table does not carry (softness, edge effect), from films.py
+# what the camera's table does not carry (softness, edge effect), from films.py; the grain from before
 PY="$HERE/../desktop/.venv/bin/python"; [ -x "$PY" ] || PY=python3
-PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$HERE/tools/film_extras.py" "$M" "$HERE/data/films.json"
+PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$HERE/tools/film_extras.py" "$M" "$HERE/data/films.json" "$PREV"
 rm -f "$HERE"/data/tables/LOOK*.LUT
 cp "$F"/sim/out/tables/LOOK*.LUT "$F/sim/out/tables/TABLES.txt" "$HERE/data/tables/"
 echo "films and tables of M-Film $VERSION in $HERE/data (both apps)"

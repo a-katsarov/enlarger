@@ -9,8 +9,11 @@
          5184 wide RAW), from M-Film's films.py / filmluts.py
   edge   the developer's edge effect, by process (the core's edge_for, through
          core/python/darkroom.py: build the core first, core/tools/build_host.sh)
+  grain* every grain key of the film in the previous films.json (if given): the grain is
+         calibrated against scans of the real film (desktop/filmcheck/grain), not taken from
+         the camera, so a rebuild keeps it
 
-    core/tools/film_extras.py <M-Film source tree> core/data/films.json
+    core/tools/film_extras.py <M-Film source tree> core/data/films.json [previous films.json]
 
 update_from_mfilm.sh runs it after filmdump. M-Film's files are only read.
 """
@@ -24,9 +27,12 @@ HERE = Path(__file__).resolve().parent.parent
 
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     tree, path = Path(sys.argv[1]), Path(sys.argv[2])
+    prev = {}
+    if len(sys.argv) == 4 and Path(sys.argv[3]).exists():
+        prev = {f["key"]: f for f in json.loads(Path(sys.argv[3]).read_text())["films"]}
     sys.dont_write_bytecode = True                      # nothing written into M-Film's tree
     sys.path.insert(0, str(tree / "ml-dev/films"))
     sys.path.insert(0, str(HERE / "python"))
@@ -40,6 +46,15 @@ def main():
             missing.append(f["key"])
         f["soft"] = float(src.get("soft", 0.7)) if src else 0.7
         f["edge"] = edge_for(f.get("process", ""), f.get("mono", 0))
+        for k, v in prev.get(f["key"], {}).items():
+            if k.startswith("grain"):
+                f[k] = v
+    # each film's keys in the order of the films.json before (new keys after them), so a rebuild of the
+    # same M-Film version writes the same file
+    for i, f in enumerate(data["films"]):
+        if f["key"] in prev:
+            order = [k for k in prev[f["key"]] if k in f] + [k for k in f if k not in prev[f["key"]]]
+            data["films"][i] = {k: f[k] for k in order}
     tmp = path.with_suffix(".part")
     # one film a line, as filmdump writes them
     lines = ",\n".join("    " + json.dumps(f, ensure_ascii=False) for f in data["films"])
@@ -47,7 +62,8 @@ def main():
     text = "{\n" + "".join(f"  {json.dumps(k)}: {json.dumps(v)},\n" for k, v in head.items())
     tmp.write_text(text + '  "films": [\n' + lines + "\n  ]\n}\n")
     os.replace(tmp, path)
-    print(f"{path}: soft and edge for {len(data['films'])} films"
+    kept = sum(f["key"] in prev for f in data["films"])
+    print(f"{path}: soft and edge for {len(data['films'])} films, the grain of {kept} kept"
           + (f"; no soft in films.py for {', '.join(missing)} (0.7)" if missing else ""))
 
 

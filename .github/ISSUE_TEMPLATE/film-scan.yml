@@ -1,0 +1,55 @@
+name: Film scan for grain measuring
+description: Send scans of real film, so the film's grain profile can be measured and tuned.
+title: "Film scan: "
+labels: ["film-scan"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Please read the requirements in [docs/film-scans/README.md](https://github.com/a-katsarov/enlarger/blob/master/docs/film-scans/README.md) first: no noise reduction, no Digital ICE, no resizing, no edits after the scan.
+  - type: input
+    id: film
+    attributes:
+      label: Film
+      description: The film's name and format, and the ISO you rated it at.
+      placeholder: Kodak Portra 400, 35 mm, rated at 400
+    validations:
+      required: true
+  - type: input
+    id: development
+    attributes:
+      label: Development
+      description: Developer, dilution and time, or the lab's name. Push or pull, if any.
+    validations:
+      required: true
+  - type: textarea
+    id: scanner
+    attributes:
+      label: Scanner and settings
+      description: Scanner, software, ppi, bit depth, and whether any noise or grain reduction, dust removal or sharpening was on.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link to the files
+      description: A share link (Google Drive, Dropbox, WeTransfer or similar). TIFF or PNG preferred.
+    validations:
+      required: true
+  - type: textarea
+    id: tones
+    attributes:
+      label: Which tones the frames cover
+      description: Optional. For example "frame 12, clear sky (light); frame 20, dark shadow under trees (dark)".
+  - type: input
+    id: credit
+    attributes:
+      label: Credit
+      description: The name to credit you with. Leave empty to stay unnamed.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Rights
+      options:
+        - label: I made these scans of my own film, and I agree that they are used to measure the film's grain. The scans and crops of them are not published; the repository lists each scan with its source and my credit.
+          required: true

@@ -29,6 +29,14 @@ if(ANDROID)
   target_link_libraries(mfdev_stress PRIVATE log)
 endif()
 
+# a malformed grain fingerprint and a crop out of its frame (tools/stress_host.sh runs it)
+add_executable(mfdev_fp_test mfdev_fp_test.cpp ../src/engine.cpp)
+target_compile_options(mfdev_fp_test PRIVATE -Wall -ffp-contract=off)
+target_link_libraries(mfdev_fp_test PRIVATE mfcore)
+if(ANDROID)
+  target_link_libraries(mfdev_fp_test PRIVATE log)
+endif()
+
 # on Android only mfdev_stress: core/CMakeLists.txt makes libmfdev.so there itself
 if(NOT ANDROID)
 add_executable(mfdev mfdev_cli.cpp ../src/engine.cpp)
