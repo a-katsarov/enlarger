@@ -483,9 +483,13 @@ void _tests(String lang) {
       await tester.pumpAndSettle();
     }
 
+    // the rolls' column is built as it scrolls: from its top down to the roll
     Future<Finder> card(int n) async {
       final f = find.byKey(ValueKey('roll-${h.rk(n)}'));
-      await tester.ensureVisible(f);
+      final list = find.ancestor(of: find.byType(FilmSpine).first, matching: find.byType(Scrollable)).first;
+      tester.state<ScrollableState>(list).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(f, 200, scrollable: list);
       await tester.pumpAndSettle();
       return f;
     }
