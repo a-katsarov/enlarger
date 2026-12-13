@@ -21,7 +21,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # of the product and file versions while build-number is used as the build suffix.
 # Enlarger's own rule: the same version as the desktop app (desktop/gui/package.json), and as build number the
 # versionCode X*1000000 + Y*1000 + Z (0.2.0 -> 2000). A release checks it (.github/workflows/release.yml).
-version: 0.3.2+3002
+version: 0.3.3+3003
 
 environment:
   sdk: ^3.14.2
