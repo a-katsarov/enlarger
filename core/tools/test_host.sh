@@ -15,14 +15,15 @@ CORE="$(cd "$(dirname "$0")/.." && pwd)"
 B="${MFDEV_BUILD:-$CORE/build/host}"
 CMAKE="${CMAKE:-cmake}"
 JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"   # macOS has no nproc
-"$CORE/tools/build_host.sh" >/dev/null
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
+# quiet when it builds; a failing build shows what the compiler said
+"$CORE/tools/build_host.sh" >"$T/build.log" 2>&1 || { cat "$T/build.log"; exit 1; }
 LIB="$B/libmfdev.so"
 native() { echo "$1"; }
 case "$(uname -s)" in
     Linux)
-        "$CMAKE" --build "$B" --target mfdev_test -j"$JOBS" >/dev/null
+        "$CMAKE" --build "$B" --target mfdev_test -j"$JOBS" >"$T/build.log" 2>&1 || { cat "$T/build.log"; exit 1; }
         "$B/mfdev_test" "$CORE/data" "$T" ;;
     Darwin)
         LIB="$B/libmfdev.dylib" ;;
