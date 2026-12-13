@@ -4,7 +4,8 @@
 
 <h1 align="center">Enlarger</h1>
 
-<p align="center">Develops M-Film rolls at the full resolution of the RAW files, on the computer and on the phone.</p>
+<p align="center">Develops M-Film rolls at the full resolution of the RAW files, on the computer and on the phone,<br>
+  with each film's colours and its grain, measured from scans of the real film.</p>
 
 <p align="center">
   <a href="https://github.com/a-katsarov/enlarger/actions/workflows/checks.yml"><img src="https://github.com/a-katsarov/enlarger/actions/workflows/checks.yml/badge.svg?branch=master" alt="Checks"></a>
@@ -26,8 +27,32 @@ Magic Lantern; Enlarger develops its rolls from the camera's memory card.
 
 ![The desktop window: three rolls as their film boxes, a frame of the Kodak Portra 400 roll on the easel, the darkroom timer, and the roll's frames below](docs/images/desktop-enlarger.webp)
 
+## Film grain
+
+The colours of a film are only half of its look; the other half is its grain. Enlarger simulates the grain of each
+film from a fingerprint measured on scans of that film:
+
+- **How big the grain is.** How much of it there is at each size, in 16 narrow bands from the finest to clumps
+  about 40 pixels across.
+- **How it looks.** How bright and how dark its specks are, which makes the difference between soft, cloudy grain
+  and sharp, gritty grain.
+- **Its colour.** How much of it the colour layers share, and how strong it is in each of them.
+- **By tone.** All of it in the shadows, the midtones and the highlights, since a film's grain changes with the
+  exposure.
+
+The core builds the grain of a frame from that fingerprint, at the frame's real size, so a print of the whole RAW
+has grain of the right size and not a texture stretched over it. Each fingerprint is checked against its scans on
+21 measures (strength, size, softness, clumps, specks, colour and more), and a film only gets one when it measures
+closer to the scans than before. 46 of the 68 films have one so far; the rest keep their earlier grain.
+
+The more good scans there are of a film, the closer its grain gets. [Help measure real film grain](#help-measure-real-film-grain)
+says how to send them, and [docs/film-scans/status.md](docs/film-scans/status.md) shows which films need them most.
+
 ## Features
 
+- **Film grain from real scans.** Besides each film's colours, Enlarger simulates its grain, and the grain is
+  measured, not guessed: from good scans of the real film, per tone, in the shadows, the midtones and the
+  highlights (see [Film grain](#film-grain) above).
 - Each frame is developed from its RAW file at the RAW's full resolution: 5184 × 3456 on an 18 MP Canon, where the
   camera reaches 2592 × 1728 at most. A roll is developed with the film it was shot on, read from the roll log the
   camera writes.
