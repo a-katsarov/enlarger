@@ -50,8 +50,9 @@ final class Helper: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDelegate, I
     override init() {
         super.init()
         browser.delegate = self
+        // a C enum in Swift, so init(rawValue:) is optional, but it takes any value (as Apple's own example does)
         browser.browsedDeviceTypeMask = ICDeviceTypeMask(
-            rawValue: ICDeviceTypeMask.camera.rawValue | ICDeviceLocationTypeMask.local.rawValue)
+            rawValue: ICDeviceTypeMask.camera.rawValue | ICDeviceLocationTypeMask.local.rawValue)!
     }
 
     // ---- the browser
@@ -90,18 +91,11 @@ final class Helper: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDelegate, I
 
     // ---- what the commands use
     func find() -> [ICCameraDevice] {
-        if #available(macOS 11.0, *) {
-            if browser.contentsAuthorizationStatus() == .denied || browser.contentsAuthorizationStatus() == .restricted {
-                fail("denied", "macOS does not allow this app to read cameras")
-            }
-            if browser.contentsAuthorizationStatus() == .notDetermined {
-                var asked = false
-                browser.requestContentsAuthorization { _ in asked = true }
-                _ = spin(60) { asked }
-                if browser.contentsAuthorizationStatus() != .authorized {
-                    fail("denied", "macOS does not allow this app to read cameras")
-                }
-            }
+        // a property on macOS; requestContentsAuthorization() is marked unavailable on macOS, so only a refusal
+        // the user has already given is checked here
+        let status = browser.contentsAuthorizationStatus
+        if status == .denied || status == .restricted {
+            fail("denied", "macOS does not allow this app to read cameras")
         }
         browser.start()
         _ = spin(4) { enumerated }
