@@ -2,7 +2,7 @@
   "name": "enlarger",
   "productName": "Enlarger",
   "desktopName": "enlarger.desktop",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Develops M-Film rolls from the card at every pixel of the RAW. Not part of M-Film, and not made by its developers.",
   "main": "main.js",
   "license": "GPL-3.0-or-later",

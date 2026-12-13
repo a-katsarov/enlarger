@@ -537,9 +537,12 @@ void main() {
       final s = Selection()..reset(res.rolls);
       final r9 = res.rolls.firstWhere((r) => r.number == 9);
       final r7 = res.rolls.firstWhere((r) => r.number == 7);
-      expect(s.of(r9), {'IMG_0902', 'IMG_0903'});
+      // roll 9 was developed before (IMG_0901): the frames left out stay out, only a new roll is chosen by itself
+      expect(s.of(r9), isEmpty, reason: 'a roll developed before is not chosen again');
       expect(s.of(r7), isEmpty, reason: 'unknown film');
       expect(s.filter, RollFilter.todo);
+      s.selectFrames(r9, all: true, onlyNew: true);
+      expect(s.of(r9), {'IMG_0902', 'IMG_0903'});
       s.toggleFrame(r9, 'IMG_0901');
       expect(s.redo, {r9.key});
       expect(s.toDevelop(r9).length, 3);
@@ -858,6 +861,8 @@ void main() {
       final del = await c.deleteFromCard(r9);
       expect(del.error, 'needs_confirm');
       expect(File('${root.path}/card/DCIM/100CANON/IMG_0901.CR2').existsSync(), isTrue);
+      // roll 9 was developed before, so its frames left out are chosen by hand
+      c.selection.selectFrames(r9, all: true, onlyNew: true);
       final run = c.developChosen()!;
       expect(c.busy, Job.develop);
       expect(() => c.rewind(rollNo(c, 10)!), throwsA(isA<BusyException>()));

@@ -101,7 +101,11 @@ body[data-screen="enlarger"] .icon-btn { width: 40px; height: 40px; background: 
 .src-btn b { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .src-btn .chev { width: 14px; height: 14px; }
 /* the source is in the computer and can be read: its name glows green, like the old window's lamp */
-.src-btn.live b { color: var(--live); text-shadow: 0 0 8px rgba(110, 230, 140, .55), 0 0 2px rgba(110, 230, 140, .35); }
+.src-btn.live b {
+  color: var(--live); text-shadow: 0 0 3px rgba(110, 230, 140, .9), 0 0 10px rgba(110, 230, 140, .7), 0 0 22px rgba(110, 230, 140, .45);
+  /* room for the glow: b clips at its edge (the ellipsis), so the box grows and the margin gives it back */
+  padding: 8px 12px; margin: -8px -12px;
+}
 .src-btn.gone b { color: var(--muted); }
 .src-btn .gone-tag { font: 400 11px var(--mono); color: var(--link); white-space: nowrap; }
 .src-btn .new-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #FF3B2B; box-shadow: 0 0 10px rgba(255, 59, 43, .7); }

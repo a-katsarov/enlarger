@@ -28,7 +28,7 @@ The phone follows the “Enlarger” redesign (the mock-ups B1–B8): the start 
 its slot; the choice of source (every card, a camera on the cable, the rolls on the phone, a folder of your
 choice; “Back” returns without reading again); the enlarger itself: the roll as its film's box (a tap lists
 the rolls, ⋯ is what the roll can do), the frame as it will come out on paper, the spring timer with − and +
-(a frame's correction in thirds of a stop, shown as seconds of exposure: 8.5 s at ±0; the roll's own
+(a frame's correction in thirds of a stop, shown as seconds of exposure: 16 s at ±0; the roll's own
 correction is added to each frame's), the roll's frames with their ticks, and “Expose N frames”; the choice
 of film with its warning, search and sections; developing (the tray, the line with its pegs, the timer, “Stop
 after this frame”); and “The lamp is on” with the contact sheet and “Share the sheet”. A tablet keeps the

@@ -254,6 +254,9 @@ const canDevelop = (r) => !!r && !r.broken && !r.rawless && !!rollFilm(r);
 const usable = (r) => r.frames.filter((f) => f.state === 'ok');
 const viewable = (r) => r.frames.filter((f) => f.state === 'ok' || (r.rawless && f.developed));
 const undeveloped = (r) => (r.rawless ? [] : usable(r).filter((f) => !f.developed));
+// no frame developed yet: a roll never put through the enlarger. Only such a roll is chosen by itself: on a roll
+// developed before, the frames left out were left out on purpose
+const untouched = (r) => !usable(r).some((f) => f.developed);
 const imgPath = (r, fr) => (r.rawless ? fr.jpg : fr.cr2);
 function selOf(r) { return S.sel[rid(r)] || (S.sel[rid(r)] = new Set()); }
 function toDevelop(r) {
@@ -267,7 +270,7 @@ function chosen() {
 }
 function defaultSelection() {
   S.sel = {};
-  for (const r of rolls()) if (canDevelop(r)) S.sel[rid(r)] = new Set(undeveloped(r).map((f) => f.name));
+  for (const r of rolls()) if (canDevelop(r) && untouched(r)) S.sel[rid(r)] = new Set(undeveloped(r).map((f) => f.name));
 }
 // a roll is "developed again" (its prints replaced) exactly while a developed frame of it is chosen
 function syncRedo(r) {
@@ -302,9 +305,9 @@ function evText(e) {
   }
   return sign + num(a, 1);
 }
-// the timer: the exposure as the seconds under the enlarger, as in a darkroom: the roll at 8.5 s, and a print a
+// the timer: the exposure as the seconds under the enlarger, as in a darkroom: the roll at 16 s, and a print a
 // stop brighter (+1 EV, the roll's and the frame's added up) half as long, a stop darker twice as long
-const BASE_SECS = 8.5;
+const BASE_SECS = 16;   // +2 stops 4 s, +3 stops 2 s: the dial stays readable (the owner's decision of 13.12.2026)
 const secsAt = (ev) => BASE_SECS * 2 ** -ev;
 const isFocus = (r, name) => !!S.focus && S.focus.roll === rid(r) && S.focus.name === name;
 const focusFrame = (r) => (S.focus && S.focus.roll === rid(r) ? r.frames.find((f) => f.name === S.focus.name) : null);
@@ -1232,7 +1235,7 @@ function filmPicker(r, { pick: start = null } = {}) {
   const apply = (key) => {
     if (key === orig) delete S.filmOf[rid(r)]; else S.filmOf[rid(r)] = key;
     // a roll of an unknown film gets its frames chosen when it gets a film
-    if (!selOf(r).size && canDevelop(r)) S.sel[rid(r)] = new Set(undeveloped(r).map((f) => f.name));
+    if (!selOf(r).size && canDevelop(r) && untouched(r)) S.sel[rid(r)] = new Set(undeveloped(r).map((f) => f.name));
     m.close();
     enlargerScreen();
   };
@@ -1779,8 +1782,9 @@ async function unloadRoll(r) {
 
 function settingsDlg() {
   const st = S.settings;
-  const lang = st.language || 'system';
-  const langs = [['system', t('settings.system')], ['bg', LANG_NAMES.bg], ['en', LANG_NAMES.en]];
+  // read again at every redraw: the choice changes while the dialog is open, and "System" speaks the new language
+  const langNow = () => st.language || 'system';
+  const langs = () => [['system', t('settings.system')], ['bg', LANG_NAMES.bg], ['en', LANG_NAMES.en]];
   let sure = null;      // the profile whose "Remove" was pressed once: a second press takes it away
   const sw = (k, on, label) => `<button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-s="${k}" aria-label="${esc(label)}"><i></i></button>`;
   const sec = (title, body) => `<section class="set-sec"><div class="kicker">${title}</div>${body}</section>`;
@@ -1830,7 +1834,7 @@ function settingsDlg() {
     </div><div class="set-col">
       ${profSec()}
       ${verSec()}
-      ${sec(t('settings.language'), `<div class="seg wide" role="group">${langs.map(([k, name]) => `<button data-s="lang:${k}" class="${k === lang ? 'on' : ''}" aria-pressed="${k === lang}" ${k === 'system' ? '' : `lang="${k}"`}>${name}</button>`).join('')}</div>`)}
+      ${sec(t('settings.language'), `<div class="seg wide" role="group">${langs().map(([k, name]) => `<button data-s="lang:${k}" class="${k === langNow() ? 'on' : ''}" aria-pressed="${k === langNow()}" ${k === 'system' ? '' : `lang="${k}"`}>${name}</button>`).join('')}</div>`)}
     </div></div>`;
   const m = modal(body(), 'set-dlg');
   const dlg = $('.dlg', m.root);
@@ -2235,9 +2239,10 @@ function litScreen() {
   const secs = ((D.t1 || Date.now()) - D.t0) / 1000;
   // each print's size as develop.py made it (its frame event), in pixels
   const size = (d) => (d.w && d.h ? `${d.w} × ${d.h}` : '');
-  // the next roll with frames left to develop, other than the ones just developed
+  // the next new roll (none of its frames developed: a roll developed before had its frames left out on purpose),
+  // other than the ones just developed
   const doneRolls = new Set(D.jobs.map((j) => j.id));
-  const next = rolls().find((r) => !doneRolls.has(rid(r)) && canDevelop(r) && undeveloped(r).length);
+  const next = rolls().find((r) => !doneRolls.has(rid(r)) && canDevelop(r) && untouched(r) && undeveloped(r).length);
   function draw() {
     const b = byRoll[cur];
     const r = b && rollById(b.j.id), f = b && S.films[b.j.film || (r && r.film)];

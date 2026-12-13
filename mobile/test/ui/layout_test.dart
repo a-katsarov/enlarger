@@ -32,6 +32,14 @@ import 'package:mfilm_enlarger/ui/ui_state.dart';
 import 'harness.dart';
 
 /// The app in [lang]: 'en' as the phone's language (the settings say 'system'), 'bg' chosen in the settings.
+/// Roll 9 was developed before (IMG_0901), so it is not chosen by itself: its frames left out are chosen here, as by
+/// hand, for the tests that work with them.
+Future<void> _chooseRoll9(WidgetTester tester, Harness h) async {
+  h.c.selection.selectFrames(h.rollNo(9)!, all: true, onlyNew: true);
+  h.ui.touch();
+  await settle(tester, rounds: 2);
+}
+
 Future<Harness> _start(WidgetTester tester, String lang, {bool card = true, List<String> legacy = const [], String? cfg, int unrolled = 0}) async {
   late Harness h;
   await tester.runAsync(() async => h = await Harness.create(
@@ -68,6 +76,7 @@ void _tests(String lang) {
   testWidgets('[$lang] phone: the enlarger, the rolls as boxes, the roll\'s ⋯ and the frames', (tester) async {
     setScreen(tester, 390, 844);
     final h = await _start(tester, lang);
+    await _chooseRoll9(tester, h);
     expect(find.byType(EnlargerScreen), findsOneWidget);
     expect(find.byType(RollsTablet), findsNothing);
     // the source in the header, the roll's box, the timer, the frames, “Expose”
@@ -128,6 +137,7 @@ void _tests(String lang) {
   testWidgets('[$lang] phone: a tap focuses a frame, only its tick chooses, − + by thirds, the roll\'s EV adds', (tester) async {
     setScreen(tester, 390, 844);
     final h = await _start(tester, lang);
+    await _chooseRoll9(tester, h);
     h.ui.phoneRoll = h.rk(9);
     h.ui.touch();
     await settle(tester, rounds: 4);
@@ -170,7 +180,7 @@ void _tests(String lang) {
     expect(find.byKey(const ValueKey('roll-ev-value')), findsOneWidget);
     Navigator.of(tester.element(find.byType(SheetHandle).last)).pop();
     await tester.pumpAndSettle();
-    expect(find.textContaining(l.rollTime(decimal(l, 8.5 / 1.4142135623730951))), findsOneWidget);
+    expect(find.textContaining(l.rollTime(decimal(l, 16 / 1.4142135623730951))), findsOneWidget);
 
     // only the tick chooses; it does not move the focus
     await tester.tap(find.byKey(ValueKey('check-${h.rk(9)}-IMG_0903')));
@@ -454,6 +464,7 @@ void _tests(String lang) {
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('mfilm/develop'), null));
     final h = await _start(tester, lang);
+    await _chooseRoll9(tester, h);
     await tester.runAsync(() => h.c.updateSettings(h.c.settings.copyWith(speed: 'medium')));
     h.engine.failing.add('010-'); // roll 010's frames fail: their reasons must show
     await tester.tap(find.byKey(const ValueKey('expose')));
@@ -482,6 +493,10 @@ void _tests(String lang) {
     expect(h.engine.developed, isNotEmpty);
     await settle(tester, rounds: 4);
     expect(h.engine.threads, 0, reason: 'the previews with every core again');
+    // the failed frame's toast sits over the button at the bottom: wait for it to go
+    for (var i = 0; i < 20 && h.ui.toastText != null; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
     await tester.tap(find.byKey(const ValueKey('lit-next')));
     await tester.pumpAndSettle();
     expect(find.byType(EnlargerScreen), findsOneWidget);

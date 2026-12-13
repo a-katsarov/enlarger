@@ -104,11 +104,12 @@ void main() {
       expect(stops(0.25), '+0.3', reason: 'anything else with one decimal');
     });
 
-    test('the enlarger\'s seconds: 8.5 at ±0, a lighter print a shorter exposure', () {
-      expect(exposureSeconds(0), 8.5);
-      expect(exposureSeconds(.5), closeTo(6.01, .01));
-      expect(exposureSeconds(-.5), closeTo(12.02, .01));
-      expect(exposureSeconds(-1), 17);
+    test('the enlarger\'s seconds: 16 at ±0, a lighter print a shorter exposure', () {
+      expect(exposureSeconds(0), 16);
+      expect(exposureSeconds(.5), closeTo(11.31, .01));
+      expect(exposureSeconds(-.5), closeTo(22.63, .01));
+      expect(exposureSeconds(-1), 32);
+      expect((exposureSeconds(2), exposureSeconds(3)), (4, 2));
     });
 
     test('seconds and durations in both languages', () {

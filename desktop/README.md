@@ -65,7 +65,7 @@ card, and the roll is then developed as any other, with the colours of that make
 stay.
 
 **The enlarger.** The frame on the easel shows its print as the film will make it. The timer works as in a darkroom:
-the roll is exposed for 8.5 s, and a brighter print (+, a stop brighter) takes half the time, a darker one (−) twice
+the roll is exposed for 16 s, and a brighter print (+, a stop brighter) takes half the time, a darker one (−) twice
 as long; the keys `+`, `−` and `0` (back to the roll's exposure) do the same. *Whole roll* sets an EV for all of the
 roll, added to each frame's own. A roll can be developed as another film than it was shot on (*Develop as another
 film…*, with a warning: the camera shot it with the loaded film's white balance, ISO and exposure).

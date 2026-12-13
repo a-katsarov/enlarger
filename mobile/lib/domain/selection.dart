@@ -46,8 +46,8 @@ class Selection {
   /// The film key the roll will be developed as.
   String filmOf(Roll r) => film[r.key] ?? r.film;
 
-  /// After a fresh scan: each roll's undeveloped frames chosen; “To develop”, or “All” when there is
-  /// nothing new (app.js setData).
+  /// After a fresh scan: the frames of each new roll chosen (one with no frame developed yet; a roll developed
+  /// before keeps its skipped frames unchosen); “To develop”, or “All” when there is nothing new (app.js setData).
   void reset(List<Roll> rolls) {
     frames.clear();
     ev.clear();
@@ -55,7 +55,7 @@ class Selection {
     redo.clear();
     film.clear();
     for (final r in rolls) {
-      if (developable(r)) frames[r.key] = {for (final f in r.undeveloped) f.name};
+      if (developable(r) && r.untouched) frames[r.key] = {for (final f in r.undeveloped) f.name};
     }
     filter = rolls.any((r) => r.undeveloped.isNotEmpty) ? RollFilter.todo : RollFilter.all;
   }

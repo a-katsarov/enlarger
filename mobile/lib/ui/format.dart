@@ -67,8 +67,9 @@ String stops(double ev) {
 }
 
 /// The enlarger's time at the roll's and the frame's correction, as in a darkroom: a lighter print is a
-/// shorter exposure. 8.5 s at ±0; +½ stop 6.0 s, −½ stop 12.0 s (the owner's decision of 12.12.2026).
-const baseSeconds = 8.5;
+/// shorter exposure. 16 s at ±0; +½ stop 11.3 s, −½ stop 22.6 s, +2 stops 4 s, +3 stops 2 s (the owner's decisions of
+/// 12.12.2026 and 13.12.2026: at 8.5 s the dial was all but at 0 two stops up).
+const baseSeconds = 16.0;
 double exposureSeconds(double ev) => baseSeconds * math.pow(2, -ev);
 
 /// 8.5 / 8,5 with the language's decimal mark.

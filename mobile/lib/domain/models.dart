@@ -205,6 +205,9 @@ class Roll {
   int get developedCount => frames.where((f) => f.developed).length;
   int get keptCount => frames.where((f) => f.kept).length;
 
+  /// No frame developed yet: a roll never put through the enlarger. Only such a roll is chosen by itself.
+  bool get untouched => !usable.any((f) => f.developed);
+
   /// Every usable frame has its print.
   bool get fullyDeveloped => usable.isNotEmpty && undeveloped.isEmpty;
 

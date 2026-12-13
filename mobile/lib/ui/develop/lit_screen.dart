@@ -91,13 +91,14 @@ class _LitScreenState extends State<LitScreen> {
     if (!await SystemBridge.shareImage(p, title: l.contactSheet)) u.ui.toast(l.sheetSavedAt(p));
   }
 
-  /// “Next roll: 001 T-MAX”: the newest roll with frames still to develop, other than those just done.
+  /// “Next roll: 001 T-MAX”: the newest new roll (no frame developed yet: on a roll developed before, the frames
+  /// left out were left out on purpose), other than those just done.
   Roll? _nextRoll() {
     final u = Ui.read(context);
     final scan = u.c.scan;
     if (scan == null) return null;
     final done = widget.session.rollOrder.toSet();
-    return scan.newestFirst.where((r) => !r.broken && r.undeveloped.isNotEmpty && !done.contains(r.key)).firstOrNull;
+    return scan.newestFirst.where((r) => !r.broken && r.untouched && r.undeveloped.isNotEmpty && !done.contains(r.key)).firstOrNull;
   }
 
   @override
