@@ -26,6 +26,7 @@ import 'package:mfilm_enlarger/ui/phone/profile_screen.dart';
 import 'package:mfilm_enlarger/ui/phone/rolls_sheet.dart';
 import 'package:mfilm_enlarger/ui/phone/sheet.dart';
 import 'package:mfilm_enlarger/ui/ui_state.dart';
+import 'package:mfilm_enlarger/ui/widgets/common.dart';
 
 import 'harness.dart';
 
@@ -406,6 +407,111 @@ void _tests(String lang) {
     await _end(tester);
   });
 
+  // What is chosen follows the roll on the enlarger while one roll or none is chosen; two rolls or more ticked by
+  // hand stay as they are (the desktop's followsCur).
+  Set<int> chosenRolls(Harness h) => {for (final r in h.c.scan!.rolls) if (h.c.selection.of(r).isNotEmpty) r.number};
+
+  testWidgets('[$lang] phone: what is chosen follows the roll on the enlarger, not every new roll', (tester) async {
+    setScreen(tester, 390, 844);
+    final h = await _start(tester, lang);
+    // a card opened: only the roll on the enlarger (the newest with something to develop) is chosen
+    expect(rollOnEnlarger(Ui.read(tester.element(find.byType(EnlargerScreen))))!.number, 12);
+    expect(chosenRolls(h), {12});
+    expect(h.c.selection.of(h.rollNo(12)!), {for (final f in h.rollNo(12)!.undeveloped) f.name});
+    final sheet = find.byType(RollsSheet);
+    Future<void> open() async {
+      await tester.tap(find.byKey(const ValueKey('roll-box')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: sheet, matching: find.text(l.all)).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<Finder> row(int n) async {
+      final f = find.byKey(ValueKey('roll-${h.rk(n)}'));
+      await tester.scrollUntilVisible(f, 200, scrollable: find.descendant(of: sheet, matching: find.byType(Scrollable)).first);
+      await tester.pumpAndSettle();
+      return f;
+    }
+
+    Future<void> putOn(int n) async {
+      await open();
+      await tester.tap(await row(n));
+      await tester.pumpAndSettle();
+      expect(h.ui.phoneRoll, h.rk(n));
+    }
+
+    Future<void> tick(int n) async {
+      final r = await row(n);
+      await tester.tap(find.descendant(of: find.ancestor(of: r, matching: find.byType(Row)).first, matching: find.byType(CheckSquare)));
+      await tester.pumpAndSettle();
+    }
+
+    // another roll put on the enlarger: it alone is chosen, with its frames not yet developed
+    await putOn(10);
+    expect(chosenRolls(h), {10});
+    expect(h.c.selection.of(h.rollNo(10)!), {'IMG_1001', 'IMG_1002'});
+    expect(find.text(l.exposeFrames(2)), findsOneWidget);
+    await putOn(9);
+    expect(chosenRolls(h), {9});
+    expect(h.c.selection.of(h.rollNo(9)!), {'IMG_0902', 'IMG_0903'}, reason: 'its developed frame stays out');
+    // two rolls ticked by hand: the choice is the user's, and putting a third on the enlarger keeps it
+    await open();
+    await tick(12);
+    expect(chosenRolls(h), {9, 12});
+    await tester.tap(await row(10));
+    await tester.pumpAndSettle();
+    expect(h.ui.phoneRoll, h.rk(10));
+    expect(chosenRolls(h), {9, 12});
+    // “Select none”: nothing chosen; then the roll put on the enlarger is chosen again
+    await open();
+    await tester.tap(find.descendant(of: sheet, matching: find.text(l.selectNone)));
+    await tester.pumpAndSettle();
+    expect(chosenRolls(h), isEmpty);
+    await tester.tap(await row(12));
+    await tester.pumpAndSettle();
+    expect(chosenRolls(h), {12});
+    await _end(tester);
+  });
+
+  testWidgets('[$lang] tablet: what is chosen follows the roll on the enlarger, not every new roll', (tester) async {
+    setScreen(tester, 1280, 800);
+    final h = await _start(tester, lang);
+    expect(chosenRolls(h), {12});
+    final col = find.byType(TabletScreen);
+    Future<void> show(String label) async {
+      await tester.tap(find.descendant(of: col, matching: find.text(label)).first);
+      await tester.pumpAndSettle();
+    }
+
+    Future<Finder> card(int n) async {
+      final f = find.byKey(ValueKey('roll-${h.rk(n)}'));
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      return f;
+    }
+
+    await show(l.all);
+    await tester.tap(await card(10));
+    await tester.pumpAndSettle();
+    expect(chosenRolls(h), {10});
+    await tester.tap(await card(12));
+    await tester.pumpAndSettle();
+    expect(chosenRolls(h), {12});
+    // a second roll ticked by hand: putting another on the enlarger keeps both
+    await tester.tap(find.descendant(of: await card(10), matching: find.byType(CheckSquare)));
+    await tester.pumpAndSettle();
+    expect(chosenRolls(h), {10, 12});
+    await tester.tap(await card(9));
+    await tester.pumpAndSettle();
+    expect(chosenRolls(h), {10, 12});
+    await show(l.selectNone);
+    expect(chosenRolls(h), isEmpty);
+    await tester.tap(await card(10));
+    await tester.pumpAndSettle();
+    expect(chosenRolls(h), {10});
+    await _end(tester);
+  });
+
   testWidgets('[$lang] rotation: a phone stays a phone, a tablet stays a tablet, either way round', (tester) async {
     setScreen(tester, 412, 915);
     await _start(tester, lang);
@@ -439,7 +545,12 @@ void _tests(String lang) {
     final h = await _start(tester, lang);
     await _chooseRoll9(tester, h);
     await tester.runAsync(() => h.c.updateSettings(h.c.settings.copyWith(speed: 'medium')));
-    h.engine.failing.add('010-'); // roll 010's frames fail: their reasons must show
+    // roll 010's frames fail: their reasons must show (a fresh scan chooses only the roll on the enlarger, 012,
+    // so 010 is chosen here by hand)
+    h.c.selection.selectFrames(h.rollNo(10)!, all: true, onlyNew: true);
+    h.ui.touch();
+    await settle(tester, rounds: 2);
+    h.engine.failing.add('010-');
     await tester.tap(find.byKey(const ValueKey('expose')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
