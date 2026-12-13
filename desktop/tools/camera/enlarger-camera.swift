@@ -91,12 +91,8 @@ final class Helper: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDelegate, I
 
     // ---- what the commands use
     func find() -> [ICCameraDevice] {
-        // a property on macOS; requestContentsAuthorization() is marked unavailable on macOS, so only a refusal
-        // the user has already given is checked here
-        let status = browser.contentsAuthorizationStatus
-        if status == .denied || status == .restricted {
-            fail("denied", "macOS does not allow this app to read cameras")
-        }
+        // no authorization to ask for: ImageCaptureCore's contentsAuthorizationStatus and
+        // requestContentsAuthorization() are iOS's only (unavailable on macOS)
         browser.start()
         _ = spin(4) { enumerated }
         _ = spin(0.5) { false }                  // a camera announced just after the first ones
