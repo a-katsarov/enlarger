@@ -114,7 +114,10 @@ void _tests(String lang) {
     Navigator.of(tester.element(find.byType(SheetHandle).last)).pop();
     await tester.pumpAndSettle();
 
-    // a developed frame: its menu by a long press; “Develop again” ticks it
+    // a developed frame: its menu by a long press; “Develop again” ticks it (the frames scrolled into view: the
+    // timer's card pushes them under the bottom bar)
+    await tester.ensureVisible(find.byType(EnlargerFrames));
+    await tester.pumpAndSettle();
     await tester.longPress(find.byKey(ValueKey('frame-${h.rk(9)}-IMG_0901')));
     await tester.pumpAndSettle();
     expect(find.text(l.showPhoto), findsOneWidget);
@@ -145,15 +148,17 @@ void _tests(String lang) {
     expect(find.byType(PreviewThumb), findsOneWidget);
 
     // a tap on frame 03 puts it on the enlarger and leaves the choice alone
+    await tester.ensureVisible(find.byType(EnlargerFrames));
+    await tester.pumpAndSettle();
     await tester.tapAt(tester.getBottomRight(find.byKey(ValueKey('frame-${h.rk(9)}-IMG_0903'))) - const Offset(12, 20));
     await tester.pump();
     expect(h.ui.focus, (roll: h.rk(9), name: 'IMG_0903'));
     expect(sel.of(r), {'IMG_0902', 'IMG_0903'});
 
     // + twice: frame 03 two thirds lighter (the timer's time doubles in a stop); nothing chosen or not
-    await tester.tap(find.byKey(const ValueKey('ev-plus')));
+    await tester.tap(find.byKey(const ValueKey('ev-+⅓')));
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('ev-plus')));
+    await tester.tap(find.byKey(const ValueKey('ev-+⅓')));
     await tester.pump();
     expect(sel.frameEv(r, 'IMG_0903'), closeTo(2 / 3, 1e-9));
     expect(sel.frameEv(r, 'IMG_0902'), 0);
@@ -171,7 +176,7 @@ void _tests(String lang) {
     await tester.tap(find.byKey(const ValueKey('roll-ev')));
     await tester.pumpAndSettle();
     expect(find.text(l.rollEvExplain), findsOneWidget);
-    await tester.tap(find.text('+½'));
+    await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('+½')));
     await tester.pump();
     expect(sel.rollEvOf(r), .5);
     expect(find.byKey(const ValueKey('roll-ev-value')), findsOneWidget);

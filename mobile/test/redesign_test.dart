@@ -11,10 +11,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfilm_enlarger/domain/films.dart';
 import 'package:mfilm_enlarger/domain/manual_rolls.dart';
+import 'package:mfilm_enlarger/domain/models.dart';
+import 'package:mfilm_enlarger/domain/selection.dart';
 import 'package:mfilm_enlarger/domain/profiles.dart';
 import 'package:mfilm_enlarger/domain/settings.dart';
 import 'package:mfilm_enlarger/ui/format.dart';
 import 'package:mfilm_enlarger/ui/l10n.dart';
+import 'package:mfilm_enlarger/ui/phone/enlarger_screen.dart' show rollEvOn;
 import 'package:mfilm_enlarger/ui/widgets/film_box.dart';
 
 void main() {
@@ -120,6 +123,21 @@ void main() {
       expect(bg.printsInTime(3, duration(bg, 72)), '3 отпечатъка за 1 мин 12 с');
       expect(bg.exposeFrames(4), 'Експонирай 4 кадъра');
       expect(bg.exposeFrames(1), 'Експонирай 1 кадър');
+    });
+
+    test('a roll with only its prints on the phone: its correction cannot be set (nothing to develop)', () {
+      Roll roll(FrameState state, {bool rawless = false}) => Roll(
+          number: 7, film: 'hp5', known: true, exposures: 2, loaded: '2026-12-01 00:00:00', rewound: true, broken: false,
+          note: '', dirName: '007-2026-12-01', dirPath: '/p/007-2026-12-01', bytes: 0, onCard: false,
+          origin: RollOrigin.library, keptRoll: false, rawless: rawless,
+          frames: [
+            for (var i = 1; i <= 2; i++)
+              Frame(no: i, name: 'IMG_000$i', read: LocalFile('/p/$i.jpg'), source: LocalFile('/p/$i.jpg'), when: '', fstop: '',
+                  state: state, jpgPath: '/p/$i.jpg', developed: true, kept: false),
+          ]);
+      final s = Selection();
+      expect(rollEvOn(s, roll(FrameState.missing, rawless: true)), isFalse);
+      expect(rollEvOn(s, roll(FrameState.ok)), isTrue);
     });
   });
 

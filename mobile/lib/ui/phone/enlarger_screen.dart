@@ -3,9 +3,9 @@
 //
 // The enlarger on the phone (B3): the roll on it as its film's box (a tap lists the rolls, ⋯ is what the
 // roll can do), the frame as it will come out on paper (the print preview with the film and the
-// correction; a swipe goes to the next frame), the spring timer with − and + (the frame's correction as
-// seconds of exposure; the roll's own time under it), the roll's frames with their ticks and states, and
-// at the bottom the paper and extras and “Expose N frames”.
+// correction; a swipe goes to the next frame), the spring timer (the frame's correction as seconds of
+// exposure; the roll's own time under it) with −½ −⅓ +⅓ +½ under it, as on the desktop and the tablet,
+// the roll's frames with their ticks and states, and at the bottom the paper and extras and “Expose N frames”.
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -351,9 +351,6 @@ class _Timer extends StatelessWidget {
   final Frame? f;
   const _Timer(this.r, this.f);
 
-  /// The phone's buttons step by a third of a stop.
-  static const step = 1 / 3;
-
   @override
   Widget build(BuildContext context) {
     final u = Ui.of(context);
@@ -373,68 +370,114 @@ class _Timer extends StatelessWidget {
       u.ui.touch();
     }
 
-    Widget pm(String t, double d, String label) => Semantics(
-          button: true,
-          enabled: on,
-          label: label,
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Material(
-              type: MaterialType.transparency,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.line2)),
-              child: InkWell(
-                key: ValueKey('ev-${d > 0 ? 'plus' : 'minus'}'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: on ? () => nudge(d) : null,
-                child: Center(child: ExcludeSemantics(child: Text(t, style: T.mono(16, color: on ? C.ink : C.faint)))),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(color: C.deep, border: Border.all(color: const Color(0xFF3A211E)), borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Center(
+          child: Semantics(
+            label: l.timerLabel(decimal(l, secs), stops(total)),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: math.min(secs, 59.9)),
+              duration: const Duration(milliseconds: 600),
+              curve: Curves.easeInOutCubic,
+              builder: (context, v, _) => SizedBox(
+                width: 104,
+                height: 104,
+                child: CustomPaint(key: const ValueKey('timer'), painter: DialPainter(remaining: v, run: 0, seconds: l.seconds)),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Center(child: RollEvLink(r, f, fontSize: 11.5)),
+        const SizedBox(height: 8),
+        EvSteps(on: on, onStep: nudge, height: 48),
+      ]),
+    );
+  }
+}
+
+/// Under the timer: the roll's own time (a tap sets the whole roll's correction) and the frame's correction. Off on a
+/// roll with nothing to develop (only its prints on the phone): a correction there changes nothing.
+class RollEvLink extends StatelessWidget {
+  final Roll r;
+  final Frame? f;
+  final double fontSize;
+  const RollEvLink(this.r, this.f, {super.key, this.fontSize = 12});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Ui.of(context).c.selection;
+    final l = context.l10n;
+    final f = this.f;
+    final on = rollEvOn(s, r);
+    final rollEv = s.rollEvOf(r);
+    return InkWell(
+      key: const ValueKey('roll-ev'),
+      borderRadius: BorderRadius.circular(8),
+      onTap: on ? () => openRollEv(context, r) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Text.rich(
+          TextSpan(children: [
+            TextSpan(
+                text: l.rollTime(decimal(l, exposureSeconds(rollEv))),
+                style: on ? const TextStyle(color: C.accentHi, decoration: TextDecoration.underline, decorationColor: C.accentHi) : null),
+            if (f != null) TextSpan(text: ' · ${l.frameStops(stops(s.frameEv(r, f.name)))}'),
+          ]),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: fontSize, color: C.muted),
+        ),
+      ),
+    );
+  }
+}
+
+/// Whether the whole roll's correction can be set: the roll can be developed and has frames with their RAW.
+bool rollEvOn(Selection s, Roll r) => s.canDevelop(r) && r.usable.isNotEmpty;
+
+/// The frame's correction in halves and thirds of a stop (−½ −⅓ +⅓ +½), as the desktop and the tablet have it.
+/// Dimmed when off (a frame without its RAW, a roll that cannot be developed).
+class EvSteps extends StatelessWidget {
+  final bool on;
+  final void Function(double d) onStep;
+  final double height;
+  const EvSteps({super.key, required this.on, required this.onStep, this.height = 44});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    Widget b(String t, double d, String label) => Expanded(
+          child: Semantics(
+            button: true,
+            enabled: on,
+            label: label,
+            child: SizedBox(
+              height: height,
+              child: Material(
+                type: MaterialType.transparency,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.line2)),
+                child: InkWell(
+                  key: ValueKey('ev-$t'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: on ? () => onStep(d) : null,
+                  child: Center(child: ExcludeSemantics(child: Text(t, style: T.mono(15, color: C.ink)))),
+                ),
               ),
             ),
           ),
         );
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: C.deep, border: Border.all(color: const Color(0xFF3A211E)), borderRadius: BorderRadius.circular(16)),
+    return Opacity(
+      opacity: on ? 1 : .4,
       child: Row(children: [
-        pm('−', -step, l.darkerBy(stops(-step))),
-        Expanded(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Semantics(
-              label: l.timerLabel(decimal(l, secs), stops(total)),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: math.min(secs, 59.9)),
-                duration: const Duration(milliseconds: 600),
-                curve: Curves.easeInOutCubic,
-                builder: (context, v, _) => SizedBox(
-                  width: 104,
-                  height: 104,
-                  child: CustomPaint(key: const ValueKey('timer'), painter: DialPainter(remaining: v, run: 0, seconds: l.seconds)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            // the roll's own time and the frame's correction; a tap sets the whole roll's correction
-            InkWell(
-              key: const ValueKey('roll-ev'),
-              borderRadius: BorderRadius.circular(8),
-              onTap: s.canDevelop(r) ? () => openRollEv(context, r) : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(
-                        text: l.rollTime(decimal(l, exposureSeconds(rollEv))),
-                        style: const TextStyle(color: C.accentHi, decoration: TextDecoration.underline, decorationColor: C.accentHi)),
-                    if (f != null) TextSpan(text: ' · ${l.frameStops(stops(frameEv))}'),
-                  ]),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 11.5, color: C.muted),
-                ),
-              ),
-            ),
-          ]),
-        ),
-        pm('+', step, l.lighterBy(stops(step))),
+        b('−½', -.5, l.darkerBy(stops(-.5))),
+        const SizedBox(width: 6),
+        b('−⅓', -1 / 3, l.darkerBy(stops(-1 / 3))),
+        const SizedBox(width: 6),
+        b('+⅓', 1 / 3, l.lighterBy(stops(1 / 3))),
+        const SizedBox(width: 6),
+        b('+½', .5, l.lighterBy(stops(.5))),
       ]),
     );
   }

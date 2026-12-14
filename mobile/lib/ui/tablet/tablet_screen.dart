@@ -407,26 +407,6 @@ class _Timer extends StatelessWidget {
       u.ui.touch();
     }
 
-    Widget b(String t, double d, String label) => Expanded(
-          child: Semantics(
-            button: true,
-            enabled: on,
-            label: label,
-            child: SizedBox(
-              height: 44,
-              child: Material(
-                type: MaterialType.transparency,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.line2)),
-                child: InkWell(
-                  key: ValueKey('ev-$t'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: on ? () => nudge(d) : null,
-                  child: Center(child: ExcludeSemantics(child: Text(t, style: T.mono(15, color: on ? C.ink : C.faint)))),
-                ),
-              ),
-            ),
-          ),
-        );
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(color: C.deep, border: Border.all(color: const Color(0xFF3A211E)), borderRadius: BorderRadius.circular(16)),
@@ -452,36 +432,9 @@ class _Timer extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Center(
-          child: InkWell(
-            key: const ValueKey('roll-ev'),
-            borderRadius: BorderRadius.circular(8),
-            onTap: s.canDevelop(r) ? () => openRollEv(context, r) : null,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(
-                      text: l.rollTime(decimal(l, exposureSeconds(rollEv))),
-                      style: const TextStyle(color: C.accentHi, decoration: TextDecoration.underline, decorationColor: C.accentHi)),
-                  if (f != null) TextSpan(text: ' · ${l.frameStops(stops(frameEv))}'),
-                ]),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: C.muted),
-              ),
-            ),
-          ),
-        ),
+        Center(child: RollEvLink(r, f)),
         const SizedBox(height: 10),
-        Row(children: [
-          b('−½', -.5, l.darkerBy(stops(-.5))),
-          const SizedBox(width: 6),
-          b('−⅓', -1 / 3, l.darkerBy(stops(-1 / 3))),
-          const SizedBox(width: 6),
-          b('+⅓', 1 / 3, l.lighterBy(stops(1 / 3))),
-          const SizedBox(width: 6),
-          b('+½', .5, l.lighterBy(stops(.5))),
-        ]),
+        EvSteps(on: on, onStep: nudge),
       ]),
     );
   }
@@ -522,7 +475,7 @@ class _RollFacts extends StatelessWidget {
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       row(l.loadRollFilm, film?.displayTitle ?? l.unknownFilm, key: const ValueKey('tablet-film'), onTap: s.canDevelop(r) ? () => openFilmSheet(context, r) : null),
-      row(l.wholeRoll, stops(s.rollEvOf(r)), onTap: s.canDevelop(r) ? () => openRollEv(context, r) : null),
+      row(l.wholeRoll, stops(s.rollEvOf(r)), onTap: rollEvOn(s, r) ? () => openRollEv(context, r) : null),
       row(l.photosGoTo, c.library.displayPath),
     ]);
   }
