@@ -100,7 +100,7 @@ packages are built and checked on GitHub's machines, but have not yet been tried
 | Linux (x86_64) | `Enlarger-X.Y.Z-x86_64.AppImage` | minisign |
 | Android 7 and newer (64-bit) | `Enlarger-X.Y.Z-android.apk` | the owner's Android release key; minisign |
 | Windows 10 and 11 (x64) | `Enlarger-Setup-X.Y.Z-x64.exe` | minisign; not by Microsoft yet |
-| macOS 12 and newer | `Enlarger-X.Y.Z-mac-arm64.dmg` (Apple silicon), `Enlarger-X.Y.Z-mac-x64.dmg` (Intel), and a `.zip` of each | minisign; not by Apple yet |
+| macOS 12 and newer | `Enlarger-X.Y.Z-mac-M-chip-arm64.dmg` (a Mac with an M1, M2, M3, M4 … chip), `Enlarger-X.Y.Z-mac-Intel-x64.dmg` (a Mac with an Intel processor), and a `.zip` of each | minisign; not by Apple yet |
 
 - **Linux.** The AppImage is one file that runs without Python: `chmod +x Enlarger-X.Y.Z-x86_64.AppImage`, then
   `./Enlarger-X.Y.Z-x86_64.AppImage` (without FUSE, add `--appimage-extract-and-run`). It needs glibc 2.39 or newer

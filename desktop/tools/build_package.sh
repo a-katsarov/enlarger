@@ -6,7 +6,8 @@
 # (the frozen Python and the core are made for the system they are built on):
 #   Windows   dist/Enlarger-Setup-X.Y.Z-x64.exe        NSIS, installed for the user alone (no administrator),
 #                                                      which the window also runs, silently, to update itself
-#   macOS     dist/Enlarger-X.Y.Z-mac-ARCH.dmg         to install; ARCH is this Mac's (arm64 or x64)
+#   macOS     dist/Enlarger-X.Y.Z-mac-LABEL-ARCH.dmg   to install; ARCH is this Mac's (arm64 or x64), LABEL
+#                                                      M-chip for arm64, Intel for x64
 #             dist/Enlarger-X.Y.Z-mac-ARCH.zip         the same app, which the window updates itself from
 # Then, with the packages of every system in one folder: tools/sign_release.sh (SHA256SUMS and minisign).
 #
@@ -29,7 +30,10 @@
 #             for Azure Trusted Signing
 #   macOS     CSC_LINK and CSC_KEY_PASSWORD (the "Developer ID Application" certificate, .p12), or CSC_NAME
 #             for one in the keychain; notarised when APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID
-#             (or APPLE_API_KEY, APPLE_API_KEY_ID, APPLE_API_ISSUER) are set
+#             (or APPLE_API_KEY, APPLE_API_KEY_ID, APPLE_API_ISSUER) are set; without CSC_LINK and CSC_NAME the
+#             app is signed ad hoc (identity "-"): Gatekeeper still cannot check who made it (Open Anyway), but its
+#             seal is whole, where an unsigned one keeps the Electron binary's own linker signature, which no longer
+#             matches the bundle, and Apple silicon then calls the app "damaged"
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 CORE="$(cd "$HERE/../core" && pwd)"
@@ -163,7 +167,23 @@ else
     # the backend is this Mac's own, so the package is for this Mac's processor only
     ARCH=x64; [ "$(uname -m)" = arm64 ] && ARCH=arm64
     [ -n "${APPLE_ID:-}${APPLE_API_KEY:-}" ] || echo "NOTE: no APPLE_ID / APPLE_API_KEY: the app is not notarised"
-    npx --no-install electron-builder --mac dmg zip --"$ARCH" --publish never
+    SIGN=()
+    if [ -z "${CSC_LINK:-}${CSC_NAME:-}" ]; then
+        echo "NOTE: no CSC_LINK / CSC_NAME: the app is signed ad hoc, not by a Developer ID"
+        SIGN=(-c.mac.identity=-)
+    fi
+    npx --no-install electron-builder --mac dmg zip --"$ARCH" --publish never ${SIGN[@]+"${SIGN[@]}"}
+    # a sound seal, signed by anybody: what macOS checks before it calls a download "damaged"
+    for app in "$HERE"/dist/mac*/Enlarger.app; do
+        codesign --verify --deep --strict --verbose=2 "$app"
+    done
+    # the disk image, which people download by hand, says which Mac it is for in words they know (an M chip or
+    # Intel), the processor's name after it; the zip keeps electron-builder's name, which the window's updater
+    # looks for in a release (gui/update_platforms.js), the versions already installed included
+    LABEL=Intel; [ "$ARCH" = arm64 ] && LABEL=M-chip
+    VERSION="$(node -p 'require("./package.json").version')"
+    rm -f "$HERE/dist/Enlarger-$VERSION-mac-$ARCH.dmg.blockmap"
+    mv "$HERE/dist/Enlarger-$VERSION-mac-$ARCH.dmg" "$HERE/dist/Enlarger-$VERSION-mac-$LABEL-$ARCH.dmg"
     ls -l "$HERE"/dist/Enlarger-*-mac-*
 fi
 echo "next: gather every system's packages in one folder and run tools/sign_release.sh"

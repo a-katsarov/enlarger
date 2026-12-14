@@ -287,8 +287,8 @@ Two workflows in `.github/workflows/` build Enlarger on GitHub's own machines, f
 | Package | Built on | Signed with |
 |---|---|---|
 | `Enlarger-X.Y.Z-x86_64.AppImage` | Ubuntu 24.04, `tools/build_appimage.sh` | minisign (the owner) |
-| `Enlarger-X.Y.Z-mac-arm64.zip` and `.dmg` | macOS 15, Apple silicon, `tools/build_package.sh` | Developer ID, notarised; minisign |
-| `Enlarger-X.Y.Z-mac-x64.zip` and `.dmg` | macOS 15, Intel, `tools/build_package.sh` | Developer ID, notarised; minisign |
+| `Enlarger-X.Y.Z-mac-arm64.zip`, `Enlarger-X.Y.Z-mac-M-chip-arm64.dmg` | macOS 15, Apple silicon, `tools/build_package.sh` | Developer ID, notarised; minisign |
+| `Enlarger-X.Y.Z-mac-x64.zip`, `Enlarger-X.Y.Z-mac-Intel-x64.dmg` | macOS 15, Intel, `tools/build_package.sh` | Developer ID, notarised; minisign |
 | `Enlarger-Setup-X.Y.Z-x64.exe` | Windows Server 2025, MSYS2, `tools/build_package.sh` | SignPath (Authenticode); minisign |
 | `Enlarger-X.Y.Z-android.apk` | Ubuntu 24.04, `flutter build apk --release --flavor fdroid` (`../mobile`) | the owner's Android release key; minisign |
 
@@ -297,7 +297,11 @@ A release carries only packages that anybody can download and install directly, 
 Play) is built too, but stays the run's artifact `google-play-aab`, for uploading to Google Play by hand.
 macOS's packages go into the release once the repository variable `RELEASE_MACOS` is `true`, as Windows' with
 `RELEASE_WINDOWS`; without Apple's and Microsoft's keys they go in unsigned by those systems, and the top-level
-README says how to open them.
+README says how to open them. Without `CSC_LINK` the Mac app is signed **ad hoc** (`tools/build_package.sh` passes
+`-c.mac.identity=-` and checks the seal with `codesign --verify --deep --strict`): Gatekeeper still cannot say who
+made it, so it asks for *Open Anyway*, but the seal is whole. A build left wholly unsigned keeps only the Electron
+binary's own signature, which no longer matches the bundle, and on Apple silicon macOS calls such an app
+*damaged* and offers no way to open it (0.3.5 was such a build).
 
 The phone's packages carry the same version: `versionName` is `X.Y.Z` and `versionCode` is
 X × 1 000 000 + Y × 1 000 + Z (0.2.0 → 2000; Y and Z stay below 1000), given to `flutter build` as

@@ -6,8 +6,10 @@
 # system and gathered here,
 #   Enlarger-X.Y.Z-x86_64.AppImage          tools/build_appimage.sh (Linux)
 #   Enlarger-Setup-X.Y.Z-x64.exe            tools/build_package.sh (Windows)
-#   Enlarger-X.Y.Z-mac-arm64.zip / .dmg     tools/build_package.sh (macOS; the zip is what updates)
-#   Enlarger-X.Y.Z-mac-x64.zip / .dmg
+#   Enlarger-X.Y.Z-mac-arm64.zip            tools/build_package.sh (macOS; the zip is what updates)
+#   Enlarger-X.Y.Z-mac-M-chip-arm64.dmg
+#   Enlarger-X.Y.Z-mac-x64.zip
+#   Enlarger-X.Y.Z-mac-Intel-x64.dmg
 #   Enlarger-X.Y.Z-android.apk              flutter build apk --flavor fdroid (mobile/; .github/workflows/release.yml)
 # it writes SHA256SUMS (sha256sum's lines) and signs every package and SHA256SUMS itself with minisign
 # (FILE.minisig beside each). All of them go up to the GitHub release together. The window takes a new

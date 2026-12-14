@@ -4,8 +4,10 @@
 # A release: a tag vX.Y.Z (the same as "version" in desktop/gui/package.json) builds the packages and leaves
 # them, with SHA256SUMS, in a DRAFT release on GitHub, which nobody sees until it is published:
 #   Linux    Enlarger-X.Y.Z-x86_64.AppImage                  tools/build_appimage.sh
-#   macOS    Enlarger-X.Y.Z-mac-arm64.zip / .dmg             tools/build_package.sh on an arm64 runner
-#            Enlarger-X.Y.Z-mac-x64.zip / .dmg               the same on an Intel runner
+#   macOS    Enlarger-X.Y.Z-mac-arm64.zip                    tools/build_package.sh on an arm64 runner, and
+#            Enlarger-X.Y.Z-mac-M-chip-arm64.dmg             its disk image
+#            Enlarger-X.Y.Z-mac-x64.zip                      the same on an Intel runner
+#            Enlarger-X.Y.Z-mac-Intel-x64.dmg
 #   Windows  Enlarger-Setup-X.Y.Z-x64.exe                    tools/build_package.sh in MSYS2; built on every
 #            tag, but it goes into the release only with the repository variable RELEASE_WINDOWS = true, and
 #            until then its failure does not stop the release
@@ -20,7 +22,8 @@
 # The minisign signatures are NOT made here: the owner signs the draft on the owner's own computer with
 # tools/sign_draft_release.sh, so the secret key never reaches GitHub (desktop/README.md, "Builds and
 # releases"). Code signing, when its secrets are set: Apple (Developer ID and notarisation) and SignPath
-# (Windows); without them the packages are built unsigned, with a warning.
+# (Windows); without them the packages are built unsigned, with a warning (macOS's signed ad hoc, so that macOS
+# does not call them "damaged": tools/build_package.sh).
 # Run by hand (Actions > Release > Run workflow) it builds every package, Windows too, as artifacts of the
 # run, without a release.
 name: Release
@@ -139,7 +142,7 @@ jobs:
       - name: Signing and notarisation, or a warning
         run: |
           if [ -z "$CSC_LINK" ]; then
-            echo "::warning title=macOS ${{ matrix.arch }} is NOT signed::No CSC_LINK secret: the app is built unsigned and not notarised, and macOS will not open it from a download. desktop/README.md, Builds and releases, says what to set."
+            echo "::warning title=macOS ${{ matrix.arch }} is NOT signed::No CSC_LINK secret: the app is signed ad hoc, not by a Developer ID, and not notarised; macOS opens it from a download only after Open Anyway (System Settings, Privacy & Security). desktop/README.md, Builds and releases, says what to set."
             # electron-builder would otherwise look for any identity in the runner's keychain
             echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
           elif [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_SPECIFIC_PASSWORD" ] || [ -z "$APPLE_TEAM_ID" ]; then
