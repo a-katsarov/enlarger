@@ -93,7 +93,8 @@ The pictures are of the app itself, with made-up landscapes in place of real pho
 The packages are on the [latest release](https://github.com/a-katsarov/enlarger/releases/latest), to download and
 install directly, with no app store in between. Each comes with a minisign signature (`.minisig`), and
 `SHA256SUMS` lists them all. Linux and Android are the systems Enlarger is used on now; the macOS and Windows
-packages are built and checked on GitHub's machines, but have not yet been tried on a real Mac or Windows computer.
+packages are built and checked on GitHub's machines, and the Mac one for an M chip has been tried on a real Mac;
+the Intel Mac one and the Windows one not yet.
 
 | System | Package | Signed |
 |---|---|---|
@@ -110,9 +111,25 @@ packages are built and checked on GitHub's machines, but have not yet been tried
   over the old one.
 - **Windows.** The installer is not signed by Microsoft yet, so SmartScreen says *Windows protected your PC*: choose
   *More info*, then *Run anyway*. After that the window installs new versions itself.
-- **macOS.** The app is not signed by Apple yet, so macOS stops it the first time. Open it once, close the warning,
-  then go to *System Settings → Privacy & Security* and choose *Open Anyway* (on macOS 14 and older, right-click the
-  app and choose *Open*). Or, in the Terminal: `xattr -dr com.apple.quarantine /Applications/Enlarger.app`.
+- **macOS.** Take the disk image for your Mac: *M-chip* for a Mac with an M1, M2, M3, M4 … chip, *Intel* for an
+  older one (Apple menu → *About This Mac* says which: *Chip: Apple M…* or *Processor: … Intel …*). Open the `.dmg`
+  and drag Enlarger into *Applications*.
+
+  The app is not signed by Apple yet (that takes a paid Apple developer account), so the first time macOS stops it
+  with *“Enlarger” Not Opened — Apple could not verify “Enlarger” is free of malware…*. This is expected, and it
+  is done once:
+
+  1. Open Enlarger from *Applications*. When the warning comes, choose **Done** (not *Move to Bin*).
+  2. Open *System Settings → Privacy & Security* and scroll down to *Security*. It says *“Enlarger” was blocked to
+     protect your Mac*; choose **Open Anyway**.
+  3. Confirm with your password or Touch ID, and choose **Open Anyway** once more.
+
+  From then on Enlarger opens as any other app, and the window installs new versions itself. On macOS 14 and older
+  it is simpler: right-click Enlarger in *Applications*, choose *Open*, then *Open* again. Those at home in the
+  Terminal can do the same with `xattr -dr com.apple.quarantine /Applications/Enlarger.app`.
+
+  If macOS says instead that Enlarger *is damaged and can't be opened*, that is version 0.3.5, which was built
+  wrong: take 0.3.6 or newer.
 - There is no iOS package: on iPhone and iPad an app can only come through Apple.
 
 To check a download by hand, with [minisign](https://jedisct1.github.io/minisign/) and the key the window itself
