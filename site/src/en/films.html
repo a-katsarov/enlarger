@@ -1,0 +1,26 @@
+<section class="wrap head">
+  <p class="kicker">{{films}} films</p>
+  <h1>The films</h1>
+  <p class="lede">How far along each film is, and which ones need your scans.</p>
+  <details class="legend"><summary>What the badges and numbers mean</summary>
+    <ul>{{legend}}</ul>
+    <p><b>✓ Dark, Mid, Light</b> are the tones where the grain was checked against a scan; <b>–</b> is a tone not checked yet.</p>
+    <p><b>Match</b> {{match_is}} It says nothing about the tones we could not check, so look at the number of scans too.</p>
+    <p>The need for scans comes from our <a href="https://github.com/a-katsarov/enlarger/blob/master/docs/film-scans/status.md">ranked list</a>.</p>
+  </details>
+  <noscript><style>.controls, .result { display: none !important; }</style></noscript>
+  <div class="controls">
+  <label class="search">{{ico_search}}<input id="q" type="search" placeholder="Search {{films}} films: name, ISO, maker" aria-label="Search the films"></label>
+  <div class="film-tabs" role="group" aria-label="Help needed">{{needs}}</div>
+  <div class="film-tabs" role="group" aria-label="Kind of film">{{tabs}}</div>
+  <div class="selects"><label><span>Progress</span><select id="tones">{{progress}}</select></label><label><span>Sort</span><select id="sort">{{sorts}}</select></label></div>
+  </div>
+</section>
+<section class="wrap films">
+  <p class="result"><span id="count" role="status">{{films}} films</span><button type="button" class="link" data-reset hidden>Reset</button></p>
+  <div class="film-grid">{{boxes}}</div>
+  <div id="none" class="src-none" hidden><p>No film matches all of that.</p><button type="button" class="btn ghost" data-reset>Reset and show all films</button></div>
+</section>
+<section class="wrap">
+  <div class="panel"><h2>About the scans</h2><p>The comparisons contain small pieces of film scans made by other people, shown only to compare the grain. <a href="credits.html">Whose they are, and how to have one removed</a>.</p></div>
+</section>

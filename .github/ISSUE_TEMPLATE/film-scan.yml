@@ -51,5 +51,13 @@ body:
     attributes:
       label: Rights
       options:
-        - label: I made these scans of my own film, and I agree that they are used to measure the film's grain. The scans and crops of them are not published; the repository lists each scan with its source and my credit.
+        - label: I made these scans of my own film, and I agree that they are used to measure the film's grain. The scans and crops of them are not published unless I tick a box below; the repository lists each scan with its source and my credit.
           required: true
+  - type: checkboxes
+    id: show
+    attributes:
+      label: Showing your scans (optional)
+      description: Both are your choice, and we use the scans to measure the grain either way. They are shown with your credit, if you gave one above. You can change your mind later by commenting here, and we take them down.
+      options:
+        - label: You may show small crops of my scans (even patches of grain, a few millimetres wide on the film) on the Enlarger website, beside Enlarger's grain.
+        - label: You may show whole frames of my scans on the Enlarger website, beside the same scene developed in Enlarger.

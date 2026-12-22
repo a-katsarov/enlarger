@@ -1,0 +1,54 @@
+<section class="wrap head">
+  <p class="kicker">Film grain</p>
+  <h1>Grain measured from real film</h1>
+  <p class="lede">A film's colours are only half of its look. We measure the grain in scans of the real film and build Enlarger's grain to measure the same. Then we put the two side by side.</p>
+  <nav class="btns" aria-label="On this page"><a class="btn ghost small" href="#read">How to read it</a><a class="btn ghost small" href="#stands">Where it stands</a><a class="btn ghost small" href="#tones">By tone</a><a class="btn ghost small" href="#measures">The 21 measures</a></nav>
+</section>
+
+<section class="wrap" id="read">
+  <h2 class="sec">How to read a comparison</h2>
+  <p class="lede">On the left is a scan of the real film, on the right the same film in Enlarger. The harder they are to tell apart, the better.{{other_films}}</p>
+  {{sample}}
+  <div class="cols3">
+    <div class="panel"><h3>What you see</h3><p>A small, even piece of picture, at most about 3.5 mm wide on the film. The scan is somebody's sky or wall. Enlarger's side is a photo of a plain grey wall, developed as that film at the same tone.</p></div>
+    <div class="panel" id="match"><h3>The match</h3><p><b>Match</b> {{match_is}}</p><p><b>Close enough</b> means within a set limit: 10 to 25 % for most measures, and up to twice that for some of them where two scans of one film differ as much. There are 21 measures, or 18 for a black and white film, which has no colour to measure.</p><p> A high match from one scan in one tone is not proof for the whole film, so the number of scans and tones is always beside it.</p></div>
+    <div class="panel"><h3>Which sample</h3><p>A film's page shows one typical sample for each tone, not the best one. The film's grain page has all of them, the poor ones too.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="stands">
+  <h2 class="sec">Where it stands</h2>
+  <div class="stats">
+    <div><b>{{middle}} match</b><span>is the middle one of {{measured}} films: half are closer to their scans, half are farther</span></div>
+    <div><b>{{measured}} of {{films}}</b><span>films have their grain checked against scans</span></div>
+    <div><b>{{areas}}</b><span>samples compared, from {{scans}} good scans</span></div>
+  </div>
+  <p class="lede">{{written}} of these {{measured}} films have grain made from the scans. The other {{kept}} are only checked against them, because grain made from their scans came no closer: {{kept_list}}.</p>
+  <p class="lede">We also check where every scan comes from. Some files turned out to be digital pictures made to look like film. We removed them, and the films that rested on them wait for a real scan.</p>
+  <div class="panel limits">
+    <h3>What is not good yet</h3>
+    <ul>
+      <li><b>{{noscan}} films have no usable scan,</b> so their grain has not been checked against the film.</li>
+      <li><b>The farthest films</b> are {{far_list}}.</li>
+      <li><b>Most films are not checked in every tone.</b> Only {{alltones}} of the {{measured}} films with scans have a sample in dark, mid and light tones.</li>
+      <li><b>{{one}} films were measured from a single good scan,</b> so their grain also carries the look of that one scanner.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap" id="tones">
+  <h2 class="sec">Grain changes with the tone</h2>
+  <p class="lede">The same film can be rough in the shadows and calm in the sky. So everything is measured by tone. This is {{tone_film}} in Enlarger, from dark to light.</p>
+  {{tones}}
+</section>
+
+<section class="wrap" id="measures">
+  <h2 class="sec">The 21 measures, one by one</h2>
+  <p class="lede">Open a group to see its measures. The small pairs explain the words. They are not comparisons with a scan: each shows two different films in Enlarger, one with little of that property and one with a lot.</p>
+  <p class="muted">Two films always differ in other ways too, so look only for the thing the pair is named after.</p>
+  {{measures}}
+</section>
+
+<section class="wrap">
+  <div class="panel cta"><div><h2>See it film by film</h2><p>Every film we have scans of has a page with all its samples, next to the scans.</p></div><a class="btn primary" href="films/index.html">All films</a></div>
+</section>

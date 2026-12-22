@@ -52,13 +52,25 @@ A scan is useful when it shows the grain as the film made it. Please send it onl
    to attach on GitHub.
 2. Open an issue with the **Film scan for grain measuring** form
    ([new issue](https://github.com/a-katsarov/enlarger/issues/new?template=film-scan.yml)) and paste the link and the
-   details above.
+   details above. No GitHub account? Send the same by email to enlarger@katsarov.org, and say whether we may show
+   small crops or whole frames of your scans.
 3. **Issues are public, and so is the link in yours: anyone can open it while it is shared.** We answer in the
    issue as soon as we have downloaded the files. Then stop sharing them (or delete the share), and the link leads
    nowhere. Send only frames you are happy for others to see in that time.
 
 You keep the copyright of your scans. By sending them, you agree that we use them to measure the film's grain. We do
-not publish your scans or crops of them. This repository publishes only:
+not publish your scans or crops of them unless you allow it. The form has two optional boxes, and you can tick either,
+both or none:
+
+- **Small crops:** even patches of grain, a few millimetres wide on the film, shown on the Enlarger website beside
+  Enlarger's grain.
+- **Whole frames:** your scan shown beside the same scene developed in Enlarger. For this we also need the digital RAW
+  file of the scene.
+
+They are shown with your credit, if you want one. If you change your mind, comment in your issue or write to
+enlarger@katsarov.org, and we take them down.
+
+Whatever you choose, this repository publishes only:
 
 - [registry.json](../../desktop/filmcheck/grain/registry.json): every scan we use, with its source and your credit, and
   the position, size and tone of each area we measured;

@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="https://a-katsarov.github.io/enlarger/"><b>Website</b></a> ·
   <a href="https://github.com/a-katsarov/enlarger/releases/latest"><b>Download</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#features">Features</a>
@@ -43,7 +44,10 @@ film from a fingerprint measured on scans of that film:
 The core builds the grain of a frame from that fingerprint, at the frame's real size, so a print of the whole RAW
 has grain of the right size and not a texture stretched over it. Each fingerprint is checked against its scans on
 21 measures (strength, size, softness, clumps, specks, colour and more), and a film only gets one when it measures
-closer to the scans than before. 46 of the 68 films have one so far; the rest keep their earlier grain.
+closer to the scans than before. 41 of the 68 films have one so far; the rest keep their earlier grain.
+
+**[See the grain of each film on the website](https://a-katsarov.github.io/enlarger/films/)**: a real scan and Enlarger
+side by side, how closely they match, and which films still need scans.
 
 The more good scans there are of a film, the closer its grain gets. [Help measure real film grain](#help-measure-real-film-grain)
 says how to send them, and [docs/film-scans/status.md](docs/film-scans/status.md) shows which films need them most.
@@ -164,7 +168,8 @@ carried over.
 The grain of each film is tuned against scans of real film, and many films still lack samples in the dark, mid or
 light tones. If you have good scans of these films, see [docs/film-scans/README.md](docs/film-scans/README.md): what
 a useful scan is, how to send it, and what we do with it. [docs/film-scans/status.md](docs/film-scans/status.md)
-ranks the films by how much they need new scans.
+ranks the films by how much they need new scans. [The website](https://a-katsarov.github.io/enlarger/help.html) says the same in
+short, for sending scans without a GitHub account too.
 
 ## Languages
 

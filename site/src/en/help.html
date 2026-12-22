@@ -1,0 +1,62 @@
+<section class="wrap head">
+  <p class="kicker">Help measure real film grain</p>
+  <h1>Send us a scan of film</h1>
+  <p class="lede">{{noscan}} films have no usable scan, and {{one}} were measured from a single good one. If you scan your own film well, you can help. No programming needed.</p>
+  <div class="btns"><a class="btn primary" href="https://github.com/a-katsarov/enlarger/blob/master/docs/film-scans/README.md">Read the full guide</a><a class="btn ghost big" href="https://github.com/a-katsarov/enlarger/issues/new?template=film-scan.yml">Send a scan</a></div>
+  <p class="small muted">The form is on GitHub and needs a free account there. Without one, send the link and the details to {{mail}}.</p>
+</section>
+
+<section class="wrap">
+  <h2 class="sec">What makes a scan useful</h2>
+  <div class="cols2">
+    <div class="panel"><h3>Yes, please</h3><ul class="ticks">
+      <li>A film scanner, a drum scanner, or a camera with a macro lens</li>
+      <li>2400 ppi or more: at least about 3400 pixels on the long side of a 35 mm frame</li>
+      <li>Sharp on the grain itself</li>
+      <li>16-bit TIFF is best; 8-bit TIFF or PNG is fine</li>
+      <li>Large even areas: clear sky, a plain wall, deep shadow, a blurred background</li>
+      <li>Dark, mid and light tones</li></ul></div>
+    <div class="panel"><h3>Please not</h3><ul class="crosses">
+      <li>Noise or grain reduction</li>
+      <li>Digital ICE or other dust removal: it softens the grain</li>
+      <li>Extra sharpening</li>
+      <li>Resized, cropped or edited files</li>
+      <li>Pictures from social media or a website</li>
+      <li>Frames with people who can be recognised</li></ul></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2 class="sec">How to send it</h2>
+  <ol class="steps">
+    <li><b>Upload the files</b> to a share of your own, such as Google Drive, Dropbox or WeTransfer.</li>
+    <li><b>Fill in the form</b> on GitHub with the link, the film, how it was developed, and the scanner and its settings. No GitHub account? Send the same by email to {{mail}}, and say whether we may show your scan.</li>
+    <li><b>Wait for our answer</b> that the files are downloaded, then stop sharing them.</li>
+  </ol>
+  <div class="note">{{ico_info}}<div><b>The form is public, and so is the link in it.</b> Everybody sees there that you sent it, under your GitHub name, and can open your files while they are shared. So send only frames you are happy for others to see. If you would rather not be seen, send it by email.</div></div>
+</section>
+
+<section class="wrap">
+  <h2 class="sec">What happens to your scan</h2>
+  <div class="cols2">
+    <div class="panel"><h3>It stays yours</h3><p>You keep the copyright. We use the scan to measure the grain. This site does not show any of it, or name you, unless you agree to that.</p></div>
+    <div class="panel"><h3>What we do publish</h3><p>The numbers, on this site. In the project on GitHub, a public list of the scans we used: the source of each, where in it we measured, and your credit if you want one.</p></div>
+  </div>
+  <h3 class="grp">If you want it shown</h3>
+  <p class="lede">You can allow either of these, both or none. We use the scan to measure the grain whatever you choose.</p>
+  <div class="cols2">
+    <div class="panel"><h3>Small pieces</h3><p>Even patches of grain, a few millimetres wide on the film, beside Enlarger's grain.</p></div>
+    <div class="panel"><h3>Whole frames</h3><p>Your whole scan, beside the same scene developed in Enlarger. For this we also need the RAW file of the scene from your digital camera.</p></div>
+  </div>
+  <p class="muted">Your name goes with them if you want it to. If you change your mind later, tell us in your issue on GitHub or by email. We then take the pictures off this site. The public list still says which scans we measured, and earlier versions of the project stay in its history on GitHub.</p>
+  <p class="lede">This is how a small piece looks, with a scan its author has published under a free licence:</p>
+  {{example}}
+</section>
+
+<section class="wrap">
+  <h2 class="sec">Where a scan helps most</h2>
+  <p class="lede">{{noscan}} films have no scan we could use, so a first one helps the most: {{noscan_list}}.</p>
+  <p class="lede">After them come these, from <a href="films/index.html?help=most&amp;sort=need">all the films that need scans the most</a>. A good scan of any other film is welcome too.</p>
+  <div class="film-grid">{{needed}}</div>
+  <p class="muted">The <a href="https://github.com/a-katsarov/enlarger/blob/master/docs/film-scans/status.md">full list</a> says which tones each film is still missing.</p>
+</section>

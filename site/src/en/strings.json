@@ -1,0 +1,355 @@
+{
+ "nav": {
+  "grain": "Grain",
+  "films": "Films",
+  "help": "Send scans",
+  "download": "Download",
+  "menu": "Pages"
+ },
+ "foot": {
+  "note": "Enlarger is not part of M-Film and was not made by its authors (HNGSeries). It is not affiliated with Canon, Kodak, Fujifilm, Ilford, CineStill or any other film maker; film names only describe the films the looks imitate.",
+  "source": "Source code",
+  "licence": "GPL-3.0-or-later",
+  "credits": "Picture credits",
+  "contact": "Contact",
+  "lamp": "the red lamp is on"
+ },
+ "band": {
+  "dark": "Dark",
+  "mid": "Mid",
+  "light": "Light"
+ },
+ "kind": {
+  "neg": "COLOUR NEGATIVE",
+  "slide": "SLIDE",
+  "bw": "BLACK & WHITE",
+  "cine": "CINE"
+ },
+ "tabs": {
+  "all": "All films",
+  "neg": "Colour negative",
+  "slide": "Slide",
+  "bw": "Black & white",
+  "cine": "Cine"
+ },
+ "bwchip": "B&W",
+ "scan": "Real film scan",
+ "groups": [
+  {
+   "id": "strength",
+   "title": "How much grain, and how big",
+   "text": "The first things the eye sees: how far the grain stands out from the tone, and the size of it.",
+   "f": [
+    "strength",
+    "size",
+    "period",
+    "coarse"
+   ]
+  },
+  {
+   "id": "look",
+   "title": "How it looks",
+   "text": "Two films can have grain of the same strength and size and still look different: soft and cloudy, or sharp and gritty.",
+   "f": [
+    "soft",
+    "edge",
+    "specks",
+    "mottle",
+    "spread",
+    "hetero"
+   ]
+  },
+  {
+   "id": "values",
+   "title": "Bright and dark specks",
+   "text": "How the brightness of the grain is shared out. Films hardly differ here, so these pairs look much alike: the measures are there to catch grain that is wrong, not to tell films apart.",
+   "f": [
+    "kurt",
+    "skew",
+    "cover",
+    "peak_hi",
+    "peak_lo",
+    "area_hi",
+    "area_lo"
+   ]
+  },
+  {
+   "id": "colour",
+   "title": "The colour of the grain",
+   "text": "Colour films only. Their grain has colour of its own, from the separate layers of the film.",
+   "f": [
+    "cstrength",
+    "csize",
+    "ccorr"
+   ]
+  },
+  {
+   "id": "spectrum",
+   "title": "The whole range of sizes at once",
+   "text": "The strictest measure, and the one Enlarger meets least often.",
+   "f": [
+    "sshape"
+   ]
+  }
+ ],
+ "factors": {
+  "strength": [
+   "Strength",
+   "How far the grain stands out from the even tone under it.",
+   "weak",
+   "strong"
+  ],
+  "size": [
+   "Size",
+   "How far one grain clump reaches before the next one starts.",
+   "small",
+   "big"
+  ],
+  "period": [
+   "Apparent size",
+   "The size the grain seems to have as a whole, from the finest to the largest.",
+   "small",
+   "big"
+  ],
+  "coarse": [
+   "Coarseness",
+   "How much of the grain is in larger clumps rather than in fine ones.",
+   "fine",
+   "coarse"
+  ],
+  "soft": [
+   "Softness",
+   "How softly the clumps fade into each other.",
+   "crisp",
+   "soft"
+  ],
+  "edge": [
+   "Edge sharpness",
+   "How abruptly a clump begins and ends.",
+   "soft edges",
+   "hard edges"
+  ],
+  "specks": [
+   "Lone specks",
+   "How much of the grain is single points that belong to no clump.",
+   "few",
+   "many"
+  ],
+  "mottle": [
+   "Mottle",
+   "Blotches much larger than the grain itself, as in an uneven wash.",
+   "even",
+   "blotchy"
+  ],
+  "spread": [
+   "Range of sizes",
+   "Whether all of the grain is of one size, or of several laid over each other.",
+   "one size",
+   "many sizes"
+  ],
+  "hetero": [
+   "Local contrast",
+   "Whether the grain is equally strong everywhere, or comes and goes from spot to spot.",
+   "even",
+   "uneven"
+  ],
+  "kurt": [
+   "Clumping",
+   "Whether the grain gathers into separate clumps or stays a smooth noise.",
+   "smoother",
+   "clumpier"
+  ],
+  "skew": [
+   "Balance of bright and dark",
+   "Whether bright or dark specks stand out more.",
+   "more even",
+   "more bright specks"
+  ],
+  "cover": [
+   "Covered area",
+   "How much of the picture the clumps take up.",
+   "less",
+   "more"
+  ],
+  "peak_hi": [
+   "Bright peaks",
+   "How bright the brightest specks get, for that strength of grain.",
+   "lower",
+   "higher"
+  ],
+  "peak_lo": [
+   "Dark peaks",
+   "How dark the darkest specks get, for that strength of grain.",
+   "lower",
+   "higher"
+  ],
+  "area_hi": [
+   "Bright area",
+   "How much of the picture is clearly brighter than the tone.",
+   "less",
+   "more"
+  ],
+  "area_lo": [
+   "Dark area",
+   "How much of the picture is clearly darker than the tone.",
+   "less",
+   "more"
+  ],
+  "cstrength": [
+   "Colour strength",
+   "How colourful the grain is, next to how strong it is in brightness.",
+   "nearly grey",
+   "colourful"
+  ],
+  "csize": [
+   "Colour size",
+   "How large the coloured patches are.",
+   "small",
+   "big"
+  ],
+  "ccorr": [
+   "Colour follows the clumps",
+   "Whether the colour sits on the clumps, or is scattered like confetti.",
+   "scattered",
+   "on the clumps"
+  ],
+  "sshape": [
+   "Shape of the spectrum",
+   "How far Enlarger's grain is from the scan when every size is compared at once. It is a distance, so a scan is 0 by definition.",
+   "",
+   ""
+  ]
+ },
+ "badges": {
+  "most": [
+   "Most needed",
+   "{n} in the first group of our list: few samples, usually from one scan. A new scan of these helps the most. The grain may match well where we could check it, but we could check little. The filter “Most needed + no scan” adds the {first} films without a usable scan, which need one even more."
+  ],
+  "needed": [
+   "Needed",
+   "{n} in the second group: some tones are checked, but with few samples or from few scans."
+  ],
+  "helpful": [
+   "Helpful",
+   "{n} in the third group: the best covered films. Another scan still helps, but less."
+  ],
+  "well": [
+   "Well matched",
+   "{n} checked in dark, mid and light tones, at least two of them with enough scans (3 samples or more, from 2 scans or more), with a match of {match} or more. One more scan is still welcome."
+  ],
+  "none": [
+   "No usable scan",
+   "{n} without a scan we could measure from. Their grain is not checked against the real film yet, so a first good scan helps more here than anywhere else."
+  ]
+ },
+ "anyneed": "Any need",
+ "progress": {
+  "": "Any progress",
+  "3": "All three tones checked",
+  "2": "Two tones checked",
+  "1": "One tone checked",
+  "0": "No usable scan"
+ },
+ "sorts": {
+  "": "Default order",
+  "need": "Need for scans, most first",
+  "near": "Best match first",
+  "far": "Worst match first",
+  "name": "Name, A to Z"
+ },
+ "off": {
+  "strength": [
+   "the grain is too strong",
+   "the grain is too weak"
+  ],
+  "size": [
+   "the clumps are too big",
+   "the clumps are too small"
+  ],
+  "period": [
+   "the grain looks too big",
+   "the grain looks too small"
+  ],
+  "coarse": [
+   "the grain is too coarse",
+   "the grain is too fine"
+  ],
+  "soft": [
+   "the grain is too soft",
+   "the grain is too crisp"
+  ],
+  "edge": [
+   "the edges are too hard",
+   "the edges are too soft"
+  ],
+  "specks": [
+   "too many lone specks",
+   "too few lone specks"
+  ],
+  "mottle": [
+   "too blotchy",
+   "less blotchy than the film"
+  ],
+  "spread": [
+   "too many sizes at once",
+   "too much of one size"
+  ],
+  "hetero": [
+   "too uneven from spot to spot",
+   "too even from spot to spot"
+  ],
+  "kurt": [
+   "too clumpy",
+   "not clumpy enough"
+  ],
+  "skew": [
+   "too many bright specks",
+   "too many dark specks"
+  ],
+  "cover": [
+   "the clumps cover too much",
+   "the clumps cover too little"
+  ],
+  "peak_hi": [
+   "the brightest specks are too bright",
+   "the brightest specks are not bright enough"
+  ],
+  "peak_lo": [
+   "the darkest specks are too dark",
+   "the darkest specks are not dark enough"
+  ],
+  "area_hi": [
+   "too much bright area",
+   "too little bright area"
+  ],
+  "area_lo": [
+   "too much dark area",
+   "too little dark area"
+  ],
+  "cstrength": [
+   "the grain is too colourful",
+   "the grain has too little colour"
+  ],
+  "csize": [
+   "the colour patches are too big",
+   "the colour patches are too small"
+  ],
+  "ccorr": [
+   "the colour follows the clumps too closely",
+   "the colour is scattered too much"
+  ],
+  "sshape": [
+   "the mix of sizes is not the same",
+   "the mix of sizes is not the same"
+  ]
+ },
+ "hidden": {
+  "subject": "No scan shown: something in the picture could be recognised.",
+  "consent": "No scan shown: its photographer has not agreed to it.",
+  "unknown": "No scan shown yet: we are looking up its author and licence."
+ },
+ "others": " For some films the only scan we have is of another one, and then the label names it: {}.",
+ "plus": "+ no scan",
+ "untaken": "The size of the colour patches could not be measured: this scan's file keeps colour more coarsely than brightness.",
+ "spectrum": "the distance from the scan: 0 is the same, up to 0.15 is close enough"
+}
