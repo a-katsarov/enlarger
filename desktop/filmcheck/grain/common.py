@@ -11,6 +11,7 @@ Large data never goes into the repository. Configure with environment variables:
   MF_GRAIN_RUN    the working folder with the tiles, results and review pages (default desktop/filmcheck/runs/grain,
                   ignored by Git; made if missing)
   MF_GRAIN_CACHE  caches: the decoded test frame, scan maps (default ~/.cache/mfilm-scratch/grain)
+  MF_GRAIN_WORKERS  processes for the parallel steps (default every core); fewer when memory is short
 """
 import io
 import json
@@ -38,7 +39,7 @@ REGISTRY = HERE / "registry.json"
 STATUS_MD = REPO / "docs" / "film-scans" / "status.md"
 WALL = REPO / "desktop" / "filmcheck" / "frames" / "DCIM" / "WALL" / "_MG_9004.CR2"
 
-WORKERS = os.cpu_count() or 1              # processes for the parallel steps: every core
+WORKERS = max(1, int(os.environ.get("MF_GRAIN_WORKERS") or os.cpu_count() or 1))   # processes for the parallel steps
 SIDE = 3068                                # long side of a 35 mm frame at the measuring scale
 TILE = 300
 BANDS = (("dark", 0, 90), ("mid", 90, 170), ("light", 170, 256))

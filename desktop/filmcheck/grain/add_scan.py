@@ -16,10 +16,11 @@
   6. needs.py: docs/film-scans/status.md is updated.
 
 python3 add_scan.py <film> <scan file> --format 35mm --source URL --author NAME --licence "CC BY 4.0"|none
-    [--scanner "Nikon Coolscan 5000, 4000 ppi, no ICE"] [--notes "..."] [--no-calibrate]
+    [--scanner "Nikon Coolscan 5000, 4000 ppi, no ICE"] [--notes "..."] [--contributed] [--no-calibrate]
 """
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,7 @@ import sample                                                         # noqa: E4
 from common import HERE, REFS, REGISTRY, RUN, films, img, lum_tile    # noqa: E402
 from ours import develop, ev_for                                      # noqa: E402
 
+ISSUES = "github.com/a-katsarov/enlarger/issues/"
 FORMAT_MM = {"35mm": 36.0, "645": 56.0, "6x6": 56.0, "6x7": 70.0, "6x9": 84.0, "4x5": 127.0}
 
 
@@ -44,13 +46,18 @@ def main():
     ap.add_argument("--source", default="")
     ap.add_argument("--author", default="")
     ap.add_argument("--licence", required=True,
-                    help='the licence the author gave, e.g. "CC BY 4.0"; "none" for a scan used only for measuring '
-                         '(never shown or published)')
+                    help='the licence the author gave, e.g. "CC BY 4.0"; "none" when none was given. The scan is '
+                         'measured either way. Small crops of a scan from the web may be shown on the site to compare '
+                         'the grain; a scan sent to us is shown only with the sender\'s consent')
+    ap.add_argument("--contributed", action="store_true",
+                    help="the scan was sent to us by its author; set by itself when --source is an issue of this "
+                         "repository or an email")
     ap.add_argument("--scanner", default="")
     ap.add_argument("--notes", default="")
     ap.add_argument("--per-band", type=int, default=3)
     ap.add_argument("--no-calibrate", action="store_true")
     a = ap.parse_args()
+    contributed = a.contributed or ISSUES in a.source.lower() or bool(re.match(r"(mailto:|email\b|[^\s/:]+@)", a.source.strip(), re.I))
     FL = films()
     if a.film not in FL:
         sys.exit(f"unknown film {a.film}: one of {', '.join(sorted(FL))}")
@@ -64,9 +71,13 @@ def main():
     if any(s["file"] == src.name for s in F["scans"]):
         sys.exit(f"{src.name} is already registered for {a.film}")
     idx = max([s["idx"] for s in F["scans"]], default=-1) + 1
-    F["scans"].append({"idx": idx, "file": src.name, "format": a.format, "mm": FORMAT_MM[a.format],
-                       "px": list(Image.open(dst).size), "source": a.source, "page": a.source, "author": a.author,
-                       "licence": None if a.licence.strip().lower() == "none" else a.licence.strip(), "scanner": a.scanner, "usable": True, "notes": a.notes, "quality": None})
+    entry = {"idx": idx, "file": src.name, "format": a.format, "mm": FORMAT_MM[a.format],
+             "px": list(Image.open(dst).size), "source": a.source, "page": a.source, "author": a.author,
+             "licence": None if a.licence.strip().lower() == "none" else a.licence.strip(), "scanner": a.scanner,
+             "usable": True, "notes": a.notes, "quality": None}
+    if contributed:
+        entry["contributed"] = True            # shown on the site only with the sender's consent
+    F["scans"].append(entry)
     json.dump(reg, open(REGISTRY, "w"), indent=1, ensure_ascii=False)
     print(f"ADD {a.film} scan #{idx}: {dst}")
 

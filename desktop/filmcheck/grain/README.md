@@ -99,8 +99,10 @@ It runs these steps and prints each result:
 4. makes the write decision (`DECIDE … written to films.json` or `kept the committed profile`);
 5. updates `status.md`.
 
-`--licence` is required: the licence the author gave, or `none` for a scan used only for measuring (the
-scans sent through the issue form). `--no-calibrate` stops after the quality check.
+`--licence` is required: the licence the author gave, or `none` when none was given. Small crops of a scan from the
+web may be shown on the site to compare the grain. A scan that somebody sent us is marked `"contributed": true` in the
+registry (by itself when `--source` is an issue of this repository or an email, else with `--contributed`) and is
+shown only with the sender's consent. `--no-calibrate` stops after the quality check.
 
 A good scan is one the quality check passed or has not judged yet (`common.good_scans`). The scan's
 `usable` flag is the first review's note; the windows' own `use` decides which areas count.
@@ -117,4 +119,5 @@ python3 review.py hp5                                 # the pages, then fp/index
 `--tag` and `--lp` try a variant (`--tag lp8 --lp 0.8`). `--left <tag>` puts another variant to the left
 of the scan instead of the committed profile. Variants are never written to `films.json`.
 
-The measuring steps use all cores.
+The parallel steps use all cores. `MF_GRAIN_WORKERS` sets another number of processes, for a machine where they do
+not all fit in memory: `MF_GRAIN_WORKERS=2 python3 fingerprint.py hp5 --write`.
