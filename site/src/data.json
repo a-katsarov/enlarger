@@ -14,96 +14,1296 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 30,
-    "need": "needed",
+    "rank": 50,
+    "need": "helpful",
     "areas": {
      "dark": {
-      "areas": 0,
-      "scans": 0,
+      "areas": 4,
+      "scans": 1,
       "covered": false
      },
      "mid": {
-      "areas": 0,
-      "scans": 0,
-      "covered": false
+      "areas": 5,
+      "scans": 2,
+      "covered": true
      },
      "light": {
-      "areas": 3,
-      "scans": 2,
+      "areas": 4,
+      "scans": 3,
       "covered": true
      }
     },
-    "good_scans": 2
+    "good_scans": 4
    },
    "left_out": 1,
    "samples": [
     {
      "n": 1,
+     "tone": 28,
+     "band": "dark",
+     "typical": false,
+     "scan_no": 1,
+     "other": null,
+     "hide": "consent",
+     "f": {
+      "strength": {
+       "scan": 3.842,
+       "app": 3.707,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.727,
+       "app": 0.719,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 0.949,
+       "app": 0.922,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.141,
+       "app": 4.106,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.374,
+       "app": 1.339,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.023,
+       "app": 0.02,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.891,
+       "app": 1.483,
+       "ok": true
+      },
+      "cstrength": {
+       "scan": 1.955,
+       "app": 1.95,
+       "ok": true
+      },
+      "csize": {
+       "scan": 1.028,
+       "app": 0.997,
+       "ok": true
+      },
+      "ccorr": {
+       "scan": 0.253,
+       "app": 0.119,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.694,
+       "app": 0.712,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.867,
+       "app": 0.855,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.305,
+       "app": 0.306,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.279,
+       "app": 3.496,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.177,
+       "app": 0.169,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.515,
+       "app": 2.533,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.348,
+       "app": 2.285,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.15,
+       "app": 0.15,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.151,
+       "app": 0.152,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.495,
+       "ok": false
+      },
+      "period": {
+       "scan": 4.478,
+       "app": 4.764,
+       "ok": true
+      }
+     },
+     "d": 68.3,
+     "app": "img/tiles/portra400/1-enlarger.webp",
+     "scan": null,
+     "px": 256
+    },
+    {
+     "n": 2,
+     "tone": 68,
+     "band": "dark",
+     "typical": false,
+     "scan_no": 1,
+     "other": null,
+     "hide": "consent",
+     "f": {
+      "strength": {
+       "scan": 5.388,
+       "app": 5.973,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.686,
+       "app": 0.675,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 0.878,
+       "app": 0.856,
+       "ok": true
+      },
+      "soft": {
+       "scan": 3.209,
+       "app": 3.289,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.367,
+       "app": 1.35,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.025,
+       "app": 0.013,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.41,
+       "app": 1.786,
+       "ok": true
+      },
+      "cstrength": {
+       "scan": 1.795,
+       "app": 1.781,
+       "ok": true
+      },
+      "csize": {
+       "scan": 1.014,
+       "app": 0.904,
+       "ok": true
+      },
+      "ccorr": {
+       "scan": 0.275,
+       "app": 0.081,
+       "ok": false
+      },
+      "specks": {
+       "scan": 0.73,
+       "app": 0.749,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.877,
+       "app": 0.871,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.306,
+       "app": 0.307,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.316,
+       "app": 3.386,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.185,
+       "app": 0.166,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.506,
+       "app": 2.481,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.344,
+       "app": 2.36,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.15,
+       "app": 0.152,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.151,
+       "app": 0.152,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.264,
+       "ok": false
+      },
+      "period": {
+       "scan": 4.076,
+       "app": 4.169,
+       "ok": true
+      }
+     },
+     "d": 46.0,
+     "app": "img/tiles/portra400/2-enlarger.webp",
+     "scan": null,
+     "px": 256
+    },
+    {
+     "n": 3,
+     "tone": 80,
+     "band": "dark",
+     "typical": true,
+     "scan_no": 1,
+     "other": null,
+     "hide": "consent",
+     "f": {
+      "strength": {
+       "scan": 6.432,
+       "app": 6.43,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.651,
+       "app": 0.661,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 0.823,
+       "app": 0.838,
+       "ok": true
+      },
+      "soft": {
+       "scan": 2.704,
+       "app": 3.246,
+       "ok": false
+      },
+      "kurt": {
+       "scan": 1.382,
+       "app": 1.374,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.003,
+       "app": 0.017,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.59,
+       "app": 1.678,
+       "ok": true
+      },
+      "cstrength": {
+       "scan": 1.645,
+       "app": 1.694,
+       "ok": true
+      },
+      "csize": {
+       "scan": 0.952,
+       "app": 0.893,
+       "ok": true
+      },
+      "ccorr": {
+       "scan": 0.192,
+       "app": 0.078,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.768,
+       "app": 0.765,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.887,
+       "app": 0.878,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.305,
+       "app": 0.306,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.362,
+       "app": 3.293,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.189,
+       "app": 0.183,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.479,
+       "app": 2.452,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.382,
+       "app": 2.356,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.149,
+       "app": 0.153,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.151,
+       "app": 0.152,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.247,
+       "ok": false
+      },
+      "period": {
+       "scan": 3.748,
+       "app": 4.012,
+       "ok": true
+      }
+     },
+     "d": 35.8,
+     "app": "img/tiles/portra400/3-enlarger.webp",
+     "scan": null,
+     "px": 300
+    },
+    {
+     "n": 4,
+     "tone": 83,
+     "band": "dark",
+     "typical": false,
+     "scan_no": 1,
+     "other": null,
+     "hide": "consent",
+     "f": {
+      "strength": {
+       "scan": 6.772,
+       "app": 6.497,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.653,
+       "app": 0.659,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 0.807,
+       "app": 0.835,
+       "ok": true
+      },
+      "soft": {
+       "scan": 2.694,
+       "app": 3.192,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.366,
+       "app": 1.374,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.006,
+       "app": 0.013,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.824,
+       "app": 1.665,
+       "ok": true
+      },
+      "cstrength": {
+       "scan": 1.595,
+       "app": 1.695,
+       "ok": true
+      },
+      "csize": {
+       "scan": 0.942,
+       "app": 0.89,
+       "ok": true
+      },
+      "ccorr": {
+       "scan": 0.158,
+       "app": 0.085,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.768,
+       "app": 0.766,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.883,
+       "app": 0.878,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.306,
+       "app": 0.306,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.384,
+       "app": 3.294,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.183,
+       "app": 0.183,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.47,
+       "app": 2.446,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.394,
+       "app": 2.349,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.151,
+       "app": 0.152,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.151,
+       "app": 0.152,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.265,
+       "ok": false
+      },
+      "period": {
+       "scan": 3.764,
+       "app": 3.983,
+       "ok": true
+      }
+     },
+     "d": 35.8,
+     "app": "img/tiles/portra400/4-enlarger.webp",
+     "scan": null,
+     "px": 300
+    },
+    {
+     "n": 5,
+     "tone": 105,
+     "band": "mid",
+     "typical": true,
+     "scan_no": 1,
+     "other": null,
+     "hide": "consent",
+     "f": {
+      "strength": {
+       "scan": 6.703,
+       "app": 6.594,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.63,
+       "app": 0.652,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 0.787,
+       "app": 0.817,
+       "ok": true
+      },
+      "soft": {
+       "scan": 2.55,
+       "app": 3.261,
+       "ok": false
+      },
+      "kurt": {
+       "scan": 1.379,
+       "app": 1.379,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.009,
+       "app": 0.008,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.466,
+       "app": 1.615,
+       "ok": true
+      },
+      "cstrength": {
+       "scan": 1.582,
+       "app": 1.817,
+       "ok": true
+      },
+      "csize": {
+       "scan": 0.955,
+       "app": 0.885,
+       "ok": true
+      },
+      "ccorr": {
+       "scan": 0.182,
+       "app": 0.054,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.791,
+       "app": 0.771,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.892,
+       "app": 0.88,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.305,
+       "app": 0.305,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.293,
+       "app": 3.249,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.183,
+       "app": 0.183,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.407,
+       "app": 2.446,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.437,
+       "app": 2.374,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.15,
+       "app": 0.152,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.151,
+       "app": 0.152,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.27,
+       "ok": false
+      },
+      "period": {
+       "scan": 3.549,
+       "app": 3.929,
+       "ok": false
+      }
+     },
+     "d": 45.4,
+     "app": "img/tiles/portra400/5-enlarger.webp",
+     "scan": null,
+     "px": 300
+    },
+    {
+     "n": 6,
+     "tone": 115,
+     "band": "mid",
+     "typical": false,
+     "scan_no": 2,
+     "other": null,
+     "hide": "consent",
+     "f": {
+      "strength": {
+       "scan": 6.421,
+       "app": 6.298,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.691,
+       "app": 0.663,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 0.873,
+       "app": 0.831,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.753,
+       "app": 3.392,
+       "ok": false
+      },
+      "kurt": {
+       "scan": 1.373,
+       "app": 1.366,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.008,
+       "app": 0.002,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.668,
+       "app": 1.658,
+       "ok": true
+      },
+      "cstrength": {
+       "scan": 2.225,
+       "app": 1.995,
+       "ok": true
+      },
+      "csize": {
+       "scan": 0.811,
+       "app": 0.897,
+       "ok": true
+      },
+      "ccorr": {
+       "scan": 0.229,
+       "app": 0.048,
+       "ok": false
+      },
+      "specks": {
+       "scan": 0.736,
+       "app": 0.761,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.883,
+       "app": 0.878,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.303,
+       "app": 0.306,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.118,
+       "app": 3.287,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.187,
+       "app": 0.183,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.419,
+       "app": 2.411,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.405,
+       "app": 2.395,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.153,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.151,
+       "app": 0.152,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.279,
+       "ok": false
+      },
+      "period": {
+       "scan": 4.295,
+       "app": 4.051,
+       "ok": true
+      }
+     },
+     "d": 50.4,
+     "app": "img/tiles/portra400/6-enlarger.webp",
+     "scan": null,
+     "px": 300
+    },
+    {
+     "n": 7,
+     "tone": 118,
+     "band": "mid",
+     "typical": false,
+     "scan_no": 2,
+     "other": null,
+     "hide": "consent",
+     "f": {
+      "strength": {
+       "scan": 6.435,
+       "app": 6.238,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.681,
+       "app": 0.665,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 0.854,
+       "app": 0.836,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.474,
+       "app": 3.365,
+       "ok": false
+      },
+      "kurt": {
+       "scan": 1.37,
+       "app": 1.37,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.002,
+       "app": 0.004,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.726,
+       "app": 1.659,
+       "ok": true
+      },
+      "cstrength": {
+       "scan": 2.206,
+       "app": 2.027,
+       "ok": true
+      },
+      "csize": {
+       "scan": 0.798,
+       "app": 0.902,
+       "ok": true
+      },
+      "ccorr": {
+       "scan": 0.224,
+       "app": 0.06,
+       "ok": false
+      },
+      "specks": {
+       "scan": 0.741,
+       "app": 0.759,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.882,
+       "app": 0.877,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.308,
+       "app": 0.305,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.128,
+       "app": 3.298,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.188,
+       "app": 0.183,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.428,
+       "app": 2.443,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.44,
+       "app": 2.411,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.151,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.151,
+       "app": 0.15,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.219,
+       "ok": false
+      },
+      "period": {
+       "scan": 4.244,
+       "app": 4.055,
+       "ok": true
+      }
+     },
+     "d": 40.6,
+     "app": "img/tiles/portra400/7-enlarger.webp",
+     "scan": null,
+     "px": 300
+    },
+    {
+     "n": 8,
+     "tone": 119,
+     "band": "mid",
+     "typical": false,
+     "scan_no": 2,
+     "other": null,
+     "hide": "consent",
+     "f": {
+      "strength": {
+       "scan": 6.127,
+       "app": 6.209,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.688,
+       "app": 0.665,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 0.873,
+       "app": 0.836,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.693,
+       "app": 3.344,
+       "ok": false
+      },
+      "kurt": {
+       "scan": 1.368,
+       "app": 1.371,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.002,
+       "app": 0.001,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.553,
+       "app": 1.67,
+       "ok": true
+      },
+      "cstrength": {
+       "scan": 2.15,
+       "app": 2.042,
+       "ok": true
+      },
+      "csize": {
+       "scan": 0.841,
+       "app": 0.902,
+       "ok": true
+      },
+      "ccorr": {
+       "scan": 0.197,
+       "app": 0.059,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.733,
+       "app": 0.76,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.879,
+       "app": 0.877,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.302,
+       "app": 0.307,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.09,
+       "app": 3.311,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.19,
+       "app": 0.183,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.441,
+       "app": 2.426,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.413,
+       "app": 2.407,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.151,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.151,
+       "app": 0.151,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.257,
+       "ok": false
+      },
+      "period": {
+       "scan": 4.26,
+       "app": 4.062,
+       "ok": true
+      }
+     },
+     "d": 46.0,
+     "app": "img/tiles/portra400/8-enlarger.webp",
+     "scan": null,
+     "px": 300
+    },
+    {
+     "n": 9,
+     "tone": 157,
+     "band": "mid",
+     "typical": false,
+     "scan_no": 2,
+     "other": null,
+     "hide": "consent",
+     "f": {
+      "strength": {
+       "scan": 5.476,
+       "app": 5.425,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.714,
+       "app": 0.7,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 0.877,
+       "app": 0.885,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.525,
+       "app": 3.965,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.303,
+       "app": 1.353,
+       "ok": false
+      },
+      "skew": {
+       "scan": -0.019,
+       "app": -0.007,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 2.003,
+       "app": 1.943,
+       "ok": true
+      },
+      "cstrength": {
+       "scan": 2.409,
+       "app": 2.479,
+       "ok": true
+      },
+      "csize": {
+       "scan": 0.799,
+       "app": 0.929,
+       "ok": true
+      },
+      "ccorr": {
+       "scan": 0.102,
+       "app": 0.072,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.72,
+       "app": 0.721,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.861,
+       "app": 0.86,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.312,
+       "app": 0.313,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.39,
+       "app": 3.436,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.149,
+       "app": 0.152,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.378,
+       "app": 2.377,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.433,
+       "app": 2.429,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.151,
+       "app": 0.152,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.153,
+       "app": 0.151,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.271,
+       "ok": false
+      },
+      "period": {
+       "scan": 4.602,
+       "app": 4.546,
+       "ok": true
+      }
+     },
+     "d": 33.0,
+     "app": "img/tiles/portra400/9-enlarger.webp",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 10,
+     "tone": 172,
+     "band": "light",
+     "typical": false,
+     "scan_no": 2,
+     "other": null,
+     "hide": "consent",
+     "f": {
+      "strength": {
+       "scan": 5.202,
+       "app": 5.33,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.692,
+       "app": 0.7,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 0.842,
+       "app": 0.867,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.516,
+       "app": 4.007,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.363,
+       "app": 1.349,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.007,
+       "app": -0.022,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.712,
+       "app": 1.865,
+       "ok": true
+      },
+      "cstrength": {
+       "scan": 2.4,
+       "app": 2.55,
+       "ok": true
+      },
+      "csize": {
+       "scan": 0.794,
+       "app": 0.941,
+       "ok": true
+      },
+      "ccorr": {
+       "scan": 0.165,
+       "app": 0.083,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.729,
+       "app": 0.724,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.868,
+       "app": 0.866,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.306,
+       "app": 0.309,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.272,
+       "app": 3.418,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.169,
+       "app": 0.165,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.387,
+       "app": 2.379,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.459,
+       "app": 2.439,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.15,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.15,
+       "app": 0.153,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.334,
+       "ok": false
+      },
+      "period": {
+       "scan": 4.391,
+       "app": 4.52,
+       "ok": true
+      }
+     },
+     "d": 42.2,
+     "app": "img/tiles/portra400/10-enlarger.webp",
+     "scan": null,
+     "px": 256
+    },
+    {
+     "n": 11,
      "tone": 228,
      "band": "light",
      "typical": false,
-     "scan_no": 1,
+     "scan_no": 3,
      "other": null,
      "hide": null,
      "f": {
       "strength": {
        "scan": 3.581,
-       "app": 2.176,
+       "app": 2.149,
        "ok": false
       },
       "size": {
        "scan": 0.719,
-       "app": 0.702,
+       "app": 0.704,
        "ok": true
       },
       "coarse": {
        "scan": 0.899,
-       "app": 0.892,
+       "app": 0.893,
        "ok": true
       },
       "soft": {
        "scan": 4.328,
-       "app": 4.288,
+       "app": 4.285,
        "ok": true
       },
       "kurt": {
        "scan": 1.347,
-       "app": 1.354,
+       "app": 1.351,
        "ok": true
       },
       "skew": {
        "scan": -0.016,
-       "app": 0.004,
+       "app": 0.002,
        "ok": true
       },
       "mottle": {
        "scan": 1.719,
-       "app": 0.728,
+       "app": 0.714,
        "ok": false
       },
       "cstrength": {
        "scan": 1.789,
-       "app": 1.984,
+       "app": 1.996,
        "ok": true
       },
       "csize": {
        "scan": 0.764,
-       "app": 1.003,
+       "app": 0.997,
        "ok": false
       },
       "ccorr": {
        "scan": 0.317,
-       "app": 0.107,
+       "app": 0.093,
        "ok": false
       },
       "specks": {
        "scan": 0.709,
-       "app": 0.716,
+       "app": 0.714,
        "ok": true
       },
       "edge": {
        "scan": 0.848,
-       "app": 0.852,
+       "app": 0.854,
        "ok": true
       },
       "cover": {
@@ -113,122 +1313,122 @@
       },
       "spread": {
        "scan": 3.415,
-       "app": 3.335,
+       "app": 3.33,
        "ok": true
       },
       "hetero": {
        "scan": 0.173,
-       "app": 0.155,
+       "app": 0.152,
        "ok": true
       },
       "peak_hi": {
        "scan": 2.381,
-       "app": 2.398,
+       "app": 2.411,
        "ok": true
       },
       "peak_lo": {
        "scan": 2.531,
-       "app": 2.427,
+       "app": 2.402,
        "ok": true
       },
       "area_hi": {
        "scan": 0.148,
-       "app": 0.15,
+       "app": 0.152,
        "ok": true
       },
       "area_lo": {
        "scan": 0.148,
-       "app": 0.149,
+       "app": 0.15,
        "ok": true
       },
       "sshape": {
        "scan": 0.0,
-       "app": 0.254,
+       "app": 0.243,
        "ok": false
       },
       "period": {
        "scan": 4.672,
-       "app": 4.53,
+       "app": 4.516,
        "ok": true
       }
      },
-     "d": 125.7,
-     "app": "img/tiles/portra400/1-enlarger.webp",
-     "scan": "img/tiles/portra400/1-scan.jpg",
+     "d": 130.2,
+     "app": "img/tiles/portra400/11-enlarger.webp",
+     "scan": "img/tiles/portra400/11-scan.jpg",
      "px": 200
     },
     {
-     "n": 2,
+     "n": 12,
      "tone": 229,
      "band": "light",
      "typical": true,
-     "scan_no": 2,
+     "scan_no": 4,
      "other": null,
      "hide": null,
      "f": {
       "strength": {
        "scan": 2.137,
-       "app": 2.128,
+       "app": 2.13,
        "ok": true
       },
       "size": {
        "scan": 0.694,
-       "app": 0.712,
+       "app": 0.71,
        "ok": true
       },
       "coarse": {
        "scan": 0.871,
-       "app": 0.898,
+       "app": 0.895,
        "ok": true
       },
       "soft": {
        "scan": 4.451,
-       "app": 4.175,
+       "app": 4.157,
        "ok": true
       },
       "kurt": {
        "scan": 1.376,
-       "app": 1.361,
+       "app": 1.37,
        "ok": true
       },
       "skew": {
        "scan": -0.005,
-       "app": -0.01,
+       "app": -0.004,
        "ok": true
       },
       "mottle": {
        "scan": 0.596,
-       "app": 0.695,
+       "app": 0.68,
        "ok": true
       },
       "cstrength": {
        "scan": 0.726,
-       "app": 2.023,
+       "app": 2.016,
        "ok": false
       },
       "ccorr": {
        "scan": 0.086,
-       "app": 0.112,
+       "app": 0.096,
        "ok": true
       },
       "specks": {
        "scan": 0.725,
-       "app": 0.715,
+       "app": 0.718,
        "ok": true
       },
       "edge": {
        "scan": 0.871,
-       "app": 0.858,
+       "app": 0.86,
        "ok": true
       },
       "cover": {
        "scan": 0.303,
-       "app": 0.305,
+       "app": 0.307,
        "ok": true
       },
       "spread": {
        "scan": 3.231,
-       "app": 3.366,
+       "app": 3.344,
        "ok": true
       },
       "hetero": {
@@ -238,97 +1438,97 @@
       },
       "peak_hi": {
        "scan": 2.416,
-       "app": 2.412,
+       "app": 2.405,
        "ok": true
       },
       "peak_lo": {
        "scan": 2.473,
-       "app": 2.448,
+       "app": 2.436,
        "ok": true
       },
       "area_hi": {
        "scan": 0.15,
-       "app": 0.149,
+       "app": 0.15,
        "ok": true
       },
       "area_lo": {
        "scan": 0.15,
-       "app": 0.151,
+       "app": 0.15,
        "ok": true
       },
       "sshape": {
        "scan": 0.0,
-       "app": 0.24,
+       "app": 0.223,
        "ok": false
       },
       "period": {
        "scan": 4.364,
-       "app": 4.549,
+       "app": 4.511,
        "ok": true
       }
      },
-     "d": 85.4,
-     "app": "img/tiles/portra400/2-enlarger.webp",
-     "scan": "img/tiles/portra400/2-scan.jpg",
+     "d": 83.3,
+     "app": "img/tiles/portra400/12-enlarger.webp",
+     "scan": "img/tiles/portra400/12-scan.jpg",
      "px": 300
     },
     {
-     "n": 3,
+     "n": 13,
      "tone": 242,
      "band": "light",
      "typical": false,
-     "scan_no": 2,
+     "scan_no": 4,
      "other": null,
      "hide": null,
      "f": {
       "strength": {
        "scan": 1.432,
-       "app": 2.136,
+       "app": 2.121,
        "ok": false
       },
       "size": {
        "scan": 0.72,
-       "app": 0.708,
+       "app": 0.713,
        "ok": true
       },
       "coarse": {
        "scan": 0.945,
-       "app": 0.892,
+       "app": 0.903,
        "ok": true
       },
       "soft": {
        "scan": 3.868,
-       "app": 4.123,
+       "app": 4.182,
        "ok": true
       },
       "kurt": {
        "scan": 1.375,
-       "app": 1.39,
+       "app": 1.377,
        "ok": true
       },
       "skew": {
        "scan": -0.015,
-       "app": -0.004,
+       "app": 0.002,
        "ok": true
       },
       "mottle": {
        "scan": 0.4,
-       "app": 0.693,
+       "app": 0.688,
        "ok": false
       },
       "cstrength": {
        "scan": 2.216,
-       "app": 2.015,
+       "app": 2.024,
        "ok": true
       },
       "csize": {
        "scan": 0.821,
-       "app": 1.027,
+       "app": 1.019,
        "ok": false
       },
       "ccorr": {
        "scan": 0.035,
-       "app": 0.107,
+       "app": 0.093,
        "ok": true
       },
       "specks": {
@@ -338,7 +1538,7 @@
       },
       "edge": {
        "scan": 0.858,
-       "app": 0.859,
+       "app": 0.86,
        "ok": true
       },
       "cover": {
@@ -348,48 +1548,48 @@
       },
       "spread": {
        "scan": 3.263,
-       "app": 3.368,
+       "app": 3.355,
        "ok": true
       },
       "hetero": {
        "scan": 0.195,
-       "app": 0.184,
+       "app": 0.182,
        "ok": true
       },
       "peak_hi": {
        "scan": 2.419,
-       "app": 2.438,
+       "app": 2.406,
        "ok": true
       },
       "peak_lo": {
        "scan": 2.484,
-       "app": 2.452,
+       "app": 2.433,
        "ok": true
       },
       "area_hi": {
        "scan": 0.148,
-       "app": 0.15,
+       "app": 0.151,
        "ok": true
       },
       "area_lo": {
        "scan": 0.15,
-       "app": 0.15,
+       "app": 0.151,
        "ok": true
       },
       "sshape": {
        "scan": 0.0,
-       "app": 0.275,
+       "app": 0.286,
        "ok": false
       },
       "period": {
        "scan": 4.385,
-       "app": 4.519,
+       "app": 4.533,
        "ok": true
       }
      },
-     "d": 83.7,
-     "app": "img/tiles/portra400/3-enlarger.webp",
-     "scan": "img/tiles/portra400/3-scan.jpg",
+     "d": 83.0,
+     "app": "img/tiles/portra400/13-enlarger.webp",
+     "scan": "img/tiles/portra400/13-scan.jpg",
      "px": 300
     }
    ],
@@ -943,7 +2143,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 33,
+    "rank": 32,
     "need": "needed",
     "areas": {
      "dark": {
@@ -2463,7 +3663,7 @@
    "written": true,
    "note": "The grain rests on slide scans whose file names say that the scanner's grain reduction was on, so the real grain may be stronger.",
    "status": {
-    "rank": 35,
+    "rank": 34,
     "need": "needed",
     "areas": {
      "dark": {
@@ -3223,7 +4423,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 42,
+    "rank": 41,
     "need": "needed",
     "areas": {
      "dark": {
@@ -4807,7 +6007,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 49,
+    "rank": 48,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -6407,7 +7607,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 45,
+    "rank": 44,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -8942,7 +10142,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 39,
+    "rank": 38,
     "need": "needed",
     "areas": {
      "dark": {
@@ -9337,7 +10537,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 48,
+    "rank": 47,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -12015,7 +13215,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 43,
+    "rank": 42,
     "need": "needed",
     "areas": {
      "dark": {
@@ -13269,7 +14469,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 32,
+    "rank": 31,
     "need": "needed",
     "areas": {
      "dark": {
@@ -14389,7 +15589,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 50,
+    "rank": 49,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -15869,7 +17069,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 41,
+    "rank": 40,
     "need": "needed",
     "areas": {
      "dark": {
@@ -16749,7 +17949,7 @@
    "written": true,
    "note": "The grain rests on two scans, one of them a composite of two exposures, one on Superia 800 and one on Portra.",
    "status": {
-    "rank": 40,
+    "rank": 39,
     "need": "needed",
     "areas": {
      "dark": {
@@ -18065,7 +19265,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 37,
+    "rank": 36,
     "need": "needed",
     "areas": {
      "dark": {
@@ -18705,7 +19905,7 @@
    "written": false,
    "note": null,
    "status": {
-    "rank": 31,
+    "rank": 30,
     "need": "needed",
     "areas": {
      "dark": {
@@ -23321,7 +24521,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 46,
+    "rank": 45,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -25161,7 +26361,7 @@
    "written": true,
    "note": "The grain rests on one scan of a roll that its photographer calls \"very expired\".",
    "status": {
-    "rank": 34,
+    "rank": 33,
     "need": "needed",
     "areas": {
      "dark": {
@@ -27230,7 +28430,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 44,
+    "rank": 43,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -27795,7 +28995,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 36,
+    "rank": 35,
     "need": "needed",
     "areas": {
      "dark": {
@@ -30225,7 +31425,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 47,
+    "rank": 46,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -33867,7 +35067,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 38,
+    "rank": 37,
     "need": "needed",
     "areas": {
      "dark": {
@@ -37258,20 +38458,20 @@
   }
  },
  "examples": {
-  "strength": [
+  "hetero": [
    {
-    "film": "velvia50",
-    "tone": 121,
-    "value": 1.387,
+    "film": "gold200",
+    "tone": 169,
+    "value": 0.184,
     "colour": false,
-    "img": "img/tiles/p-strength-low.jpg"
+    "img": "img/tiles/p-hetero-low.jpg"
    },
    {
-    "film": "superia1600",
-    "tone": 117,
-    "value": 23.467,
+    "film": "delta3200",
+    "tone": 189,
+    "value": 0.215,
     "colour": false,
-    "img": "img/tiles/p-strength-high.jpg"
+    "img": "img/tiles/p-hetero-high.jpg"
    }
   ],
   "cover": [
@@ -37288,38 +38488,6 @@
     "value": 0.302,
     "colour": false,
     "img": "img/tiles/p-cover-high.jpg"
-   }
-  ],
-  "soft": [
-   {
-    "film": "trix400",
-    "tone": 206,
-    "value": 2.866,
-    "colour": false,
-    "img": "img/tiles/p-soft-low.jpg"
-   },
-   {
-    "film": "delta3200",
-    "tone": 189,
-    "value": 9.304,
-    "colour": false,
-    "img": "img/tiles/p-soft-high.jpg"
-   }
-  ],
-  "period": [
-   {
-    "film": "trix400",
-    "tone": 206,
-    "value": 3.224,
-    "colour": false,
-    "img": "img/tiles/p-period-low.jpg"
-   },
-   {
-    "film": "delta3200",
-    "tone": 189,
-    "value": 6.221,
-    "colour": false,
-    "img": "img/tiles/p-period-high.jpg"
    }
   ],
   "cstrength": [
@@ -37354,36 +38522,36 @@
     "img": "img/tiles/p-ccorr-high.webp"
    }
   ],
-  "kurt": [
+  "skew": [
    {
-    "film": "superia800",
-    "tone": 105,
-    "value": 1.354,
+    "film": "superia1600",
+    "tone": 117,
+    "value": -0.019,
     "colour": false,
-    "img": "img/tiles/p-kurt-low.jpg"
+    "img": "img/tiles/p-skew-low.jpg"
    },
    {
-    "film": "apx100",
-    "tone": 100,
-    "value": 1.398,
+    "film": "tmax3200",
+    "tone": 105,
+    "value": 0.019,
     "colour": false,
-    "img": "img/tiles/p-kurt-high.jpg"
+    "img": "img/tiles/p-skew-high.jpg"
    }
   ],
-  "mottle": [
+  "strength": [
    {
-    "film": "tmax3200",
-    "tone": 106,
-    "value": 4.557,
+    "film": "velvia50",
+    "tone": 121,
+    "value": 1.387,
     "colour": false,
-    "img": "img/tiles/p-mottle-low.jpg"
+    "img": "img/tiles/p-strength-low.jpg"
    },
    {
     "film": "superia1600",
     "tone": 117,
-    "value": 9.943,
+    "value": 23.467,
     "colour": false,
-    "img": "img/tiles/p-mottle-high.jpg"
+    "img": "img/tiles/p-strength-high.jpg"
    }
   ],
   "area_lo": [
@@ -37402,84 +38570,20 @@
     "img": "img/tiles/p-area_lo-high.jpg"
    }
   ],
-  "peak_hi": [
-   {
-    "film": "gold200",
-    "tone": 170,
-    "value": 2.312,
-    "colour": false,
-    "img": "img/tiles/p-peak_hi-low.jpg"
-   },
-   {
-    "film": "apx100",
-    "tone": 151,
-    "value": 2.518,
-    "colour": false,
-    "img": "img/tiles/p-peak_hi-high.jpg"
-   }
-  ],
-  "area_hi": [
-   {
-    "film": "superia1600",
-    "tone": 199,
-    "value": 0.141,
-    "colour": false,
-    "img": "img/tiles/p-area_hi-low.jpg"
-   },
-   {
-    "film": "gold200",
-    "tone": 184,
-    "value": 0.154,
-    "colour": false,
-    "img": "img/tiles/p-area_hi-high.jpg"
-   }
-  ],
-  "csize": [
-   {
-    "film": "elitechrome200",
-    "tone": 158,
-    "value": 0.703,
-    "colour": true,
-    "img": "img/tiles/p-csize-low.webp"
-   },
-   {
-    "film": "elitechrome400",
-    "tone": 139,
-    "value": 1.013,
-    "colour": true,
-    "img": "img/tiles/p-csize-high.webp"
-   }
-  ],
-  "size": [
-   {
-    "film": "trix400",
-    "tone": 206,
-    "value": 0.557,
-    "colour": false,
-    "img": "img/tiles/p-size-low.jpg"
-   },
-   {
-    "film": "delta3200",
-    "tone": 189,
-    "value": 1.159,
-    "colour": false,
-    "img": "img/tiles/p-size-high.jpg"
-   }
-  ],
-  "edge": [
-   {
-    "film": "superia1600",
-    "tone": 117,
-    "value": 0.772,
-    "colour": false,
-    "img": "img/tiles/p-edge-low.jpg"
-   },
+  "mottle": [
    {
     "film": "tmax3200",
     "tone": 106,
-    "value": 0.901,
+    "value": 4.557,
     "colour": false,
-    "img": "img/tiles/p-edge-high.jpg"
+    "img": "img/tiles/p-mottle-low.jpg"
+   },
+   {
+    "film": "superia1600",
+    "tone": 117,
+    "value": 9.943,
+    "colour": false,
+    "img": "img/tiles/p-mottle-high.jpg"
    }
   ],
   "specks": [
@@ -37498,6 +38602,70 @@
     "img": "img/tiles/p-specks-high.jpg"
    }
   ],
+  "spread": [
+   {
+    "film": "delta3200",
+    "tone": 214,
+    "value": 2.709,
+    "colour": false,
+    "img": "img/tiles/p-spread-low.jpg"
+   },
+   {
+    "film": "superia1600",
+    "tone": 210,
+    "value": 3.706,
+    "colour": false,
+    "img": "img/tiles/p-spread-high.jpg"
+   }
+  ],
+  "edge": [
+   {
+    "film": "superia1600",
+    "tone": 117,
+    "value": 0.772,
+    "colour": false,
+    "img": "img/tiles/p-edge-low.jpg"
+   },
+   {
+    "film": "tmax3200",
+    "tone": 106,
+    "value": 0.901,
+    "colour": false,
+    "img": "img/tiles/p-edge-high.jpg"
+   }
+  ],
+  "kurt": [
+   {
+    "film": "superia800",
+    "tone": 105,
+    "value": 1.354,
+    "colour": false,
+    "img": "img/tiles/p-kurt-low.jpg"
+   },
+   {
+    "film": "apx100",
+    "tone": 100,
+    "value": 1.398,
+    "colour": false,
+    "img": "img/tiles/p-kurt-high.jpg"
+   }
+  ],
+  "period": [
+   {
+    "film": "trix400",
+    "tone": 206,
+    "value": 3.224,
+    "colour": false,
+    "img": "img/tiles/p-period-low.jpg"
+   },
+   {
+    "film": "delta3200",
+    "tone": 189,
+    "value": 6.221,
+    "colour": false,
+    "img": "img/tiles/p-period-high.jpg"
+   }
+  ],
   "coarse": [
    {
     "film": "trix400",
@@ -37512,22 +38680,6 @@
     "value": 2.183,
     "colour": false,
     "img": "img/tiles/p-coarse-high.jpg"
-   }
-  ],
-  "skew": [
-   {
-    "film": "superia1600",
-    "tone": 117,
-    "value": -0.019,
-    "colour": false,
-    "img": "img/tiles/p-skew-low.jpg"
-   },
-   {
-    "film": "tmax3200",
-    "tone": 105,
-    "value": 0.019,
-    "colour": false,
-    "img": "img/tiles/p-skew-high.jpg"
    }
   ],
   "peak_lo": [
@@ -37546,54 +38698,102 @@
     "img": "img/tiles/p-peak_lo-high.jpg"
    }
   ],
-  "spread": [
-   {
-    "film": "delta3200",
-    "tone": 214,
-    "value": 2.709,
-    "colour": false,
-    "img": "img/tiles/p-spread-low.jpg"
-   },
-   {
-    "film": "superia1600",
-    "tone": 210,
-    "value": 3.706,
-    "colour": false,
-    "img": "img/tiles/p-spread-high.jpg"
-   }
-  ],
-  "hetero": [
+  "peak_hi": [
    {
     "film": "gold200",
-    "tone": 169,
-    "value": 0.184,
+    "tone": 170,
+    "value": 2.312,
     "colour": false,
-    "img": "img/tiles/p-hetero-low.jpg"
+    "img": "img/tiles/p-peak_hi-low.jpg"
+   },
+   {
+    "film": "apx100",
+    "tone": 151,
+    "value": 2.518,
+    "colour": false,
+    "img": "img/tiles/p-peak_hi-high.jpg"
+   }
+  ],
+  "csize": [
+   {
+    "film": "portra400",
+    "tone": 105,
+    "value": 0.885,
+    "colour": true,
+    "img": "img/tiles/p-csize-low.webp"
+   },
+   {
+    "film": "superia800",
+    "tone": 105,
+    "value": 1.224,
+    "colour": true,
+    "img": "img/tiles/p-csize-high.webp"
+   }
+  ],
+  "soft": [
+   {
+    "film": "trix400",
+    "tone": 206,
+    "value": 2.866,
+    "colour": false,
+    "img": "img/tiles/p-soft-low.jpg"
    },
    {
     "film": "delta3200",
     "tone": 189,
-    "value": 0.215,
+    "value": 9.304,
     "colour": false,
-    "img": "img/tiles/p-hetero-high.jpg"
+    "img": "img/tiles/p-soft-high.jpg"
+   }
+  ],
+  "area_hi": [
+   {
+    "film": "superia1600",
+    "tone": 199,
+    "value": 0.141,
+    "colour": false,
+    "img": "img/tiles/p-area_hi-low.jpg"
+   },
+   {
+    "film": "gold200",
+    "tone": 184,
+    "value": 0.154,
+    "colour": false,
+    "img": "img/tiles/p-area_hi-high.jpg"
+   }
+  ],
+  "size": [
+   {
+    "film": "trix400",
+    "tone": 206,
+    "value": 0.557,
+    "colour": false,
+    "img": "img/tiles/p-size-low.jpg"
+   },
+   {
+    "film": "delta3200",
+    "tone": 189,
+    "value": 1.159,
+    "colour": false,
+    "img": "img/tiles/p-size-high.jpg"
    }
   ]
  },
  "tones": {
-  "film": "superia1600",
+  "film": "portra400",
   "tiles": [
    {
-    "tone": 43,
+    "tone": 80,
     "band": "dark",
     "img": "img/tiles/tone-dark.jpg"
    },
    {
-    "tone": 117,
+    "tone": 105,
     "band": "mid",
     "img": "img/tiles/tone-mid.jpg"
    },
    {
-    "tone": 210,
+    "tone": 229,
     "band": "light",
     "img": "img/tiles/tone-light.jpg"
    }
@@ -37603,7 +38803,7 @@
   "films": 68,
   "measured": 46,
   "written": 41,
-  "scans": 264,
-  "areas": 349
+  "scans": 268,
+  "areas": 359
  }
 }

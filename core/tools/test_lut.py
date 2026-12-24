@@ -139,11 +139,14 @@ def main(tmp):
     c, _ = darkroom.develop("frame", film, lut, seed=4, linear_image=(lin, info))
     check(c.shape == a.shape and np.abs(c.astype(int) - a.astype(int)).mean() > 2, "the identity differs from the film")
     # a .cube that undoes LogC3 / S-Log3 (and their primaries) into sRGB prints as the identity
-    # on sRGB input does: the encodings and primaries in the core match the ones written here
+    # on sRGB input does: the encodings and primaries in the core match the ones written here. Without
+    # grain: a strong grain moves single pixels by more than the encodings do
+    bare = darkroom.Film.of(dict(d, grain=0.0))
+    c0, _ = darkroom.develop("frame", bare, lut, seed=4, linear_image=(lin, info))
     for name, cube in (("logc3", logc3_to_srgb_cube(33)), ("slog3", slog3_to_srgb_cube(33))):
         lc = darkroom.load_lut(write(tmp / f"{name}.cube", cube), name)
-        e, _ = darkroom.develop("frame", film, lc, seed=4, linear_image=(lin, info))
-        dd = np.abs(e.astype(int) - c.astype(int))
+        e, _ = darkroom.develop("frame", bare, lc, seed=4, linear_image=(lin, info))
+        dd = np.abs(e.astype(int) - c0.astype(int))
         check(dd.mean() < 0.5 and dd.max() <= 6, f"{name} round trip: mean {dd.mean():.3f}, max {dd.max()}")
         print(f"{name} .cube undone into sRGB vs the sRGB identity: mean {dd.mean():.3f} levels, max {dd.max()}")
     # own profiles: nothing given is the base film exactly; no grain is grain_amount 0
