@@ -14,7 +14,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 50,
+    "rank": 49,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -45,6 +45,7 @@
      "scan_no": 1,
      "other": null,
      "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.842,
@@ -165,6 +166,7 @@
      "scan_no": 1,
      "other": null,
      "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.388,
@@ -285,6 +287,7 @@
      "scan_no": 1,
      "other": null,
      "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.432,
@@ -405,6 +408,7 @@
      "scan_no": 1,
      "other": null,
      "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.772,
@@ -525,6 +529,7 @@
      "scan_no": 1,
      "other": null,
      "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.703,
@@ -645,6 +650,7 @@
      "scan_no": 2,
      "other": null,
      "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.421,
@@ -765,6 +771,7 @@
      "scan_no": 2,
      "other": null,
      "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.435,
@@ -885,6 +892,7 @@
      "scan_no": 2,
      "other": null,
      "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.127,
@@ -1005,6 +1013,7 @@
      "scan_no": 2,
      "other": null,
      "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.476,
@@ -1125,6 +1134,7 @@
      "scan_no": 2,
      "other": null,
      "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.202,
@@ -1245,6 +1255,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.581,
@@ -1365,6 +1376,7 @@
      "scan_no": 4,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.137,
@@ -1480,6 +1492,7 @@
      "scan_no": 4,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.432,
@@ -1640,6 +1653,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.484,
@@ -1760,6 +1774,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 10.02,
@@ -1880,6 +1895,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.129,
@@ -2000,6 +2016,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.188,
@@ -2174,6 +2191,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 9.311,
@@ -2294,6 +2312,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 9.22,
@@ -2414,6 +2433,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 9.242,
@@ -2534,6 +2554,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 9.19,
@@ -2654,6 +2675,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 9.027,
@@ -2774,6 +2796,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 9.075,
@@ -2894,6 +2917,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.745,
@@ -3014,6 +3038,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.764,
@@ -3134,6 +3159,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.053,
@@ -3254,6 +3280,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.74,
@@ -3414,6 +3441,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.978,
@@ -3534,6 +3562,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.447,
@@ -3694,6 +3723,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.445,
@@ -3814,6 +3844,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.632,
@@ -3934,6 +3965,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.65,
@@ -4054,6 +4086,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.457,
@@ -4174,6 +4207,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.315,
@@ -4294,6 +4328,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.323,
@@ -4421,559 +4456,2366 @@
    "mono": true,
    "measured": true,
    "written": true,
-   "note": null,
+   "note": "The sample in the deepest shadow, from a scan in which the scanner is louder than the film, says more about that scanner than about the film.",
    "status": {
-    "rank": 41,
-    "need": "needed",
+    "rank": 51,
+    "need": "helpful",
     "areas": {
      "dark": {
-      "areas": 0,
-      "scans": 0,
-      "covered": false
+      "areas": 7,
+      "scans": 4,
+      "covered": true
      },
      "mid": {
-      "areas": 1,
-      "scans": 1,
-      "covered": false
+      "areas": 7,
+      "scans": 6,
+      "covered": true
      },
      "light": {
-      "areas": 4,
-      "scans": 2,
+      "areas": 8,
+      "scans": 6,
       "covered": true
      }
     },
-    "good_scans": 2
+    "good_scans": 8
    },
    "left_out": 0,
    "samples": [
     {
      "n": 1,
-     "tone": 112,
-     "band": "mid",
-     "typical": true,
+     "tone": 17,
+     "band": "dark",
+     "typical": false,
      "scan_no": 1,
      "other": null,
-     "hide": null,
+     "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
-       "scan": 14.009,
-       "app": 14.053,
-       "ok": true
+       "scan": 6.149,
+       "app": 1.3,
+       "ok": false
       },
       "size": {
-       "scan": 0.578,
-       "app": 0.577,
-       "ok": true
+       "scan": 0.722,
+       "app": 0.932,
+       "ok": false
       },
       "coarse": {
-       "scan": 0.627,
-       "app": 0.668,
-       "ok": true
+       "scan": 0.892,
+       "app": 1.348,
+       "ok": false
       },
       "soft": {
-       "scan": 4.872,
-       "app": 3.495,
+       "scan": 4.704,
+       "app": 3.344,
        "ok": false
       },
       "kurt": {
-       "scan": 1.391,
-       "app": 1.384,
+       "scan": 1.371,
+       "app": 1.333,
        "ok": true
       },
       "skew": {
-       "scan": 0.005,
-       "app": -0.001,
-       "ok": true
+       "scan": 0.122,
+       "app": 0.015,
+       "ok": false
       },
       "mottle": {
-       "scan": 2.269,
-       "app": 2.128,
-       "ok": true
+       "scan": 3.455,
+       "app": 0.519,
+       "ok": false
       },
       "specks": {
-       "scan": 0.839,
-       "app": 0.844,
-       "ok": true
+       "scan": 0.716,
+       "app": 0.554,
+       "ok": false
       },
       "edge": {
-       "scan": 0.931,
-       "app": 0.919,
+       "scan": 0.841,
+       "app": 0.795,
        "ok": true
       },
       "cover": {
-       "scan": 0.304,
-       "app": 0.302,
+       "scan": 0.293,
+       "app": 0.306,
        "ok": true
       },
       "spread": {
-       "scan": 2.524,
-       "app": 2.677,
+       "scan": 3.405,
+       "app": 3.574,
        "ok": true
       },
       "hetero": {
-       "scan": 0.188,
-       "app": 0.186,
-       "ok": true
+       "scan": 0.232,
+       "app": 0.166,
+       "ok": false
       },
       "peak_hi": {
-       "scan": 2.46,
-       "app": 2.426,
-       "ok": true
+       "scan": 2.887,
+       "app": 2.51,
+       "ok": false
       },
       "peak_lo": {
-       "scan": 2.387,
-       "app": 2.39,
-       "ok": true
+       "scan": 2.075,
+       "app": 2.355,
+       "ok": false
       },
       "area_hi": {
-       "scan": 0.15,
-       "app": 0.152,
+       "scan": 0.146,
+       "app": 0.15,
        "ok": true
       },
       "area_lo": {
-       "scan": 0.151,
-       "app": 0.153,
-       "ok": true
+       "scan": 0.136,
+       "app": 0.15,
+       "ok": false
       },
       "sshape": {
        "scan": 0.0,
-       "app": 0.257,
+       "app": 0.465,
        "ok": false
       },
       "period": {
-       "scan": 3.524,
-       "app": 3.395,
-       "ok": true
+       "scan": 4.696,
+       "app": 5.526,
+       "ok": false
       }
      },
-     "d": 41.1,
+     "d": 731.9,
      "app": "img/tiles/hp5/1-enlarger.jpg",
-     "scan": "img/tiles/hp5/1-scan.jpg",
-     "px": 300
+     "scan": null,
+     "px": 200
     },
     {
      "n": 2,
-     "tone": 177,
-     "band": "light",
+     "tone": 33,
+     "band": "dark",
      "typical": false,
-     "scan_no": 1,
+     "scan_no": 2,
      "other": null,
-     "hide": null,
+     "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
-       "scan": 10.882,
-       "app": 11.742,
+       "scan": 2.433,
+       "app": 2.201,
        "ok": true
       },
       "size": {
-       "scan": 0.592,
-       "app": 0.615,
+       "scan": 0.893,
+       "app": 0.933,
        "ok": true
       },
       "coarse": {
-       "scan": 0.667,
-       "app": 0.75,
+       "scan": 1.191,
+       "app": 1.32,
        "ok": true
       },
       "soft": {
-       "scan": 3.835,
-       "app": 3.463,
+       "scan": 4.954,
+       "app": 4.617,
        "ok": true
       },
       "kurt": {
-       "scan": 1.388,
-       "app": 1.394,
+       "scan": 1.361,
+       "app": 1.338,
        "ok": true
       },
       "skew": {
-       "scan": -0.027,
-       "app": -0.026,
+       "scan": 0.015,
+       "app": 0.026,
        "ok": true
       },
       "mottle": {
-       "scan": 2.163,
-       "app": 2.333,
+       "scan": 0.994,
+       "app": 0.88,
        "ok": true
       },
       "specks": {
-       "scan": 0.831,
-       "app": 0.806,
+       "scan": 0.58,
+       "app": 0.56,
        "ok": true
       },
       "edge": {
-       "scan": 0.909,
-       "app": 0.901,
+       "scan": 0.811,
+       "app": 0.8,
        "ok": true
       },
       "cover": {
-       "scan": 0.302,
-       "app": 0.3,
+       "scan": 0.297,
+       "app": 0.303,
        "ok": true
       },
       "spread": {
-       "scan": 2.805,
-       "app": 2.942,
+       "scan": 3.42,
+       "app": 3.478,
        "ok": true
       },
       "hetero": {
-       "scan": 0.185,
-       "app": 0.188,
-       "ok": true
+       "scan": 0.194,
+       "app": 0.165,
+       "ok": false
       },
       "peak_hi": {
-       "scan": 2.259,
-       "app": 2.31,
+       "scan": 2.514,
+       "app": 2.544,
        "ok": true
       },
       "peak_lo": {
-       "scan": 2.575,
-       "app": 2.548,
+       "scan": 2.345,
+       "app": 2.322,
        "ok": true
       },
       "area_hi": {
-       "scan": 0.151,
-       "app": 0.151,
-       "ok": true
-      },
-      "area_lo": {
        "scan": 0.149,
-       "app": 0.15,
-       "ok": true
-      },
-      "sshape": {
-       "scan": 0.0,
-       "app": 0.139,
-       "ok": true
-      },
-      "period": {
-       "scan": 3.575,
-       "app": 3.672,
-       "ok": true
-      }
-     },
-     "d": 23.9,
-     "app": "img/tiles/hp5/2-enlarger.jpg",
-     "scan": "img/tiles/hp5/2-scan.jpg",
-     "px": 300
-    },
-    {
-     "n": 3,
-     "tone": 184,
-     "band": "light",
-     "typical": true,
-     "scan_no": 1,
-     "other": null,
-     "hide": null,
-     "f": {
-      "strength": {
-       "scan": 10.459,
-       "app": 9.768,
-       "ok": true
-      },
-      "size": {
-       "scan": 0.588,
-       "app": 0.628,
-       "ok": true
-      },
-      "coarse": {
-       "scan": 0.659,
-       "app": 0.776,
-       "ok": false
-      },
-      "soft": {
-       "scan": 3.857,
-       "app": 3.446,
-       "ok": true
-      },
-      "kurt": {
-       "scan": 1.397,
-       "app": 1.393,
-       "ok": true
-      },
-      "skew": {
-       "scan": -0.028,
-       "app": -0.016,
-       "ok": true
-      },
-      "mottle": {
-       "scan": 1.937,
-       "app": 2.205,
-       "ok": true
-      },
-      "specks": {
-       "scan": 0.832,
-       "app": 0.791,
-       "ok": true
-      },
-      "edge": {
-       "scan": 0.909,
-       "app": 0.895,
-       "ok": true
-      },
-      "cover": {
-       "scan": 0.302,
-       "app": 0.3,
-       "ok": true
-      },
-      "spread": {
-       "scan": 2.75,
-       "app": 3.049,
-       "ok": false
-      },
-      "hetero": {
-       "scan": 0.188,
-       "app": 0.188,
-       "ok": true
-      },
-      "peak_hi": {
-       "scan": 2.241,
-       "app": 2.341,
-       "ok": true
-      },
-      "peak_lo": {
-       "scan": 2.609,
-       "app": 2.55,
-       "ok": true
-      },
-      "area_hi": {
-       "scan": 0.151,
-       "app": 0.151,
+       "app": 0.149,
        "ok": true
       },
       "area_lo": {
        "scan": 0.15,
-       "app": 0.15,
+       "app": 0.151,
        "ok": true
       },
       "sshape": {
        "scan": 0.0,
-       "app": 0.286,
+       "app": 0.319,
        "ok": false
       },
       "period": {
-       "scan": 3.552,
-       "app": 3.789,
+       "scan": 5.407,
+       "app": 5.687,
        "ok": true
       }
      },
-     "d": 44.1,
-     "app": "img/tiles/hp5/3-enlarger.jpg",
-     "scan": "img/tiles/hp5/3-scan.jpg",
-     "px": 300
+     "d": 47.4,
+     "app": "img/tiles/hp5/2-enlarger.jpg",
+     "scan": null,
+     "px": 200
     },
     {
-     "n": 4,
-     "tone": 202,
-     "band": "light",
+     "n": 3,
+     "tone": 46,
+     "band": "dark",
      "typical": false,
-     "scan_no": 2,
+     "scan_no": 3,
      "other": null,
-     "hide": null,
+     "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
-       "scan": 3.246,
-       "app": 4.931,
-       "ok": false
+       "scan": 3.209,
+       "app": 3.056,
+       "ok": true
       },
       "size": {
-       "scan": 0.766,
-       "app": 0.686,
+       "scan": 0.995,
+       "app": 0.909,
        "ok": true
       },
       "coarse": {
-       "scan": 1.018,
-       "app": 0.874,
-       "ok": false
+       "scan": 1.376,
+       "app": 1.247,
+       "ok": true
       },
       "soft": {
-       "scan": 5.367,
-       "app": 4.231,
-       "ok": false
+       "scan": 5.213,
+       "app": 4.908,
+       "ok": true
       },
       "kurt": {
-       "scan": 1.373,
-       "app": 1.385,
+       "scan": 1.34,
+       "app": 1.313,
        "ok": true
       },
       "skew": {
-       "scan": -0.004,
-       "app": -0.018,
+       "scan": 0.046,
+       "app": 0.018,
        "ok": true
       },
       "mottle": {
-       "scan": 1.27,
-       "app": 1.578,
+       "scan": 1.421,
+       "app": 1.217,
        "ok": true
       },
       "specks": {
-       "scan": 0.658,
-       "app": 0.739,
+       "scan": 0.536,
+       "app": 0.575,
        "ok": true
       },
       "edge": {
-       "scan": 0.847,
-       "app": 0.875,
+       "scan": 0.788,
+       "app": 0.804,
        "ok": true
       },
       "cover": {
        "scan": 0.308,
-       "app": 0.299,
+       "app": 0.304,
        "ok": true
       },
       "spread": {
-       "scan": 3.326,
-       "app": 3.289,
+       "scan": 3.426,
+       "app": 3.499,
        "ok": true
       },
       "hetero": {
-       "scan": 0.202,
-       "app": 0.19,
+       "scan": 0.168,
+       "app": 0.164,
        "ok": true
       },
       "peak_hi": {
-       "scan": 2.419,
-       "app": 2.338,
+       "scan": 2.54,
+       "app": 2.503,
        "ok": true
       },
       "peak_lo": {
-       "scan": 2.492,
-       "app": 2.54,
+       "scan": 2.226,
+       "app": 2.338,
        "ok": true
       },
       "area_hi": {
-       "scan": 0.147,
-       "app": 0.151,
+       "scan": 0.153,
+       "app": 0.15,
        "ok": true
       },
       "area_lo": {
-       "scan": 0.146,
+       "scan": 0.153,
+       "app": 0.152,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.301,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.982,
+       "app": 5.611,
+       "ok": true
+      }
+     },
+     "d": 41.5,
+     "app": "img/tiles/hp5/3-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 4,
+     "tone": 48,
+     "band": "dark",
+     "typical": false,
+     "scan_no": 3,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 3.584,
+       "app": 3.136,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.926,
+       "app": 0.91,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.271,
+       "app": 1.248,
+       "ok": true
+      },
+      "soft": {
+       "scan": 5.346,
+       "app": 4.839,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.344,
+       "app": 1.311,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.044,
+       "app": 0.023,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.324,
+       "app": 1.242,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.565,
+       "app": 0.574,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.813,
+       "app": 0.805,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.308,
+       "app": 0.307,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.413,
+       "app": 3.503,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.165,
+       "app": 0.163,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.559,
+       "app": 2.511,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.196,
+       "app": 2.351,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.154,
+       "app": 0.15,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.154,
        "app": 0.149,
        "ok": true
       },
       "sshape": {
        "scan": 0.0,
-       "app": 0.342,
+       "app": 0.225,
        "ok": false
       },
       "period": {
-       "scan": 4.936,
-       "app": 4.411,
-       "ok": false
+       "scan": 5.59,
+       "app": 5.607,
+       "ok": true
       }
      },
-     "d": 86.8,
+     "d": 31.3,
      "app": "img/tiles/hp5/4-enlarger.jpg",
-     "scan": "img/tiles/hp5/4-scan.jpg",
-     "px": 300
+     "scan": null,
+     "px": 200
     },
     {
      "n": 5,
-     "tone": 204,
-     "band": "light",
+     "tone": 50,
+     "band": "dark",
      "typical": false,
-     "scan_no": 2,
+     "scan_no": 3,
      "other": null,
-     "hide": null,
+     "hide": "consent",
+     "even": null,
      "f": {
       "strength": {
-       "scan": 3.591,
-       "app": 4.503,
+       "scan": 3.869,
+       "app": 3.322,
        "ok": false
       },
       "size": {
-       "scan": 0.725,
-       "app": 0.694,
+       "scan": 0.876,
+       "app": 0.898,
        "ok": true
       },
       "coarse": {
-       "scan": 0.933,
-       "app": 0.882,
+       "scan": 1.23,
+       "app": 1.231,
        "ok": true
       },
       "soft": {
-       "scan": 5.137,
-       "app": 4.293,
+       "scan": 5.247,
+       "app": 4.857,
        "ok": true
       },
       "kurt": {
-       "scan": 1.384,
-       "app": 1.373,
-       "ok": true
+       "scan": 1.362,
+       "app": 1.292,
+       "ok": false
       },
       "skew": {
-       "scan": -0.002,
-       "app": -0.016,
+       "scan": 0.018,
+       "app": 0.017,
        "ok": true
       },
       "mottle": {
-       "scan": 1.239,
-       "app": 1.493,
+       "scan": 1.346,
+       "app": 1.312,
        "ok": true
       },
       "specks": {
-       "scan": 0.702,
-       "app": 0.732,
+       "scan": 0.587,
+       "app": 0.577,
        "ok": true
       },
       "edge": {
-       "scan": 0.859,
-       "app": 0.872,
+       "scan": 0.82,
+       "app": 0.806,
        "ok": true
       },
       "cover": {
-       "scan": 0.304,
-       "app": 0.299,
+       "scan": 0.309,
+       "app": 0.304,
        "ok": true
       },
       "spread": {
-       "scan": 3.312,
-       "app": 3.324,
+       "scan": 3.311,
+       "app": 3.505,
        "ok": true
       },
       "hetero": {
-       "scan": 0.205,
-       "app": 0.19,
+       "scan": 0.162,
+       "app": 0.163,
        "ok": true
       },
       "peak_hi": {
-       "scan": 2.441,
-       "app": 2.371,
+       "scan": 2.444,
+       "app": 2.53,
        "ok": true
       },
       "peak_lo": {
-       "scan": 2.531,
-       "app": 2.532,
+       "scan": 2.302,
+       "app": 2.303,
        "ok": true
       },
       "area_hi": {
-       "scan": 0.146,
-       "app": 0.15,
+       "scan": 0.155,
+       "app": 0.149,
        "ok": true
       },
       "area_lo": {
-       "scan": 0.144,
+       "scan": 0.155,
        "app": 0.151,
        "ok": true
       },
       "sshape": {
        "scan": 0.0,
-       "app": 0.196,
+       "app": 0.251,
        "ok": false
       },
       "period": {
-       "scan": 4.743,
-       "app": 4.485,
+       "scan": 5.31,
+       "app": 5.563,
        "ok": true
       }
      },
-     "d": 43.9,
+     "d": 36.9,
      "app": "img/tiles/hp5/5-enlarger.jpg",
-     "scan": "img/tiles/hp5/5-scan.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 6,
+     "tone": 73,
+     "band": "dark",
+     "typical": true,
+     "scan_no": 4,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 4.449,
+       "app": 4.554,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.864,
+       "app": 0.87,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.2,
+       "app": 1.183,
+       "ok": true
+      },
+      "soft": {
+       "scan": 5.209,
+       "app": 4.603,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.365,
+       "app": 1.321,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.017,
+       "app": 0.01,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.694,
+       "app": 1.728,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.594,
+       "app": 0.597,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.815,
+       "app": 0.812,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.3,
+       "app": 0.303,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.387,
+       "app": 3.513,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.199,
+       "app": 0.162,
+       "ok": false
+      },
+      "peak_hi": {
+       "scan": 2.59,
+       "app": 2.479,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.306,
+       "app": 2.367,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.147,
+       "app": 0.15,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.15,
+       "app": 0.152,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.292,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.368,
+       "app": 5.393,
+       "ok": true
+      }
+     },
+     "d": 43.6,
+     "app": "img/tiles/hp5/6-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 7,
+     "tone": 90,
+     "band": "dark",
+     "typical": false,
+     "scan_no": 2,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 4.834,
+       "app": 5.195,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.862,
+       "app": 0.86,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.192,
+       "app": 1.161,
+       "ok": true
+      },
+      "soft": {
+       "scan": 5.581,
+       "app": 4.431,
+       "ok": false
+      },
+      "kurt": {
+       "scan": 1.343,
+       "app": 1.333,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.043,
+       "app": 0.015,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.724,
+       "app": 1.961,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.597,
+       "app": 0.606,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.819,
+       "app": 0.816,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.301,
+       "app": 0.306,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.37,
+       "app": 3.53,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.186,
+       "app": 0.158,
+       "ok": false
+      },
+      "peak_hi": {
+       "scan": 2.702,
+       "app": 2.515,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.262,
+       "app": 2.325,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.147,
+       "app": 0.15,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.147,
+       "app": 0.153,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.337,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.331,
+       "app": 5.33,
+       "ok": true
+      }
+     },
+     "d": 50.5,
+     "app": "img/tiles/hp5/7-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 8,
+     "tone": 98,
+     "band": "mid",
+     "typical": false,
+     "scan_no": 5,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 6.267,
+       "app": 5.539,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.819,
+       "app": 0.849,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.144,
+       "app": 1.14,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.641,
+       "app": 4.292,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.343,
+       "app": 1.319,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.009,
+       "app": 0.007,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 2.009,
+       "app": 2.056,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.62,
+       "app": 0.612,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.837,
+       "app": 0.818,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.309,
+       "app": 0.306,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.286,
+       "app": 3.535,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.157,
+       "app": 0.158,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.44,
+       "app": 2.498,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.39,
+       "app": 2.351,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.151,
+       "app": 0.15,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.154,
+       "app": 0.151,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.312,
+       "ok": false
+      },
+      "period": {
+       "scan": 4.965,
+       "app": 5.251,
+       "ok": true
+      }
+     },
+     "d": 41.0,
+     "app": "img/tiles/hp5/8-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 9,
+     "tone": 98,
+     "band": "mid",
+     "typical": false,
+     "scan_no": 2,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 5.854,
+       "app": 5.563,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.898,
+       "app": 0.85,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.195,
+       "app": 1.143,
+       "ok": true
+      },
+      "soft": {
+       "scan": 5.229,
+       "app": 4.409,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.348,
+       "app": 1.323,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.03,
+       "app": 0.009,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 2.263,
+       "app": 2.07,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.584,
+       "app": 0.61,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.819,
+       "app": 0.817,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.305,
+       "app": 0.305,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.446,
+       "app": 3.529,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.165,
+       "app": 0.158,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.518,
+       "app": 2.48,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.238,
+       "app": 2.337,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.153,
+       "app": 0.15,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.154,
+       "app": 0.151,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.212,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.477,
+       "app": 5.261,
+       "ok": true
+      }
+     },
+     "d": 30.3,
+     "app": "img/tiles/hp5/9-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 10,
+     "tone": 112,
+     "band": "mid",
+     "typical": false,
+     "scan_no": 6,
+     "other": null,
+     "hide": null,
+     "even": "sharp",
+     "f": {
+      "strength": {
+       "scan": 5.802,
+       "app": 5.747,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.891,
+       "app": 0.857,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.196,
+       "app": 1.178,
+       "ok": true
+      },
+      "soft": {
+       "scan": 6.565,
+       "app": 4.418,
+       "ok": false
+      },
+      "kurt": {
+       "scan": 1.353,
+       "app": 1.372,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.006,
+       "app": 0.01,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 2.222,
+       "app": 2.103,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.588,
+       "app": 0.614,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.83,
+       "app": 0.823,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.305,
+       "app": 0.302,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.429,
+       "app": 3.475,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.188,
+       "app": 0.19,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.453,
+       "app": 2.497,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.369,
+       "app": 2.375,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.151,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.152,
+       "app": 0.151,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.304,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.549,
+       "app": 5.293,
+       "ok": true
+      }
+     },
+     "d": 49.0,
+     "app": "img/tiles/hp5/10-enlarger.jpg",
+     "scan": "img/tiles/hp5/10-scan.webp",
      "px": 300
+    },
+    {
+     "n": 11,
+     "tone": 114,
+     "band": "mid",
+     "typical": false,
+     "scan_no": 7,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 5.801,
+       "app": 5.631,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.867,
+       "app": 0.85,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.162,
+       "app": 1.142,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.948,
+       "app": 4.342,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.352,
+       "app": 1.328,
+       "ok": true
+      },
+      "skew": {
+       "scan": 0.016,
+       "app": 0.005,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.983,
+       "app": 2.112,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.596,
+       "app": 0.613,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.825,
+       "app": 0.817,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.306,
+       "app": 0.304,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.33,
+       "app": 3.535,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.168,
+       "app": 0.158,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.459,
+       "app": 2.488,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.387,
+       "app": 2.395,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.151,
+       "app": 0.148,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.15,
+       "app": 0.15,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.306,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.22,
+       "app": 5.261,
+       "ok": true
+      }
+     },
+     "d": 37.4,
+     "app": "img/tiles/hp5/11-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 12,
+     "tone": 131,
+     "band": "mid",
+     "typical": false,
+     "scan_no": 7,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 6.517,
+       "app": 5.641,
+       "ok": false
+      },
+      "size": {
+       "scan": 0.854,
+       "app": 0.85,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.171,
+       "app": 1.136,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.929,
+       "app": 4.387,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.36,
+       "app": 1.325,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.017,
+       "app": 0.001,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 2.16,
+       "app": 2.142,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.613,
+       "app": 0.612,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.835,
+       "app": 0.819,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.306,
+       "app": 0.306,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.365,
+       "app": 3.551,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.16,
+       "app": 0.157,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.341,
+       "app": 2.426,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.439,
+       "app": 2.402,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.152,
+       "app": 0.153,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.152,
+       "app": 0.152,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.221,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.192,
+       "app": 5.285,
+       "ok": true
+      }
+     },
+     "d": 32.1,
+     "app": "img/tiles/hp5/12-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 13,
+     "tone": 148,
+     "band": "mid",
+     "typical": true,
+     "scan_no": 8,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 6.744,
+       "app": 5.672,
+       "ok": false
+      },
+      "size": {
+       "scan": 0.848,
+       "app": 0.848,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.168,
+       "app": 1.134,
+       "ok": true
+      },
+      "soft": {
+       "scan": 5.025,
+       "app": 4.375,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.351,
+       "app": 1.333,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.018,
+       "app": -0.002,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 2.291,
+       "app": 2.148,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.615,
+       "app": 0.614,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.835,
+       "app": 0.819,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.305,
+       "app": 0.305,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.357,
+       "app": 3.549,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.167,
+       "app": 0.159,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.35,
+       "app": 2.41,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.496,
+       "app": 2.416,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.152,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.151,
+       "app": 0.152,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.255,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.162,
+       "app": 5.275,
+       "ok": true
+      }
+     },
+     "d": 38.5,
+     "app": "img/tiles/hp5/13-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 14,
+     "tone": 156,
+     "band": "mid",
+     "typical": false,
+     "scan_no": 4,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 5.417,
+       "app": 5.671,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.906,
+       "app": 0.849,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.19,
+       "app": 1.139,
+       "ok": true
+      },
+      "soft": {
+       "scan": 5.298,
+       "app": 4.229,
+       "ok": false
+      },
+      "kurt": {
+       "scan": 1.352,
+       "app": 1.328,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.01,
+       "app": -0.009,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 2.195,
+       "app": 2.176,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.586,
+       "app": 0.615,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.811,
+       "app": 0.818,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.307,
+       "app": 0.304,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.445,
+       "app": 3.572,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.162,
+       "app": 0.158,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.306,
+       "app": 2.39,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.53,
+       "app": 2.442,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.151,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.147,
+       "app": 0.151,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.365,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.557,
+       "app": 5.287,
+       "ok": true
+      }
+     },
+     "d": 48.1,
+     "app": "img/tiles/hp5/14-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 15,
+     "tone": 172,
+     "band": "light",
+     "typical": false,
+     "scan_no": 1,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 7.562,
+       "app": 5.572,
+       "ok": false
+      },
+      "size": {
+       "scan": 0.819,
+       "app": 0.844,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.066,
+       "app": 1.128,
+       "ok": true
+      },
+      "soft": {
+       "scan": 5.854,
+       "app": 4.203,
+       "ok": false
+      },
+      "kurt": {
+       "scan": 1.362,
+       "app": 1.318,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.006,
+       "app": -0.003,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 2.714,
+       "app": 2.113,
+       "ok": false
+      },
+      "specks": {
+       "scan": 0.632,
+       "app": 0.614,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.845,
+       "app": 0.817,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.307,
+       "app": 0.304,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.396,
+       "app": 3.571,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.161,
+       "app": 0.157,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.39,
+       "app": 2.386,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.429,
+       "app": 2.451,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.15,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.152,
+       "app": 0.151,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.298,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.151,
+       "app": 5.249,
+       "ok": true
+      }
+     },
+     "d": 65.7,
+     "app": "img/tiles/hp5/15-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 16,
+     "tone": 177,
+     "band": "light",
+     "typical": false,
+     "scan_no": 6,
+     "other": null,
+     "hide": null,
+     "even": "sharp",
+     "f": {
+      "strength": {
+       "scan": 4.509,
+       "app": 5.612,
+       "ok": false
+      },
+      "size": {
+       "scan": 0.957,
+       "app": 0.856,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.259,
+       "app": 1.167,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.959,
+       "app": 4.319,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.348,
+       "app": 1.369,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.026,
+       "app": -0.021,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 2.12,
+       "app": 2.089,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.559,
+       "app": 0.616,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.795,
+       "app": 0.822,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.307,
+       "app": 0.301,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.633,
+       "app": 3.509,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.184,
+       "app": 0.191,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.303,
+       "app": 2.348,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.537,
+       "app": 2.516,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.151,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.151,
+       "app": 0.151,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.313,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.972,
+       "app": 5.3,
+       "ok": false
+      }
+     },
+     "d": 55.4,
+     "app": "img/tiles/hp5/16-enlarger.jpg",
+     "scan": "img/tiles/hp5/16-scan.webp",
+     "px": 300
+    },
+    {
+     "n": 17,
+     "tone": 184,
+     "band": "light",
+     "typical": false,
+     "scan_no": 6,
+     "other": null,
+     "hide": null,
+     "even": "sharp",
+     "f": {
+      "strength": {
+       "scan": 4.336,
+       "app": 5.509,
+       "ok": false
+      },
+      "size": {
+       "scan": 0.947,
+       "app": 0.857,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.247,
+       "app": 1.163,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.976,
+       "app": 4.312,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.365,
+       "app": 1.364,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.027,
+       "app": -0.019,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.898,
+       "app": 2.042,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.562,
+       "app": 0.616,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.796,
+       "app": 0.82,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.304,
+       "app": 0.301,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.541,
+       "app": 3.51,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.194,
+       "app": 0.192,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.269,
+       "app": 2.338,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.566,
+       "app": 2.557,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.15,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.15,
+       "app": 0.15,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.374,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.859,
+       "app": 5.295,
+       "ok": false
+      }
+     },
+     "d": 61.3,
+     "app": "img/tiles/hp5/17-enlarger.jpg",
+     "scan": "img/tiles/hp5/17-scan.webp",
+     "px": 300
+    },
+    {
+     "n": 18,
+     "tone": 187,
+     "band": "light",
+     "typical": true,
+     "scan_no": 2,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 4.987,
+       "app": 5.34,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.825,
+       "app": 0.852,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.12,
+       "app": 1.132,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.849,
+       "app": 4.368,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.384,
+       "app": 1.315,
+       "ok": false
+      },
+      "skew": {
+       "scan": 0.023,
+       "app": -0.024,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 1.517,
+       "app": 2.031,
+       "ok": false
+      },
+      "specks": {
+       "scan": 0.633,
+       "app": 0.614,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.834,
+       "app": 0.813,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.296,
+       "app": 0.304,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.288,
+       "app": 3.564,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.173,
+       "app": 0.16,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.653,
+       "app": 2.356,
+       "ok": false
+      },
+      "peak_lo": {
+       "scan": 2.344,
+       "app": 2.522,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.145,
+       "app": 0.148,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.147,
+       "app": 0.149,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.337,
+       "ok": false
+      },
+      "period": {
+       "scan": 4.983,
+       "app": 5.293,
+       "ok": true
+      }
+     },
+     "d": 53.2,
+     "app": "img/tiles/hp5/18-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 19,
+     "tone": 193,
+     "band": "light",
+     "typical": false,
+     "scan_no": 8,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 5.443,
+       "app": 5.168,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.845,
+       "app": 0.85,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.133,
+       "app": 1.125,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.735,
+       "app": 4.25,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.376,
+       "app": 1.323,
+       "ok": false
+      },
+      "skew": {
+       "scan": 0.049,
+       "app": -0.005,
+       "ok": false
+      },
+      "mottle": {
+       "scan": 1.773,
+       "app": 1.961,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.62,
+       "app": 0.613,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.834,
+       "app": 0.812,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.307,
+       "app": 0.305,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.316,
+       "app": 3.578,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.165,
+       "app": 0.16,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.536,
+       "app": 2.378,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.248,
+       "app": 2.486,
+       "ok": false
+      },
+      "area_hi": {
+       "scan": 0.155,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.153,
+       "app": 0.15,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.282,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.081,
+       "app": 5.277,
+       "ok": true
+      }
+     },
+     "d": 38.3,
+     "app": "img/tiles/hp5/19-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 20,
+     "tone": 194,
+     "band": "light",
+     "typical": false,
+     "scan_no": 4,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 6.108,
+       "app": 5.15,
+       "ok": false
+      },
+      "size": {
+       "scan": 0.879,
+       "app": 0.85,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.181,
+       "app": 1.127,
+       "ok": true
+      },
+      "soft": {
+       "scan": 5.045,
+       "app": 4.218,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.378,
+       "app": 1.32,
+       "ok": false
+      },
+      "skew": {
+       "scan": -0.034,
+       "app": -0.011,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 2.273,
+       "app": 1.964,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.595,
+       "app": 0.612,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.82,
+       "app": 0.814,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.306,
+       "app": 0.306,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.377,
+       "app": 3.582,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.163,
+       "app": 0.158,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.21,
+       "app": 2.345,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.604,
+       "app": 2.473,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.153,
+       "app": 0.151,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.149,
+       "app": 0.151,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.441,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.363,
+       "app": 5.28,
+       "ok": true
+      }
+     },
+     "d": 62.5,
+     "app": "img/tiles/hp5/20-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 21,
+     "tone": 231,
+     "band": "light",
+     "typical": false,
+     "scan_no": 3,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 2.075,
+       "app": 1.912,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.858,
+       "app": 0.912,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.169,
+       "app": 1.232,
+       "ok": true
+      },
+      "soft": {
+       "scan": 4.45,
+       "app": 4.331,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.334,
+       "app": 1.34,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.014,
+       "app": -0.039,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 0.734,
+       "app": 0.758,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.597,
+       "app": 0.578,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.815,
+       "app": 0.796,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.305,
+       "app": 0.301,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.41,
+       "app": 3.558,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.162,
+       "app": 0.172,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.33,
+       "app": 2.267,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.53,
+       "app": 2.626,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.15,
+       "app": 0.148,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.149,
+       "app": 0.148,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.288,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.209,
+       "app": 5.543,
+       "ok": true
+      }
+     },
+     "d": 37.2,
+     "app": "img/tiles/hp5/21-enlarger.jpg",
+     "scan": null,
+     "px": 200
+    },
+    {
+     "n": 22,
+     "tone": 232,
+     "band": "light",
+     "typical": false,
+     "scan_no": 3,
+     "other": null,
+     "hide": "consent",
+     "even": null,
+     "f": {
+      "strength": {
+       "scan": 1.835,
+       "app": 1.83,
+       "ok": true
+      },
+      "size": {
+       "scan": 0.911,
+       "app": 0.913,
+       "ok": true
+      },
+      "coarse": {
+       "scan": 1.286,
+       "app": 1.243,
+       "ok": true
+      },
+      "soft": {
+       "scan": 3.988,
+       "app": 4.127,
+       "ok": true
+      },
+      "kurt": {
+       "scan": 1.346,
+       "app": 1.323,
+       "ok": true
+      },
+      "skew": {
+       "scan": -0.025,
+       "app": -0.032,
+       "ok": true
+      },
+      "mottle": {
+       "scan": 0.783,
+       "app": 0.717,
+       "ok": true
+      },
+      "specks": {
+       "scan": 0.565,
+       "app": 0.579,
+       "ok": true
+      },
+      "edge": {
+       "scan": 0.793,
+       "app": 0.798,
+       "ok": true
+      },
+      "cover": {
+       "scan": 0.3,
+       "app": 0.301,
+       "ok": true
+      },
+      "spread": {
+       "scan": 3.558,
+       "app": 3.551,
+       "ok": true
+      },
+      "hetero": {
+       "scan": 0.17,
+       "app": 0.166,
+       "ok": true
+      },
+      "peak_hi": {
+       "scan": 2.373,
+       "app": 2.274,
+       "ok": true
+      },
+      "peak_lo": {
+       "scan": 2.546,
+       "app": 2.599,
+       "ok": true
+      },
+      "area_hi": {
+       "scan": 0.147,
+       "app": 0.149,
+       "ok": true
+      },
+      "area_lo": {
+       "scan": 0.149,
+       "app": 0.149,
+       "ok": true
+      },
+      "sshape": {
+       "scan": 0.0,
+       "app": 0.38,
+       "ok": false
+      },
+      "period": {
+       "scan": 5.589,
+       "app": 5.514,
+       "ok": true
+      }
+     },
+     "d": 44.0,
+     "app": "img/tiles/hp5/22-enlarger.jpg",
+     "scan": null,
+     "px": 200
     }
    ],
    "credits": {
-    "1": {
+    "6": {
      "author": "Pierre Marshall",
      "licence": "CC BY 4.0",
      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
@@ -5027,6 +6869,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 17.546,
@@ -5132,6 +6975,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 16.737,
@@ -5237,6 +7081,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 9.291,
@@ -5390,6 +7235,7 @@
      "scan_no": 1,
      "other": "CineStill 400D",
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.791,
@@ -5510,6 +7356,7 @@
      "scan_no": 1,
      "other": "CineStill 400D",
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.093,
@@ -5630,6 +7477,7 @@
      "scan_no": 1,
      "other": "CineStill 400D",
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.744,
@@ -5750,6 +7598,7 @@
      "scan_no": 1,
      "other": "CineStill 400D",
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.335,
@@ -5870,6 +7719,7 @@
      "scan_no": 1,
      "other": "CineStill 400D",
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.416,
@@ -6007,7 +7857,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 48,
+    "rank": 47,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -6038,6 +7888,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.71,
@@ -6158,6 +8009,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.11,
@@ -6278,6 +8130,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.78,
@@ -6398,6 +8251,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.24,
@@ -6518,6 +8372,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.341,
@@ -6638,6 +8493,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.306,
@@ -6758,6 +8614,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.215,
@@ -6878,6 +8735,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.178,
@@ -6998,6 +8856,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.203,
@@ -7118,6 +8977,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.104,
@@ -7238,6 +9098,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.039,
@@ -7358,6 +9219,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.523,
@@ -7478,6 +9340,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.528,
@@ -7607,7 +9470,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 44,
+    "rank": 43,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -7638,6 +9501,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.144,
@@ -7758,6 +9622,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.236,
@@ -7878,6 +9743,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.257,
@@ -7998,6 +9864,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.264,
@@ -8118,6 +9985,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.255,
@@ -8238,6 +10106,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.246,
@@ -8358,6 +10227,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.263,
@@ -8473,6 +10343,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.198,
@@ -8593,6 +10464,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.145,
@@ -8713,6 +10585,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.059,
@@ -8833,6 +10706,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.605,
@@ -8953,6 +10827,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.594,
@@ -9073,6 +10948,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.445,
@@ -9193,6 +11069,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.462,
@@ -9308,6 +11185,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.426,
@@ -9485,6 +11363,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.909,
@@ -9645,6 +11524,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.951,
@@ -9765,6 +11645,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.814,
@@ -9885,6 +11766,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.851,
@@ -10005,6 +11887,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.863,
@@ -10173,6 +12056,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.646,
@@ -10293,6 +12177,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.768,
@@ -10408,6 +12293,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.458,
@@ -10537,7 +12423,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 47,
+    "rank": 46,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -10568,6 +12454,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.956,
@@ -10688,6 +12575,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.429,
@@ -10808,6 +12696,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.912,
@@ -10928,6 +12817,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.796,
@@ -11048,6 +12938,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.947,
@@ -11168,6 +13059,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.965,
@@ -11288,6 +13180,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.692,
@@ -11408,6 +13301,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.604,
@@ -11528,6 +13422,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.483,
@@ -11648,6 +13543,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.119,
@@ -11768,6 +13664,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.934,
@@ -11888,6 +13785,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.594,
@@ -12008,6 +13906,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.8,
@@ -12128,6 +14027,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.638,
@@ -12248,6 +14148,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.446,
@@ -12368,6 +14269,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.766,
@@ -12488,6 +14390,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.672,
@@ -12608,6 +14511,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.005,
@@ -12728,6 +14632,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.77,
@@ -12848,6 +14753,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.989,
@@ -13064,6 +14970,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.488,
@@ -13215,7 +15122,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 42,
+    "rank": 41,
     "need": "needed",
     "areas": {
      "dark": {
@@ -13246,6 +15153,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.465,
@@ -13366,6 +15274,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.565,
@@ -13486,6 +15395,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.487,
@@ -13606,6 +15516,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.309,
@@ -13726,6 +15637,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.324,
@@ -13846,6 +15758,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.445,
@@ -13966,6 +15879,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.382,
@@ -14086,6 +16000,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.15,
@@ -14206,6 +16121,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.209,
@@ -14326,6 +16242,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.247,
@@ -14500,6 +16417,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.378,
@@ -14620,6 +16538,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.26,
@@ -14740,6 +16659,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.872,
@@ -14860,6 +16780,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.69,
@@ -14980,6 +16901,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.662,
@@ -15100,6 +17022,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.681,
@@ -15220,6 +17143,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.784,
@@ -15340,6 +17264,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.527,
@@ -15460,6 +17385,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.09,
@@ -15589,7 +17515,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 49,
+    "rank": 48,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -15620,6 +17546,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 11.486,
@@ -15740,6 +17667,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.838,
@@ -15860,6 +17788,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.569,
@@ -15980,6 +17909,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.108,
@@ -16100,6 +18030,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.282,
@@ -16220,6 +18151,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.188,
@@ -16340,6 +18272,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.982,
@@ -16460,6 +18393,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.846,
@@ -16580,6 +18514,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.697,
@@ -16700,6 +18635,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.351,
@@ -16820,6 +18756,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.191,
@@ -16940,6 +18877,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.21,
@@ -17100,6 +19038,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 24.893,
@@ -17220,6 +19159,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 24.414,
@@ -17340,6 +19280,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 19.937,
@@ -17460,6 +19401,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 15.941,
@@ -17580,6 +19522,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 9.947,
@@ -17700,6 +19643,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.765,
@@ -17820,6 +19764,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.493,
@@ -17980,6 +19925,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.212,
@@ -18100,6 +20046,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.453,
@@ -18220,6 +20167,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.447,
@@ -18340,6 +20288,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.782,
@@ -18460,6 +20409,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.676,
@@ -18648,6 +20598,7 @@
      "scan_no": 1,
      "other": "redscaled Kodacolor 200",
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.394,
@@ -18768,6 +20719,7 @@
      "scan_no": 1,
      "other": "redscaled Kodacolor 200",
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.7,
@@ -18888,6 +20840,7 @@
      "scan_no": 1,
      "other": "redscaled Kodacolor 200",
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.467,
@@ -19008,6 +20961,7 @@
      "scan_no": 1,
      "other": "redscaled Kodacolor 200",
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.773,
@@ -19128,6 +21082,7 @@
      "scan_no": 1,
      "other": "redscaled Kodacolor 200",
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.968,
@@ -19296,6 +21251,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.523,
@@ -19416,6 +21372,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.896,
@@ -19536,6 +21493,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.668,
@@ -19656,6 +21614,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.578,
@@ -19776,6 +21735,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.264,
@@ -19936,6 +21896,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.55,
@@ -20056,6 +22017,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.612,
@@ -20176,6 +22138,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.432,
@@ -20296,6 +22259,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.003,
@@ -20416,6 +22380,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.916,
@@ -20536,6 +22501,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.453,
@@ -20656,6 +22622,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.08,
@@ -20776,6 +22743,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.72,
@@ -20896,6 +22864,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.658,
@@ -21016,6 +22985,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.844,
@@ -21204,6 +23174,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.524,
@@ -21324,6 +23295,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.226,
@@ -21444,6 +23416,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.266,
@@ -21564,6 +23537,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.382,
@@ -21684,6 +23658,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.958,
@@ -21804,6 +23779,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.339,
@@ -21924,6 +23900,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.393,
@@ -22044,6 +24021,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.115,
@@ -22164,6 +24142,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.227,
@@ -22324,6 +24303,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.736,
@@ -22444,6 +24424,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.857,
@@ -22564,6 +24545,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.817,
@@ -22684,6 +24666,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.949,
@@ -22804,6 +24787,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.001,
@@ -22924,6 +24908,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.645,
@@ -23044,6 +25029,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.224,
@@ -23218,6 +25204,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.368,
@@ -23338,6 +25325,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.307,
@@ -23498,6 +25486,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 0.931,
@@ -23672,6 +25661,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 0.923,
@@ -23792,6 +25782,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 0.959,
@@ -23912,6 +25903,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.023,
@@ -24032,6 +26024,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.086,
@@ -24152,6 +26145,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.218,
@@ -24272,6 +26266,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.237,
@@ -24392,6 +26387,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.345,
@@ -24521,7 +26517,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 45,
+    "rank": 44,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -24552,6 +26548,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.022,
@@ -24672,6 +26669,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.163,
@@ -24792,6 +26790,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.85,
@@ -24912,6 +26911,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.758,
@@ -25032,6 +27032,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.177,
@@ -25152,6 +27153,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.335,
@@ -25272,6 +27274,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.175,
@@ -25392,6 +27395,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.415,
@@ -25512,6 +27516,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.257,
@@ -25632,6 +27637,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.168,
@@ -25752,6 +27758,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.861,
@@ -25872,6 +27879,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.693,
@@ -25992,6 +28000,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.14,
@@ -26112,6 +28121,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.108,
@@ -26232,6 +28242,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.147,
@@ -26392,6 +28403,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.874,
@@ -26512,6 +28524,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.206,
@@ -26632,6 +28645,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.188,
@@ -26752,6 +28766,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.197,
@@ -26872,6 +28887,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.905,
@@ -26992,6 +29008,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.623,
@@ -27112,6 +29129,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.57,
@@ -27232,6 +29250,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.398,
@@ -27352,6 +29371,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.225,
@@ -27548,6 +29568,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.206,
@@ -27668,6 +29689,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 0.777,
@@ -27856,6 +29878,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.753,
@@ -28001,6 +30024,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 14.215,
@@ -28106,6 +30130,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 12.572,
@@ -28211,6 +30236,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 10.851,
@@ -28316,6 +30342,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 11.925,
@@ -28430,7 +30457,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 43,
+    "rank": 42,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -28461,6 +30488,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 21.95,
@@ -28566,6 +30594,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 23.263,
@@ -28671,6 +30700,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 15.046,
@@ -28776,6 +30806,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 12.615,
@@ -28881,6 +30912,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 9.468,
@@ -29026,6 +31058,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.79,
@@ -29131,6 +31164,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.099,
@@ -29236,6 +31270,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.251,
@@ -29341,6 +31376,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.437,
@@ -29446,6 +31482,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.052,
@@ -29551,6 +31588,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.079,
@@ -29656,6 +31694,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.21,
@@ -29761,6 +31800,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.075,
@@ -29866,6 +31906,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.039,
@@ -30011,6 +32052,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.869,
@@ -30116,6 +32158,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.626,
@@ -30221,6 +32264,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.95,
@@ -30326,6 +32370,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.191,
@@ -30471,6 +32516,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.486,
@@ -30576,6 +32622,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.607,
@@ -30681,6 +32728,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.269,
@@ -30786,6 +32834,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.985,
@@ -30891,6 +32940,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.082,
@@ -30996,6 +33046,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.555,
@@ -31101,6 +33152,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.716,
@@ -31206,6 +33258,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.293,
@@ -31311,6 +33364,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.434,
@@ -31425,7 +33479,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 46,
+    "rank": 45,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -31456,6 +33510,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.924,
@@ -31561,6 +33616,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.912,
@@ -31666,6 +33722,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.54,
@@ -31771,6 +33828,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.647,
@@ -31876,6 +33934,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.265,
@@ -31981,6 +34040,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.152,
@@ -32086,6 +34146,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.373,
@@ -32191,6 +34252,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.302,
@@ -32296,6 +34358,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.608,
@@ -32401,6 +34464,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.271,
@@ -32506,6 +34570,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.017,
@@ -32611,6 +34676,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.644,
@@ -32716,6 +34782,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 5.119,
@@ -32861,6 +34928,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 11.752,
@@ -32966,6 +35034,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.366,
@@ -33071,6 +35140,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.752,
@@ -33176,6 +35246,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.745,
@@ -33281,6 +35352,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.538,
@@ -33386,6 +35458,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.843,
@@ -33531,6 +35604,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.564,
@@ -33636,6 +35710,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.314,
@@ -33781,6 +35856,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.853,
@@ -33886,6 +35962,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 1.907,
@@ -34059,6 +36136,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 9.346,
@@ -34164,6 +36242,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 13.67,
@@ -34269,6 +36348,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 15.535,
@@ -34374,6 +36454,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 15.372,
@@ -34479,6 +36560,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 12.274,
@@ -34638,6 +36720,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.799,
@@ -34743,6 +36826,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 4.387,
@@ -34848,6 +36932,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 3.645,
@@ -34953,6 +37038,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.755,
@@ -35098,6 +37184,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.949,
@@ -35203,6 +37290,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.958,
@@ -35308,6 +37396,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.251,
@@ -35413,6 +37502,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.766,
@@ -35518,6 +37608,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.243,
@@ -35623,6 +37714,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.364,
@@ -35728,6 +37820,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.964,
@@ -35901,6 +37994,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 2.262,
@@ -36015,7 +38109,7 @@
    "written": true,
    "note": null,
    "status": {
-    "rank": 51,
+    "rank": 50,
     "need": "helpful",
     "areas": {
      "dark": {
@@ -36046,6 +38140,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.442,
@@ -36151,6 +38246,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.812,
@@ -36256,6 +38352,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 7.744,
@@ -36361,6 +38458,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.046,
@@ -36466,6 +38564,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.455,
@@ -36571,6 +38670,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.631,
@@ -36676,6 +38776,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.752,
@@ -36781,6 +38882,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.837,
@@ -36886,6 +38988,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.57,
@@ -36991,6 +39094,7 @@
      "scan_no": 3,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 6.602,
@@ -37096,6 +39200,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.411,
@@ -37201,6 +39306,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.558,
@@ -37306,6 +39412,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 10.105,
@@ -37411,6 +39518,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.495,
@@ -37516,6 +39624,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.458,
@@ -37621,6 +39730,7 @@
      "scan_no": 2,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 8.54,
@@ -37726,6 +39836,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 10.332,
@@ -37831,6 +39942,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 11.06,
@@ -37936,6 +40048,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 10.25,
@@ -38041,6 +40154,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 10.414,
@@ -38146,6 +40260,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 11.251,
@@ -38251,6 +40366,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 11.229,
@@ -38356,6 +40472,7 @@
      "scan_no": 1,
      "other": null,
      "hide": null,
+     "even": null,
      "f": {
       "strength": {
        "scan": 11.204,
@@ -38458,22 +40575,6 @@
   }
  },
  "examples": {
-  "hetero": [
-   {
-    "film": "gold200",
-    "tone": 169,
-    "value": 0.184,
-    "colour": false,
-    "img": "img/tiles/p-hetero-low.jpg"
-   },
-   {
-    "film": "delta3200",
-    "tone": 189,
-    "value": 0.215,
-    "colour": false,
-    "img": "img/tiles/p-hetero-high.jpg"
-   }
-  ],
   "cover": [
    {
     "film": "superia1600",
@@ -38488,54 +40589,6 @@
     "value": 0.302,
     "colour": false,
     "img": "img/tiles/p-cover-high.jpg"
-   }
-  ],
-  "cstrength": [
-   {
-    "film": "elitechrome400",
-    "tone": 139,
-    "value": 0.658,
-    "colour": true,
-    "img": "img/tiles/p-cstrength-low.webp"
-   },
-   {
-    "film": "superia800",
-    "tone": 123,
-    "value": 2.033,
-    "colour": true,
-    "img": "img/tiles/p-cstrength-high.webp"
-   }
-  ],
-  "ccorr": [
-   {
-    "film": "gold200",
-    "tone": 184,
-    "value": 0.076,
-    "colour": true,
-    "img": "img/tiles/p-ccorr-low.webp"
-   },
-   {
-    "film": "superia1600",
-    "tone": 199,
-    "value": 0.317,
-    "colour": true,
-    "img": "img/tiles/p-ccorr-high.webp"
-   }
-  ],
-  "skew": [
-   {
-    "film": "superia1600",
-    "tone": 117,
-    "value": -0.019,
-    "colour": false,
-    "img": "img/tiles/p-skew-low.jpg"
-   },
-   {
-    "film": "tmax3200",
-    "tone": 105,
-    "value": 0.019,
-    "colour": false,
-    "img": "img/tiles/p-skew-high.jpg"
    }
   ],
   "strength": [
@@ -38554,20 +40607,20 @@
     "img": "img/tiles/p-strength-high.jpg"
    }
   ],
-  "area_lo": [
+  "spread": [
    {
-    "film": "superia1600",
-    "tone": 208,
-    "value": 0.14,
+    "film": "delta3200",
+    "tone": 214,
+    "value": 2.709,
     "colour": false,
-    "img": "img/tiles/p-area_lo-low.jpg"
+    "img": "img/tiles/p-spread-low.jpg"
    },
    {
-    "film": "apx100",
-    "tone": 192,
-    "value": 0.152,
+    "film": "superia1600",
+    "tone": 210,
+    "value": 3.706,
     "colour": false,
-    "img": "img/tiles/p-area_lo-high.jpg"
+    "img": "img/tiles/p-spread-high.jpg"
    }
   ],
   "mottle": [
@@ -38586,36 +40639,116 @@
     "img": "img/tiles/p-mottle-high.jpg"
    }
   ],
-  "specks": [
-   {
-    "film": "delta3200",
-    "tone": 189,
-    "value": 0.433,
-    "colour": false,
-    "img": "img/tiles/p-specks-low.jpg"
-   },
+  "soft": [
    {
     "film": "trix400",
     "tone": 206,
-    "value": 0.878,
+    "value": 2.866,
     "colour": false,
-    "img": "img/tiles/p-specks-high.jpg"
-   }
-  ],
-  "spread": [
+    "img": "img/tiles/p-soft-low.jpg"
+   },
    {
     "film": "delta3200",
-    "tone": 214,
-    "value": 2.709,
+    "tone": 189,
+    "value": 9.304,
     "colour": false,
-    "img": "img/tiles/p-spread-low.jpg"
+    "img": "img/tiles/p-soft-high.jpg"
+   }
+  ],
+  "csize": [
+   {
+    "film": "portra400",
+    "tone": 105,
+    "value": 0.885,
+    "colour": true,
+    "img": "img/tiles/p-csize-low.webp"
+   },
+   {
+    "film": "superia800",
+    "tone": 105,
+    "value": 1.224,
+    "colour": true,
+    "img": "img/tiles/p-csize-high.webp"
+   }
+  ],
+  "kurt": [
+   {
+    "film": "superia800",
+    "tone": 105,
+    "value": 1.354,
+    "colour": false,
+    "img": "img/tiles/p-kurt-low.jpg"
+   },
+   {
+    "film": "apx100",
+    "tone": 100,
+    "value": 1.398,
+    "colour": false,
+    "img": "img/tiles/p-kurt-high.jpg"
+   }
+  ],
+  "peak_lo": [
+   {
+    "film": "apx100",
+    "tone": 192,
+    "value": 2.456,
+    "colour": false,
+    "img": "img/tiles/p-peak_lo-low.jpg"
    },
    {
     "film": "superia1600",
-    "tone": 210,
-    "value": 3.706,
+    "tone": 208,
+    "value": 2.776,
     "colour": false,
-    "img": "img/tiles/p-spread-high.jpg"
+    "img": "img/tiles/p-peak_lo-high.jpg"
+   }
+  ],
+  "skew": [
+   {
+    "film": "superia1600",
+    "tone": 117,
+    "value": -0.019,
+    "colour": false,
+    "img": "img/tiles/p-skew-low.jpg"
+   },
+   {
+    "film": "tmax3200",
+    "tone": 105,
+    "value": 0.019,
+    "colour": false,
+    "img": "img/tiles/p-skew-high.jpg"
+   }
+  ],
+  "area_lo": [
+   {
+    "film": "superia1600",
+    "tone": 208,
+    "value": 0.14,
+    "colour": false,
+    "img": "img/tiles/p-area_lo-low.jpg"
+   },
+   {
+    "film": "apx100",
+    "tone": 192,
+    "value": 0.152,
+    "colour": false,
+    "img": "img/tiles/p-area_lo-high.jpg"
+   }
+  ],
+  "area_hi": [
+   {
+    "film": "superia1600",
+    "tone": 199,
+    "value": 0.141,
+    "colour": false,
+    "img": "img/tiles/p-area_hi-low.jpg"
+   },
+   {
+    "film": "gold200",
+    "tone": 184,
+    "value": 0.154,
+    "colour": false,
+    "img": "img/tiles/p-area_hi-high.jpg"
    }
   ],
   "edge": [
@@ -38634,20 +40767,36 @@
     "img": "img/tiles/p-edge-high.jpg"
    }
   ],
-  "kurt": [
+  "hetero": [
    {
-    "film": "superia800",
-    "tone": 105,
-    "value": 1.354,
+    "film": "gold200",
+    "tone": 169,
+    "value": 0.184,
     "colour": false,
-    "img": "img/tiles/p-kurt-low.jpg"
+    "img": "img/tiles/p-hetero-low.jpg"
    },
    {
-    "film": "apx100",
-    "tone": 100,
-    "value": 1.398,
+    "film": "delta3200",
+    "tone": 189,
+    "value": 0.215,
     "colour": false,
-    "img": "img/tiles/p-kurt-high.jpg"
+    "img": "img/tiles/p-hetero-high.jpg"
+   }
+  ],
+  "specks": [
+   {
+    "film": "delta3200",
+    "tone": 189,
+    "value": 0.433,
+    "colour": false,
+    "img": "img/tiles/p-specks-low.jpg"
+   },
+   {
+    "film": "trix400",
+    "tone": 206,
+    "value": 0.878,
+    "colour": false,
+    "img": "img/tiles/p-specks-high.jpg"
    }
   ],
   "period": [
@@ -38682,22 +40831,6 @@
     "img": "img/tiles/p-coarse-high.jpg"
    }
   ],
-  "peak_lo": [
-   {
-    "film": "apx100",
-    "tone": 192,
-    "value": 2.456,
-    "colour": false,
-    "img": "img/tiles/p-peak_lo-low.jpg"
-   },
-   {
-    "film": "superia1600",
-    "tone": 208,
-    "value": 2.776,
-    "colour": false,
-    "img": "img/tiles/p-peak_lo-high.jpg"
-   }
-  ],
   "peak_hi": [
    {
     "film": "gold200",
@@ -38714,52 +40847,20 @@
     "img": "img/tiles/p-peak_hi-high.jpg"
    }
   ],
-  "csize": [
+  "cstrength": [
    {
-    "film": "portra400",
-    "tone": 105,
-    "value": 0.885,
+    "film": "elitechrome400",
+    "tone": 139,
+    "value": 0.658,
     "colour": true,
-    "img": "img/tiles/p-csize-low.webp"
+    "img": "img/tiles/p-cstrength-low.webp"
    },
    {
     "film": "superia800",
-    "tone": 105,
-    "value": 1.224,
+    "tone": 123,
+    "value": 2.033,
     "colour": true,
-    "img": "img/tiles/p-csize-high.webp"
-   }
-  ],
-  "soft": [
-   {
-    "film": "trix400",
-    "tone": 206,
-    "value": 2.866,
-    "colour": false,
-    "img": "img/tiles/p-soft-low.jpg"
-   },
-   {
-    "film": "delta3200",
-    "tone": 189,
-    "value": 9.304,
-    "colour": false,
-    "img": "img/tiles/p-soft-high.jpg"
-   }
-  ],
-  "area_hi": [
-   {
-    "film": "superia1600",
-    "tone": 199,
-    "value": 0.141,
-    "colour": false,
-    "img": "img/tiles/p-area_hi-low.jpg"
-   },
-   {
-    "film": "gold200",
-    "tone": 184,
-    "value": 0.154,
-    "colour": false,
-    "img": "img/tiles/p-area_hi-high.jpg"
+    "img": "img/tiles/p-cstrength-high.webp"
    }
   ],
   "size": [
@@ -38776,6 +40877,22 @@
     "value": 1.159,
     "colour": false,
     "img": "img/tiles/p-size-high.jpg"
+   }
+  ],
+  "ccorr": [
+   {
+    "film": "gold200",
+    "tone": 184,
+    "value": 0.076,
+    "colour": true,
+    "img": "img/tiles/p-ccorr-low.webp"
+   },
+   {
+    "film": "superia1600",
+    "tone": 199,
+    "value": 0.317,
+    "colour": true,
+    "img": "img/tiles/p-ccorr-high.webp"
    }
   ]
  },
@@ -38803,7 +40920,7 @@
   "films": 68,
   "measured": 46,
   "written": 41,
-  "scans": 268,
-  "areas": 359
+  "scans": 281,
+  "areas": 376
  }
 }

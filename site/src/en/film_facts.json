@@ -1,0 +1,14 @@
+{
+ "hp5": [
+  ["Base and fog", "density 0.18", "maker:hp5"],
+  ["Slope of the curve", "0.65, in ILFOTEC HC 1+31 for 6½ minutes at 20 °C", "maker:hp5"],
+  ["Densest point drawn", "2.16, and still rising, 10 stops above where the film begins to answer", "maker:hp5"]
+ ],
+ "trix400": [
+  ["Granularity", "17, at a density of 1.0 above the base, through a 48-micrometre opening, in HC-110 (B)", "maker:trix"],
+  ["Light and shade it records", "21.7 stops", "conf:dxo"]
+ ],
+ "portra160nc": [["Light and shade it records", "23.9 stops", "conf:dxo"]],
+ "reala100": [["Light and shade it records", "18.2 stops", "conf:dxo"]],
+ "velvia50": [["Light and shade it records", "11.4 stops", "conf:dxo"]]
+}

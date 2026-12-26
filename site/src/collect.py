@@ -30,6 +30,10 @@ film:
 What is not true there is not done: no "crops", no picture; no "name", no name. Write the name here only if they agreed
 to it: this file is public too. "full_frames" is read by nothing yet.
 
+Where the scans of a film were brought to one sharpness before they were compared (fingerprint.py, even_out: a lab's machine
+sharpens, another scanner blurs), the tiles are shown as they were compared and data.json says so ("even"). The look is asked for
+all the same tile, as it was scanned.
+
 Pictures carry no metadata: a PNG is written from its pixels alone, and a tile that is already a JPEG is copied as it
 is (compressing grain twice would change it) once it is sure to hold nothing but the picture.
 """
@@ -46,6 +50,7 @@ from urllib.parse import unquote, urlsplit
 
 import numpy as np
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 
 SRC = Path(__file__).resolve().parent
 REPO = SRC.parents[1]
@@ -87,6 +92,16 @@ def windows_of(k):
 
 def scan_file(folder, window):
     return next((p for p in (folder / f"{window}_scan_{x}" for x in ("col444.png", "col.jpg", "lum.jpg")) if p.exists()), None)
+
+
+def evened(k, window):
+    """was this scan brought to the sharpness of the film's other scans before it was compared, by more than can be overlooked?
+    None, or (how strong its grain was, how strong it was compared)"""
+    p, q = run_of(k) / k / f"{window}_scan_lum.jpg", run_of(k) / k / f"{window}_even_lum.png"
+    if not p.exists() or not q.exists():
+        return None
+    a, b = (float(np.std(x - gaussian_filter(x, 2.0))) for x in (np.asarray(Image.open(f).convert("L"), float) for f in (p, q)))
+    return (a, b) if max(a, b) > 1.25 * min(a, b) else None
 
 
 @lru_cache(None)
@@ -138,7 +153,7 @@ def notes():
 
 def tile(film, window, tag, colour, name):
     """copies one sample; returns its path under img/, or None when there is no such tile"""
-    names = [f"{window}_{tag}_col444.png", f"{window}_{tag}_col.jpg"] if colour else [f"{window}_{tag}_lum.jpg"]
+    names = [f"{window}_{tag}_col444.png", f"{window}_{tag}_col.jpg"] if colour else [f"{window}_{tag}_lum.jpg", f"{window}_{tag}_lum.png"]
     src = next((p for p in (run_of(film) / film / n for n in names) if p.exists()), None)
     if src is None:
         return None
@@ -319,10 +334,11 @@ def main():
                 no, hide = order[r["scan"]], hidden(k, r["scan"], r["name"])
                 if not hide and credit(k, r["scan"]):
                     e["credits"][no] = credit(k, r["scan"])
+                even = evened(k, r["name"])
                 x = {"n": n, "tone": round(r["tone"]), "band": band_of(r["tone"]), "typical": r["name"] in usual, "scan_no": no,
-                     "other": OTHER.get(k, {}).get(str(r["scan"])), "hide": hide, "f": factors(r, side), "d": round(r[side]["D"], 1),
+                     "other": OTHER.get(k, {}).get(str(r["scan"])), "hide": hide, "even": None if not even else "sharp" if even[0] > even[1] else "soft", "f": factors(r, side), "d": round(r[side]["D"], 1),
                      "app": tile(k, r["name"], tag, not e["mono"], f"{k}/{n}-enlarger"),
-                     "scan": None if hide else tile(k, r["name"], "scan", not e["mono"], f"{k}/{n}-scan")}
+                     "scan": None if hide else tile(k, r["name"], "even" if even else "scan", not e["mono"], f"{k}/{n}-scan")}
                 assert x["app"] and (x["scan"] or hide), (k, n)
                 x["px"] = min(Image.open(STAGE / i.removeprefix("img/")).width for i in (x["app"], x["scan"]) if i)
                 e["samples"].append(x)

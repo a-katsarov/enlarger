@@ -1,24 +1,47 @@
 <section class="wrap head">
-  <p class="kicker">Picture credits</p>
-  <h1>Whose pictures these are</h1>
-  <p class="lede">Some comparisons on this site contain small pieces of film scans made by other people. They are shown only to compare the grain. The photographs stay their authors', none of whom is connected with Enlarger or endorses it.</p>
-  <div class="note">{{ico_info}}<div><b>Is one of them yours?</b> If you want a piece of your scan removed or credited, write to {{mail}} or <a href="{{repo}}/issues/new">open an issue on GitHub</a>. We then take it off this site, or put your name beside it. The list of scans we measured, in the project on GitHub, still names its source.</div></div>
+  <p class="kicker">Thanks and sources</p>
+  <h1>The work of others in Enlarger</h1>
+  <p class="lede">Enlarger rests on photographs, measurements, data sheets and code that other people made and published. Here is whose they are, and what we took from each. Thank you.</p>
+  <p class="small muted">None of them has a part in Enlarger or endorses it.</p>
+  <nav class="btns" aria-label="On this page"><a class="btn ghost small" href="#photographers">The photographers</a><a class="btn ghost small" href="#shown">Pieces of scans shown here</a><a class="btn ghost small" href="#looks">The films’ looks</a><a class="btn ghost small" href="#sheets">Data sheets</a><a class="btn ghost small" href="#code">Code and fonts</a></nav>
 </section>
 {{contributors}}
-<section class="wrap">
-  <h2 class="sec">The pieces of scans</h2>
-  <p class="muted">Each is a flat patch a few millimetres wide on the film, the part we measured, and never the whole picture. They are not covered by the licence of this site or of Enlarger. Where the author published the photograph under a free licence, it is in the table below.</p>
+<section class="wrap" id="photographers">
+  <h2 class="sec">The photographers</h2>
+  <p class="lede">The grain of the films was measured from scans that these people published. Each film’s name opens the photograph on its author’s own page.</p>
+  <ul class="names">{{thanks}}</ul>
+  <p class="muted">{{thanks_rest}} We measured these scans, and we do not show or hand on the photographs. The only pieces of them on this site are the ones below.</p>
 </section>
-<section class="wrap">
-  <h2 class="sec">Scans under a free licence</h2>
-  <p class="muted">What we changed: each piece is cropped from the photograph and scaled to the size we measure at. Pieces of a photograph under a CC BY-SA licence are offered under that same licence.</p>
+<section class="wrap" id="shown">
+  <h2 class="sec">Pieces of scans shown here</h2>
+  <p class="lede">Some comparisons contain a small piece of a scan, only to compare the grain. Each is a flat patch a few millimetres wide on the film, never the whole picture. The photographs stay their authors’, and are not covered by the licence of this site or of Enlarger.</p>
+  <div class="note">{{ico_info}}<div><b>Is one of them yours?</b> If you want a piece of your scan removed or credited, write to {{mail}} or <a href="{{repo}}/issues/new">open an issue on GitHub</a>. We then take it off this site, or put your name beside it. If you would rather not be named on this page, tell us too.</div></div>
+  <h3 class="grp">Under a free licence</h3>
+  <p class="muted">What we changed: each piece is cropped from the photograph and scaled to the size we measure at. Where a comparison says that a scan was evened out, its sharpness was also brought to that of the film’s other scans. Pieces of a photograph under a CC BY-SA licence are offered under that same licence.</p>
   <div class="tblw"><table class="rows"><thead><tr><th>Film</th><th>Photograph</th><th>Author</th><th>Licence</th></tr></thead><tbody>{{credits}}</tbody></table></div>
 </section>
-<section class="wrap">
-  <h2 class="sec">Everything else</h2>
+<section class="wrap" id="looks">
+  <h2 class="sec">The films’ looks</h2>
+  <p class="lede">The tables of tones and colours come through M-Film, whose developing Enlarger carries on. <a href="science.html#colours">Which film has which</a>.</p>
   <div class="cols2">
-    <div class="panel"><h3>Enlarger's samples</h3><p>The samples marked “Enlarger” are one photo of a plain grey wall, developed by Enlarger as each film.</p></div>
+    <div class="panel"><h3><a href="https://github.com/HNGSeries/mfilm-canon-film-simulation">M-Film</a>, by HNGSeries</h3><p>The film simulation in the camera. The way a frame is developed, the tables as we use them and five films of its own model are from it. Under the GNU GPL.</p></div>
+    <div class="panel"><h3><a href="https://patdavid.net">Pat David</a></h3><p>The film emulations behind 53 films. They reached M-Film through <a href="https://gmic.eu/">G’MIC</a> and <a href="https://github.com/YahiaAngelo/Film-Luts">Film-Luts</a> by Yahia Angelo. Under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></div>
+    <div class="panel"><h3><a href="https://github.com/andreavolpato/spektrafilm">spektrafilm</a>, by Andrea Volpato</h3><p>The simulation behind nine films, built from the makers’ data sheets. Under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></div>
+    <div class="panel"><h3>What was changed</h3><p>M-Film brought the tables to one size and one scale. Enlarger changed one of them, HP5 Plus. The <a href="{{repo}}/blob/master/core/data/tables/TABLES-NOTICE.txt">full notice</a> has every change and licence.</p></div>
+  </div>
+</section>
+<section class="wrap" id="sheets">
+  <h2 class="sec">Data sheets</h2>
+  <p class="lede">The curves of the films and the papers are the makers’ own measurements, published in these sheets. We link to them and keep no copies here.</p>
+  <div class="tblw"><table class="rows"><thead><tr><th>Film or paper</th><th>Sheet</th></tr></thead><tbody>{{sheets}}</tbody></table></div>
+  <p class="muted">Several of them are kept online by <a href="https://125px.com/docs/">125px</a>, long after the papers themselves are gone. The articles and measurements we rest on are among <a href="science.html#sources">the sources of the science page</a>.</p>
+</section>
+<section class="wrap" id="code">
+  <h2 class="sec">Code and fonts</h2>
+  <div class="cols2">
+    <div class="panel"><h3>In the developing</h3><p><a href="https://www.libraw.org/">LibRaw</a> reads the RAW files and <a href="https://libjpeg-turbo.org/">libjpeg-turbo</a> writes the prints. Parts of <a href="https://numpy.org/">NumPy</a>, <a href="https://python-pillow.github.io/">Pillow</a> and <a href="https://github.com/letmaik/rawpy">rawpy</a> were carried over into the core, and the random numbers are Melissa O’Neill’s <a href="https://www.pcg-random.org/">PCG64</a>. <a href="{{repo}}/blob/master/core/third_party/README.md">Versions and licences</a>.</p></div>
     <div class="panel"><h3>Fonts</h3><p>Sofia Sans, Sofia Sans Condensed, Overpass Mono and Oswald, under the <a href="fonts/OFL.txt">SIL Open Font License 1.1</a>.</p></div>
-    <div class="panel"><h3>The films' colours</h3><p>The colour tables are M-Film's, many of them adapted from the work of Pat David and Andrea Volpato. The <a href="https://github.com/a-katsarov/enlarger/blob/master/core/data/tables/TABLES-NOTICE.txt">notice in the repository</a> has the credits and licences.</p></div>
+    <div class="panel"><h3>Our own pictures</h3><p>The guitar and the violin on the papers are photographs of our own, developed by Enlarger. The samples marked “Enlarger” are one photo of a plain grey wall, developed as each film.</p></div>
+    <div class="panel"><h3>The names</h3><p>The names of films, papers and companies are trade marks of their owners. We use them to say what Enlarger’s own profiles are similar to.</p></div>
   </div>
 </section>

@@ -1,0 +1,99 @@
+<section class="wrap head">
+  <p class="kicker">How it works</p>
+  <h1>The science behind it</h1>
+  <p class="lede">What Enlarger does to a frame, what each step rests on, and what we still do not know.</p>
+  <nav class="btns" aria-label="On this page"><a class="btn ghost small" href="#steps">The steps</a><a class="btn ghost small" href="#tone">Tone</a><a class="btn ghost small" href="#paper">Film and paper</a><a class="btn ghost small" href="#colours">Colours</a><a class="btn ghost small" href="#grain">Grain</a><a class="btn ghost small" href="#unknown">What we do not know</a><a class="btn ghost small" href="#sources">Sources</a></nav>
+  <details class="legend" open><summary>How sure is each claim? The labels</summary><ul>{{evidence}}</ul></details>
+</section>
+
+<section class="wrap" id="steps">
+  <h2 class="sec">From the RAW file to the print</h2>
+  <p class="lede">Every frame goes through the same steps, in this order.</p>
+  <ol class="steps">
+    <li><b>The light.</b> The RAW file is read as plain amounts of light. The exposure of the whole frame is set the way a lab scanner does it, and then by you, on the timer. {{ev_mfilm}}</li>
+    <li><b>The sensor’s noise goes.</b> A digital frame has a noise of its own, and a print should not have two grains. How strong it is, Enlarger reads from the frame itself. In our test the price was 2 to 12 % of the true fine detail. Only RAW files are cleaned, never a scan. {{ev_ours}}</li>
+    <li><b>The film’s sharpness.</b> Most films soften the finest detail a little, and the developer crispens the edges. For HP5 Plus nothing is softened: its maker publishes no sharpness curve, and we found no ground for it. {{ev_mfilm}}</li>
+    <li><b>The glow around lights,</b> from light that comes back from behind the film (halation), and slightly darker corners. {{ev_mfilm}}</li>
+    <li><b>The film’s tones and colours,</b> from a table of its own that turns light into a finished print. <a href="#colours">Where the tables come from</a>.</li>
+    <li><b>The grain,</b> with the strength, the size and the shape measured for that film, at the tone of every pixel. <a href="#grain">How it is measured</a>.</li>
+    <li><b>The paper,</b> if you choose another one than the usual. <a href="papers.html">The 14 papers</a>. {{ev_maker}}</li>
+    <li><b>What you ask for:</b> dust and hairs, the film’s border, the date. They are drawn, not measured.</li>
+  </ol>
+</section>
+
+<section class="wrap" id="tone">
+  <h2 class="sec">A picture made of grains</h2>
+  <div class="cols2">
+    <div class="panel"><h3>There is no grey in a negative</h3><p>Film is gelatin with tiny crystals of silver halide. A crystal that has caught enough light turns to solid silver in the developer. So at any one point there is silver or there is none, and what we see as grey is how much of the area is covered. {{ev_peer:newson}}</p></div>
+    <div class="panel"><h3>Grain is what we see of the crowd</h3><p>A single crystal is about 0.2 to 2 thousandths of a millimetre, far too small to see. {{ev_other:vitale}} The grain in a photograph is how the crystals happen to crowd together and overlap.</p></div>
+  </div>
+  <div class="panel"><h3>What this means for Enlarger</h3><p>Enlarger adds grain to a picture. It does not build the picture out of crystals, as real film does. At the scale we measure at, one pixel is 11.7 thousandths of a millimetre of film and holds many crystals, so only the changes in their number can still be seen. If the strength, the size and the shape of the grain are right in every tone, the result should look the same. {{ev_follows}}</p></div>
+</section>
+
+<section class="wrap" id="paper">
+  <h2 class="sec">The film catches more than the paper shows</h2>
+  <p class="lede">A negative records more light and shade than a camera’s sensor. A paper print shows only a part of it. So the look of a photograph is the film and the paper together, and that is what we aim at: the print, not the negative and not a scan.</p>
+  {{range_chart}}
+  {{tones_chart}}
+  <div class="cols3">
+    <div class="panel"><h3>Where the curves are from</h3><p>From the data sheets of the makers. The curves in them are drawings, and we read them by their coordinates in the file, not by eye. {{ev_maker:hp5}}</p></div>
+    <div class="panel"><h3>How they are joined</h3><p>Mid grey gets 12.5 times the light at which the film begins to answer, and the print is timed so that this grey comes out as 18 % of the white. From there, every stop of light has its density on the negative, and that its density on the paper. {{ev_follows}}</p></div>
+    <div class="panel"><h3>How we check the reading</h3><p>A paper’s sheet also gives its contrast as one number, the ISO range. We work the same number out of the curve we read and compare. <a href="papers.html#check">All of them</a>. {{ev_ours}}</p></div>
+  </div>
+  <p class="muted">Mid grey at 12.5 times is the ISO 6 rule as it is usually given. We have not read the standard itself.</p>
+</section>
+
+<section class="wrap" id="colours">
+  <h2 class="sec">Where each film’s tones and colours come from</h2>
+  <p class="lede">Not all films stand on equal ground. Every film’s page says which of these it is.</p>
+  <div class="tblw"><table class="rows"><thead><tr><th>Films</th><th>From</th><th>What that means</th></tr></thead><tbody>{{origins}}</tbody></table></div>
+</section>
+
+<section class="wrap" id="grain">
+  <h2 class="sec">Why pure black and pure white have no grain</h2>
+  <p class="lede">The grain in a print is the grain of the negative, seen through the paper. In the deepest black and in the bare white the paper no longer answers to the light, so the grain has nothing to show itself in.</p>
+  {{law_chart}}
+  <p class="lede">From the deep shadows to the lighter middle greys the scans follow this rule within 10 %, and no number was fitted to make them. In the lights they have one and a half to about two times more. The likely reason is that the negative is denser and grainier there, but we have not checked that.</p>
+</section>
+
+<section class="wrap">
+  <h2 class="sec">How the grain is measured</h2>
+  <ol class="steps">
+    <li><b>One scale.</b> Every scan is brought to 85 pixels a millimetre of film, from the real size of its frame.</li>
+    <li><b>Is it film at all?</b> Files that are too small, smeared, blocky from JPEG, or full of single-pixel noise are left out.</li>
+    <li><b>Even places only:</b> a sky, a wall, a blurred background, where the picture itself does not get in the way.</li>
+    <li><b>The tone</b> is counted from the scan’s own black to its own white, because every scanner sets them differently.</li>
+    <li><b>The scanner’s noise is taken off.</b> What is left in pure black is the scanner’s, not the film’s.</li>
+    <li><b>One photographer, one vote.</b> First the middle of each photographer’s scans, then the middle of the photographers. No scan decides alone.</li>
+    <li><b>Enlarger’s grain is tuned</b> until its strength and size agree in every tone, and then it is checked on photos of our own.</li>
+  </ol>
+  <p class="muted">Steps 4 to 7 are how a film gets its full analysis. So far that is {{full_list}}. The other films were measured patch by patch, in the tones we have scans for: <a href="grain.html">the 21 measures</a>.</p>
+  <h3 class="grp">Which scans have no say</h3>
+  <div class="tblw"><table class="rows"><thead><tr><th>Problem</th><th>How it shows</th><th>What it loses</th></tr></thead><tbody>
+    <tr><td data-l="Problem">Sharpened by a lab’s machine</td><td data-l="Shows">more of the finest detail than film can have</td><td data-l="Loses">its say on strength and size; it may still show how the grain changes with the tone</td></tr>
+    <tr><td data-l="Problem">A noisy scanner</td><td data-l="Shows">noise in pure black, or in the darkest places of a scan without any</td><td data-l="Loses">its say in the shadows, or all of it</td></tr>
+    <tr><td data-l="Problem">Smeared one way</td><td data-l="Shows">neighbours are more alike across than down</td><td data-l="Loses">its say on strength and size</td></tr>
+    <tr><td data-l="Problem">Noise of single pixels</td><td data-l="Shows">neighbours have nothing in common</td><td data-l="Loses">everything</td></tr>
+    <tr><td data-l="Problem">JPEG blocks</td><td data-l="Shows">an edge at every eighth pixel</td><td data-l="Loses">everything</td></tr>
+  </tbody></table></div>
+  <div class="panel"><h3>When is it good enough?</h3><p>Real scans of one film do not agree with each other completely. So we put every real scan through the same check against the others. Enlarger’s prints pass only if they fall outside the scans no more often, and no further, than the scans fall outside each other. {{check}} {{ev_ours}}</p></div>
+</section>
+
+<section class="wrap" id="unknown">
+  <h2 class="sec">What we do not know</h2>
+  <div class="panel limits"><ul>
+    <li><b>No darkroom print has been held beside Enlarger’s yet.</b> The best proof would be one negative, printed on two of the papers.</li>
+    <li><b>{{full_count}} of {{films}} films has a full analysis.</b> {{kept_n}} films still have a grain that was not made from scans.</li>
+    <li><b>Five films are mixed from a model,</b> not from measurements of the film: {{look_list}}.</li>
+    <li><b>Slide films may hold too much light and shade.</b> In Enlarger they come out about as wide as the negatives on paper, and real slide film should be narrower. We have not checked them against data sheets.</li>
+    <li><b>One developer, one time.</b> A data sheet shows the film developed in one way. In another developer the same film gets another contrast and another grain.</li>
+    <li><b>The tint of the papers is our estimate,</b> after the makers’ words.</li>
+    <li><b>The glow and the dark corners</b> are M-Film’s, and we have not measured them.</li>
+  </ul></div>
+</section>
+
+<section class="wrap" id="sources">
+  <h2 class="sec">Sources</h2>
+  <div class="tblw"><table class="rows"><thead><tr><th>Source</th><th>Kind</th><th>What we took</th></tr></thead><tbody>{{sources}}</tbody></table></div>
+  <p class="muted">The sheets of the 14 papers are on <a href="papers.html">their own page</a>. The makers and authors have no part in Enlarger. The code that does all this is <a href="{{repo}}">open</a>.</p>
+</section>

@@ -1,0 +1,48 @@
+<section class="wrap head">
+  <p class="kicker">Photographic papers</p>
+  <h1>14 papers, similar to real ones</h1>
+  <p class="lede">A negative is half of a photograph. The paper decides how hard the contrast is, how deep the black, how warm the tone. Each of these is a profile of our own, made to print like the paper it names, by the curve its maker published. None of them is a copy.</p>
+  <p class="small muted">In Enlarger 0.4.0 and newer. The guitar and the violin are photographs of our own, developed by Enlarger: the first like HP5 Plus, the second like Portra 400. They show each paper’s tones only. The sheen and the texture of a real print cannot be seen on a screen.</p>
+  <nav class="btns" aria-label="On this page"><a class="btn ghost small" href="#read">Compared with what</a><a class="btn ghost small" href="#bw">Black and white · {{n_bw}}</a><a class="btn ghost small" href="#colour">Colour · {{n_colour}}</a><a class="btn ghost small" href="#how">How it is worked out</a><a class="btn ghost small" href="#check">The check</a></nav>
+</section>
+
+<section class="wrap" id="read">
+  <h2 class="sec">Compared with what?</h2>
+  <p class="lede">With the plain digital picture, unless you choose a paper instead. Drag the cut across a photograph to see one turn into the other.</p>
+  <div class="cols2">
+    <div class="panel"><h3>The digital picture</h3><p>The same RAW file with no film and no paper: the light as the sensor caught it. In both, the mid grey is put at 18 % of the picture’s white. It is not the camera’s own JPEG, which already has its maker’s contrast. The sensor holds more than is shown here, about 11.5 stops in a Canon EOS 600D. {{ev_conf:dxo}}</p></div>
+    <div class="panel"><h3>The numbers</h3><p><b>Contrast</b> is how many of the 255 levels of a picture one stop of light is worth, around the mid grey. <b>Range</b> is the stops of light between 5 % and 95 % of the way from a picture’s black to its white. Both are measured on what Enlarger prints, like HP5 Plus and like Portra 400. <b>Deepest black</b> is the density in the paper’s sheet. {{ev_ours}}</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="bw">
+  <h2 class="sec">For black-and-white film</h2>
+  <p class="lede">The amber line is the picture on the paper, the grey one what you compare it with. A steeper line is a harder picture. Where a line goes flat, light and shade are lost.</p>
+  {{bw}}
+</section>
+
+<section class="wrap" id="colour">
+  <h2 class="sec">For colour negatives</h2>
+  <p class="lede">A colour paper has three layers, for red, green and blue light, and Enlarger uses the curve of each. The harder the paper, the stronger the colours, because a colour is the difference between the layers.</p>
+  {{colour}}
+  <p class="muted">Slide film has no paper: the film itself is the picture.</p>
+</section>
+
+<section class="wrap" id="how">
+  <h2 class="sec">How it is worked out</h2>
+  <ol class="steps">
+    <li><b>Back to the light.</b> A film’s table is a finished print on its usual paper. Enlarger goes back through that paper’s curve, to the light that fell on it. {{ev_maker}}</li>
+    <li><b>Onto the new paper.</b> The same light goes through the curve of the paper you chose. Both papers are timed so that a mid grey stays a mid grey, as a printer would do it. {{ev_follows}}</li>
+    <li><b>The black</b> is as much lighter or deeper as the two papers’ densest blacks are apart. {{ev_maker}}</li>
+    <li><b>The grain</b> is the negative’s, so it goes through the new curve too. A harder paper shows more of it. {{ev_follows}}</li>
+    <li><b>The tint</b> comes last: warm, cool or cream. The makers give it in words, so how strong it is, is our estimate. We checked only its direction, against <a href="https://paperbase.xyz/">Paperbase</a>, the paper measurements of the Lens Media Lab at Yale. {{ev_follows}}</li>
+  </ol>
+  <div class="panel"><h3>For which films is it closest?</h3><p>For HP5 Plus and the six colour negatives from spektrafilm (Portra 160, 400 and 800, Ektar 100, Gold 200 and Pro 400H), because we know which paper their tables print on. For the others it is an approximation: their tables are finished looks, and we take them as printed on the usual paper.</p></div>
+</section>
+
+<section class="wrap" id="check">
+  <h2 class="sec">The check</h2>
+  <p class="lede">A paper’s sheet gives its contrast as one number, the ISO range R. A lower number is a harder paper. If we have read a curve well, the same number comes out of it.</p>
+  <div class="tblw"><table class="num checks"><thead><tr><th>Paper</th><th>R in the sheet</th><th>R from our curve</th><th>Deepest black</th><th>Range with HP5 Plus</th></tr></thead><tbody>{{checks}}</tbody></table></div>
+  <p class="muted">Most readings are within 10 of the sheet. Fomabrom is the exception: its drawing is a picture that we had to follow by hand, and it is softer than the sheet’s own table says. For Ektalure the sheet gives the range for other developers than the one its curve is drawn for. Two papers whose tones differ by less than about 5 levels of 255 cannot be told apart for certain.</p>
+</section>

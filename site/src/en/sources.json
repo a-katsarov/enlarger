@@ -1,0 +1,23 @@
+{
+ "kinds": {
+  "peer": ["Peer-reviewed", "A scientific article, checked by other scientists before it was published."],
+  "conf": ["Conference paper", "Presented at a scientific conference, by people who measured it themselves."],
+  "maker": ["Maker’s sheet", "The technical data sheet of the company that made the film or the paper."],
+  "ours": ["Measured by us", "Measured with a script, on scans of real film or on Enlarger’s own prints."],
+  "model": ["A model", "From somebody’s simulation of film. We have not measured it ourselves."],
+  "follows": ["Follows", "Worked out from the others. Not measured on its own."],
+  "other": ["Not reviewed", "A careful text that nobody has reviewed. Never the only ground for anything here."]
+ },
+ "list": [
+  {"id": "newson", "kind": "peer", "title": "Realistic Film Grain Rendering", "by": "A. Newson, N. Faraj, J. Delon, B. Galerne. Image Processing On Line 7, 2017, pages 165–183", "url": "https://doi.org/10.5201/ipol.2017.192", "took": "How a picture is made of grains, and the model of grains scattered at random."},
+  {"id": "dxo", "kind": "conf", "title": "An objective protocol for comparing the noise performance of silver halide film and digital sensor", "by": "F. Cao, F. Guichard, H. Hornung, R. Tessière (DxO Labs). Digital Photography VIII, SPIE, 2012", "url": "https://doi.org/10.1117/12.910113", "took": "How many stops four films and three cameras record, and how many a print shows."},
+  {"id": "hp5", "film": "hp5", "kind": "maker", "title": "HP5 Plus, Technical Information", "by": "ILFORD, file of June 2010, page 5", "url": "https://mail.kennethleegallery.com/pdf/HP5Plus.pdf", "took": "The film’s characteristic curve."},
+  {"id": "mgiv", "kind": "maker", "title": "MULTIGRADE IV RC, Fact Sheet", "by": "ILFORD, December 2001, page 2", "url": "https://pages.physics.wisc.edu/instructional/phys109/yoshi/Photography_Lab/ILFORD_Info/ILFORD_Multi_Grade_IV_RC.pdf", "took": "The paper’s curves and its ISO ranges, to check our reading."},
+  {"id": "trix", "film": "trix400", "kind": "maker", "title": "Tri-X 320 and 400 Films, F-4017", "by": "Kodak Alaris, February 2016, page 6", "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf", "took": "The granularity of Tri-X 400."},
+  {"id": "spektra", "kind": "model", "title": "spektrafilm", "by": "Andrea Volpato", "url": "https://github.com/andreavolpato/spektrafilm", "took": "The tones and colours of nine films, simulated from the makers’ data sheets."},
+  {"id": "patdavid", "kind": "model", "title": "Film emulation tables", "by": "Pat David", "url": "https://patdavid.net", "took": "The tones and colours of 53 films."},
+  {"id": "mfilm", "kind": "model", "title": "M-Film", "by": "HNGSeries", "url": "https://github.com/HNGSeries/mfilm-canon-film-simulation", "took": "The camera side, the tables as Enlarger uses them, the glow around lights and five films of its own model."},
+  {"id": "vitale", "kind": "other", "title": "Film Grain, Resolution and Fundamental Film Particles", "by": "Tim Vitale, version 24, August 2010", "url": "https://cool.culturalheritage.org/videopreservation/library/film_grain_resolution_and_perception_v24.pdf", "took": "The size of single crystals, which it cites from Kodak’s publication H-1."},
+  {"id": "paperbase", "kind": "other", "label": "Measured by a museum lab", "title": "Paperbase", "by": "Lens Media Lab, Institute for the Preservation of Cultural Heritage, Yale", "url": "https://paperbase.xyz/", "took": "Only a check that our paper tints lean the right way. Its numbers are for non-commercial use and are not in Enlarger."}
+ ]
+}

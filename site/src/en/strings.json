@@ -1,18 +1,30 @@
 {
  "nav": {
+  "home": "Home",
   "grain": "Grain",
   "films": "Films",
+  "papers": "Papers",
+  "science": "Science",
   "help": "Send scans",
   "download": "Download",
   "menu": "Pages"
  },
  "foot": {
-  "note": "Enlarger is not part of M-Film and was not made by its authors (HNGSeries). It is not affiliated with Canon, Kodak, Fujifilm, Ilford, CineStill or any other film maker; film names only describe the films the looks imitate.",
+  "note": "Enlarger’s films and papers are its own profiles, made to look similar to the products they name. They are not copies of them. The names are trade marks of their owners: Enlarger is not affiliated with Canon, Kodak, Fujifilm, Ilford, CineStill, Agfa, Foma or any other maker of film or paper. It is not part of M-Film either, and was not made by its authors (HNGSeries).",
   "source": "Source code",
   "licence": "GPL-3.0-or-later",
-  "credits": "Picture credits",
+  "credits": "Thanks and sources",
   "contact": "Contact",
   "lamp": "the red lamp is on"
+ },
+ "like": [
+  "similar to",
+  "Similar to"
+ ],
+ "own": "Enlarger’s own profile, made to look similar to the film it names. It is not a copy of it, and {brand} has no part in it.",
+ "photo": {
+  "bw": "The strings and the knobs of an electric guitar",
+  "colour": "A red violin in its open case"
  },
  "band": {
   "dark": "Dark",
@@ -345,11 +357,53 @@
  },
  "hidden": {
   "subject": "No scan shown: something in the picture could be recognised.",
-  "consent": "No scan shown: its photographer has not agreed to it.",
+  "consent": "No scan shown: we measured it, but have no permission to show it.",
   "unknown": "No scan shown yet: we are looking up its author and licence."
  },
  "others": " For some films the only scan we have is of another one, and then the label names it: {}.",
  "plus": "+ no scan",
  "untaken": "The size of the colour patches could not be measured: this scan's file keeps colour more coarsely than brightness.",
- "spectrum": "the distance from the scan: 0 is the same, up to 0.15 is close enough"
+ "spectrum": "the distance from the scan: 0 is the same, up to 0.15 is close enough",
+ "even": {
+  "label": "evened out",
+  "sharp": "A lab’s machine had sharpened this scan. It is shown as it was compared, at the sharpness of the film’s other scans.",
+  "soft": "This scan was softer than the film’s other scans. It is shown as it was compared, at their sharpness."
+ },
+ "origin": {
+  "print": [
+   "The makers’ own curves",
+   "ILFORD’s measured curve of the film, printed through its measured curve of a paper. What is light and what is dark in each colour still comes from M-Film.",
+   "maker:hp5"
+  ],
+  "spektrafilm": [
+   "spektrafilm, by Andrea Volpato",
+   "A simulation built from the makers’ data sheets. The negatives are printed on KODAK Portra Endura, and the slides are scanned as they are.",
+   "model:spektra"
+  ],
+  "lut": [
+   "Film emulations, by Pat David",
+   "Finished looks. The film and the paper cannot be told apart in them, and they do not say which paper that is.",
+   "model:patdavid"
+  ],
+  "look": [
+   "M-Film’s own model",
+   "Mixed to look like the film, not made from measurements of it. The weakest ground of the four.",
+   "model:mfilm"
+  ]
+ },
+ "paper": {
+  "neutral": "neutral",
+  "warm": "warm",
+  "cool": "slightly cool",
+  "brown": "brownish",
+  "white": "pure white",
+  "w_warm": "warm white",
+  "cream": "cream",
+  "gloss": "gloss",
+  "gloss_fibre": "gloss, fibre base",
+  "lustre_fibre": "fine lustre, fibre base",
+  "supergloss": "super gloss",
+  "kind_bw": "BLACK-AND-WHITE PAPER",
+  "kind_colour": "COLOUR PAPER"
+ }
 }

@@ -1,0 +1,16 @@
+{
+ "ilford-multigrade-iv-rc": {"says": "The usual paper: normal contrast, neutral.", "words": "neutral to slightly cool black on a bright white", "r": 110, "doc": "ILFORD, fact sheet, December 2001", "url": "https://pages.physics.wisc.edu/instructional/phys109/yoshi/Photography_Lab/ILFORD_Info/ILFORD_Multi_Grade_IV_RC.pdf"},
+ "ilford-multigrade-fb-classic": {"says": "Harder, and the grain shows more.", "words": "neutral tone on a white base", "r": 95, "doc": "ILFORD, October 2013", "url": "https://www.macodirect.de/media/pdf/e3/d1/16/MG1K20_datenblatt_e%20.pdf"},
+ "ilford-multigrade-fb-warmtone": {"says": "Warm all the way, with a deep black.", "words": "warm black on a warm white base", "r": 110, "doc": "ILFORD, 2010", "url": "https://macodirect.de/media/pdf/28/38/73/W1K10_datenblatt_e.pdf"},
+ "ilford-multigrade-rc-cooltone": {"says": "A little cool, with more contrast.", "words": "just cooler than neutral, on a cool white base", "r": 100, "doc": "ILFORD, December 2001", "url": "https://125px.com/docs/paper/ilford/CooltoneRC.pdf"},
+ "kodak-polymax-fine-art": {"says": "The deepest black of the nine.", "words": "neutral tone on a brilliant white", "r": 110, "doc": "Kodak, G-24, June 2005", "url": "https://125px.com/docs/paper/kodak/g24.pdf"},
+ "kodak-azo": {"says": "Gentle lights and a lighter black.", "words": "neutral black on white", "r": 110, "doc": "Kodak, G-10, 2005", "url": "https://125px.com/docs/paper/kodak/g10.pdf"},
+ "kodak-ektalure": {"says": "Brownish black on cream. The lightest black of all.", "words": "warm brown-black on a cream base", "r": null, "doc": "Kodak, G-9, November 1999", "url": "https://125px.com/docs/paper/kodak/g9.pdf"},
+ "agfa-multicontrast-classic": {"says": "The hardest of the nine, with a deep black.", "words": "neutral to warm black", "r": 100, "doc": "Agfa, The Black & White Manual", "url": "https://125px.com/docs/techpubs/agfa/agfa_bw_manual.pdf"},
+ "foma-fomabrom-variant": {"says": "Soft shadows and a lighter black.", "words": "neutral to medium warm; shown neutral here", "r": 90, "doc": "Foma, April 2025", "url": "https://foma.cz/en/fomabrom-variant"},
+ "kodak-portra-endura": {"says": "The usual paper: soft, made for portraits.", "words": "low contrast, for portraits", "doc": "Kodak, E-4021, September 2009", "url": "https://125px.com/docs/paper/kodak/e4021-200909.pdf"},
+ "kodak-supra-endura": {"says": "A little more contrast and colour.", "words": "slightly more contrast and saturation than Portra Endura", "doc": "Kodak, E-4021, September 2009", "url": "https://125px.com/docs/paper/kodak/e4021-200909.pdf"},
+ "kodak-endura-premier": {"says": "Hard, and the most colourful.", "words": "neutral from the lights to the shadows", "doc": "Kodak, E-4070, October 2011", "url": "https://125px.com/docs/paper/kodak/e4070.pdf"},
+ "kodak-ektacolor-edge": {"says": "More colour, but a lighter black.", "words": "a wide scale of tones", "doc": "Kodak, E-7020, April 2019", "url": "https://business.kodakmoments.com/sites/default/files/wysiwyg/pro/paper/E7020.pdf"},
+ "fujifilm-fujiflex": {"says": "Hard, with the deepest black of the five.", "words": "a mirror-like gloss, which a screen cannot show", "doc": "Fujifilm, AF3-0172U", "url": "https://asset.fujifilm.com/www/co/files/2020-02/bb9863e9f2584c3d59a8ab302e7e5d11/FUJIFLEX_AF3-0172U4.pdf"}
+}
