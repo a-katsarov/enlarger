@@ -348,7 +348,7 @@ void main() {
       expect(engine.developed[0].$1, '${root.path}/lib/009-2026-10-12/RAW/IMG_0902.CR2');
       expect(engine.developed[1].$1, startsWith('${root.path}/cache/raw/'));
       final o = engine.developed[0].$3;
-      expect((o.filmKey, o.ev, o.quality, o.filmNote), ('ektar100', 0.3, 90, 'KODAK Ektar 100'));
+      expect((o.filmKey, o.ev, o.quality, o.filmNote), ('ektar100', 0.3, 90, 'Enlarger, like KODAK Ektar 100'));
       // the RAW's own names, though frame 3 is read from a hash-named staged copy; no date stamp asked
       expect(engine.developed.map((d) => d.$3.frameName), ['IMG_0902.CR2', 'IMG_0903.CR2']);
       expect(engine.developed.map((d) => d.$3.ev), [0.3, -0.3], reason: 'each frame its own EV');

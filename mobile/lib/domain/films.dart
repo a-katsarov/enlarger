@@ -41,8 +41,15 @@ class Film {
     this.raw = const {},
   });
 
-  /// "KODAK Portra 400": what develop.py writes into the JPEG's EXIF description (darkroom.Film.title).
-  String get exifTitle => brand.isEmpty ? name : '$brand $name';
+  /// A film of the stock list, looking like the one it names; an own profile has no maker.
+  bool get stock => brand.isNotEmpty;
+
+  /// "KODAK Portra 400" (darkroom.Film.title)
+  String get title => stock ? '$brand $name' : name;
+
+  /// What goes into the JPEG's EXIF description: "Enlarger, like KODAK Portra 400", as the core writes it too; an own
+  /// profile's name (the desktop writes the name of its base film).
+  String get exifTitle => stock ? 'Enlarger, like $title' : name;
 
   /// "Kodak Portra 400": the title the window shows (app.js filmTitle).
   String get displayTitle =>
@@ -91,17 +98,24 @@ class FilmCatalog {
 
   Film? operator [](String key) => byKey[key] ?? own[key];
 
-  /// The stock film whose [Film.exifTitle] is [title] (a print's EXIF description), or null (develop.film_by_title).
-  /// A print on another paper than the usual one names it too: "ILFORD HP5 Plus on KODAK Ektalure".
+  /// The stock film a print's EXIF description ([title]) names, or null (develop.film_by_title): "Enlarger, like ILFORD
+  /// HP5 Plus", and on another paper than the usual one "… on a paper like KODAK Ektalure"; prints made before 0.4.0 say
+  /// only "ILFORD HP5 Plus".
   Film? byTitle(String title) {
     String norm(String s) => s.trim().split(RegExp(r'\s+')).join(' ').toLowerCase();
     var t = norm(title);
-    for (final p in papers.papers) {
-      final on = norm(' on ${p.brand} ${p.name}');
-      if (t.endsWith(' $on')) t = t.substring(0, t.length - on.length - 1);
+    if (t.startsWith(_like)) {
+      t = t.substring(_like.length).split(' on a paper like ').first;
+    } else {
+      for (final p in papers.papers) {
+        final on = norm(' on ${p.brand} ${p.name}');
+        if (t.endsWith(' $on')) t = t.substring(0, t.length - on.length - 1);
+      }
     }
-    return t.isEmpty ? null : films.where((f) => norm(f.exifTitle) == t).firstOrNull;
+    return t.isEmpty ? null : films.where((f) => norm(f.title) == t).firstOrNull;
   }
+
+  static const _like = 'enlarger, like ';
 
   bool knows(String key) => byKey.containsKey(key) || own.containsKey(key);
 

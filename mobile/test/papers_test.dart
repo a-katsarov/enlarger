@@ -43,8 +43,10 @@ void main() {
         expect({for (final p in list) p.kind}, hasLength(1));
       }
       for (final p in papers.papers) {
-        expect(['ilf', 'ksq', 'kbk', 'agf', 'fom', 'ken', 'fuj'], contains(p.box.layout), reason: p.key);
-        expect(p.box.line1, isNotEmpty, reason: p.key);
+        expect([p.box.line1, p.box.line2], everyElement(isNotEmpty), reason: p.key);
+        expect(p.box.mark, p.kind == PaperKind.colour ? 'RA-4' : anyOf('RC', 'FB'), reason: p.key);
+        expect(p.box.ground, isNot(p.box.ink), reason: p.key);
+        expect(p.box.band, isNot(p.box.bandInk), reason: p.key);
         for (final lang in ['en', 'bg']) {
           final l = lookupAppLocalizations(Locale(lang));
           expect(paperSays(l, p), isNotEmpty, reason: '$lang ${p.key}');
@@ -54,7 +56,11 @@ void main() {
       }
       expect(papers[ektalure]!.displayTitle, 'Kodak Ektalure');
       expect(papers[ektalure]!.box.ink, 0xFF2B1A0E);
-      expect(papers['ilford-multigrade-iv-rc']!.box.ink, 0xFF111111, reason: 'three digits');
+      expect(PaperBoxLook.fromJson({'ink': '#1a2'}).ink, 0xFF11AA22, reason: 'three digits');
+      // a paper without a box, or with a part of one: the plain package
+      final plain = Paper.fromJson({'key': 'x', 'kind': 'bw', 'brand': 'X', 'name': 'Y'})!.box;
+      expect((plain.line2, plain.mark, plain.ground, plain.band), ('', '', 0xFFE9E2D6, 0xFF1A1614));
+      expect(PaperBoxLook.fromJson({'band': 'red'}).band, 0xFF1A1614);
     });
 
     test('black-and-white films, C-41 ones too, have theirs, negatives theirs, slides none', () {
@@ -78,9 +84,17 @@ void main() {
     });
 
     test('a print\'s EXIF names the paper too: the film is found all the same', () {
+      expect(films.byTitle('Enlarger, like ILFORD HP5 Plus on a paper like KODAK Ektalure')?.key, 'hp5');
+      expect(films.byTitle('Enlarger, like KODAK Portra 400 on a paper like KODAK Endura Premier')?.key, 'portra400');
+      expect(films.byTitle('Enlarger, like KODAK Portra 400')?.key, 'portra400');
+      for (final f in films.films) {
+        expect(films.byTitle(f.exifTitle)?.key, f.key, reason: f.exifTitle);
+        // as prints made before 0.4.0 say it
+        expect(films.byTitle('${f.brand} ${f.name}')?.key, f.key, reason: f.title);
+      }
       expect(films.byTitle('ILFORD HP5 Plus on KODAK Ektalure')?.key, 'hp5');
       expect(films.byTitle('KODAK Portra 400 on KODAK Endura Premier')?.key, 'portra400');
-      expect(films.byTitle('KODAK Portra 400')?.key, 'portra400');
+      expect(films.byTitle('Enlarger, like nothing'), isNull);
       expect(films.byTitle('Portrait on a rock'), isNull);
     });
 

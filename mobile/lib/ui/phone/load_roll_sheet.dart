@@ -72,7 +72,6 @@ class _LoadRollSheetState extends State<LoadRollSheet> {
               filmKey: film.key,
               top: film.brand.isEmpty ? l.boxKindOwn.toUpperCase() : film.brand.toUpperCase(),
               exposures: _picked.isEmpty ? null : _picked.length,
-              height: 96,
               onTap: () => _chooseFilm(context),
             )
           else

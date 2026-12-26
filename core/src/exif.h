@@ -35,7 +35,7 @@ struct RawTags {
 RawTags read_raw_tags(const std::string& path);
 
 // develop.py exif_for() + the pixel size: "Exif\0\0" + a TIFF, ready for an APP1 marker.
-// description = the film (develop.py: film.title); when_fallback "YYYY-MM-DD HH:MM:SS"
+// description = what the print is like (engine.cpp); when_fallback "YYYY-MM-DD HH:MM:SS"
 // (the RAW's mtime) is used when the RAW has no DateTime.
 std::vector<uint8_t> make_exif(const RawTags& src, const std::string& description,
                                const std::string& software, const std::string& when_fallback,

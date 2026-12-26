@@ -26,6 +26,7 @@ import '../ui_state.dart';
 import '../widgets/common.dart' show CheckState;
 import '../widgets/film_box.dart';
 import '../widgets/icons.dart';
+import '../widgets/similar_to.dart';
 import 'paper_sheet.dart';
 import 'print_sheet.dart';
 import 'roll_sheet.dart';
@@ -128,7 +129,7 @@ class _RollRow extends StatelessWidget {
     final count = c.scan!.rolls.length;
     final tag = BoxChip('${l.rollCount(count)} ▾', filmKey: film?.key ?? r.film, filled: true);
     return SizedBox(
-      height: 106,
+      height: FilmBox.heightOf(context),
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(
           child: FilmBox(
@@ -141,7 +142,7 @@ class _RollRow extends StatelessWidget {
               if (overridden) BoxChip(l.otherFilmTag, filmKey: film?.key ?? r.film),
               tag,
             ],
-            semanticLabel: l.rollBoxLabel(r.label, film?.displayTitle ?? r.film, count),
+            semanticLabel: l.rollBoxLabel(r.label, film == null ? r.film : likeFilm(l, film), count),
             onTap: () => openRolls(context),
           ),
         ),

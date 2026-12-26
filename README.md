@@ -5,7 +5,7 @@
 <h1 align="center">Enlarger</h1>
 
 <p align="center">Develops M-Film rolls at the full resolution of the RAW files, on the computer and on the phone,<br>
-  with each film's colours and its grain, measured from scans of the real film.</p>
+  to look like the film you chose, with grain measured from scans of the real film.</p>
 
 <p align="center">
   <a href="https://github.com/a-katsarov/enlarger/actions/workflows/checks.yml"><img src="https://github.com/a-katsarov/enlarger/actions/workflows/checks.yml/badge.svg?branch=master" alt="Checks"></a>
@@ -26,7 +26,10 @@
 [M-Film](https://github.com/HNGSeries/mfilm-canon-film-simulation) is a film simulation for Canon EOS cameras running
 Magic Lantern; Enlarger develops its rolls from the camera's memory card.
 
-![The desktop window: three rolls as their film boxes, a frame of the Kodak Portra 400 roll on the easel, the darkroom timer, and the roll's frames below](docs/images/desktop-enlarger.webp)
+![The desktop window: three rolls as film boxes marked "similar to" the film they name, a frame of the roll like Ilford HP5 Plus on the easel, the darkroom timer and the paper on the right, and the roll's frames below](docs/images/desktop-enlarger.webp)
+
+Every film and paper in Enlarger is a profile of its own, made to look **similar to** the product it names. None of them
+is a copy of it, and the makers have no part in Enlarger.
 
 ## Film grain
 
@@ -60,13 +63,13 @@ says how to send them, and [docs/film-scans/status.md](docs/film-scans/status.md
 - Each frame is developed from its RAW file at the RAW's full resolution: 5184 × 3456 on an 18 MP Canon, where the
   camera reaches 2592 × 1728 at most. A roll is developed with the film it was shot on, read from the roll log the
   camera writes.
-- 68 films: colour negative, slide, black and white, and cinema film.
+- 68 films, each similar to a real one: colour negative, slide, black and white, and cinema film.
 - The frame on the easel shows its print as the film will make it. The timer works as in a darkroom: a brighter
   print (+) takes half the time, a darker one (−) twice as long, and *Whole roll* sets an EV for all of the roll.
-- 14 photographic papers. A roll can be printed on another paper than its film's usual one: nine for black and white
-  (ILFORD MULTIGRADE, KODAK, AGFA, FOMA) and five for colour negatives (KODAK, FUJIFILM), each by its maker's published
-  curves: its contrast, the depth of its black and, in black and white, its tone. A real print also depends on the
-  developer and the darkroom, so this is an approximation.
+- 14 photographic papers, each similar to a real one. A roll can be printed on another paper than its film's usual one:
+  nine for black and white (like papers of ILFORD, KODAK, AGFA and FOMA) and five for colour negatives (like papers of
+  KODAK and FUJIFILM), by the curves their makers published: the contrast, the depth of the black and, in black and white,
+  the tone. A real print also depends on the developer and the darkroom, so this is an approximation.
 - A roll can be developed as another film. Own profiles are a stock film with one's changes: the grain, the
   halation, the softness, the white balance, or a `.cube` LUT in place of the film's colours.
 - Extras: dust and hairs, the film border, the date in the corner, a contact sheet of the roll, and a copy of the
@@ -74,8 +77,8 @@ says how to send them, and [docs/film-scans/status.md](docs/film-scans/status.md
 - The rolls come from a card in the computer, the photos folder, a card reader on the phone, or a camera on a USB
   cable, which is only read. Photos from cameras without M-Film (Canon, Sony, Nikon, Olympus/OM System, Panasonic
   Lumix, Pentax, Leica, DNG) can be loaded by hand as a roll of a chosen film.
-- The camera's EXIF is kept (the camera, the lens, the exposure, the date and the GPS), and the film is written to
-  the description.
+- The camera's EXIF is kept (the camera, the lens, the exposure, the date and the GPS), and the
+  description says which film and paper the print is like: `Enlarger, like ILFORD HP5 Plus`.
 - On the phone, developing goes on with the screen locked, and the prints show up in the gallery.
 - The window looks for a new version on GitHub and installs it only when its SHA-256 and its minisign signature
   check out. On the phone, the store the app came from updates it.
@@ -94,7 +97,9 @@ says how to send them, and [docs/film-scans/status.md](docs/film-scans/status.md
   </tr>
 </table>
 
-The pictures are of the app itself, with made-up landscapes in place of real photos.
+![Choosing a paper on the computer: the frame printed large on the chosen paper, and the nine black-and-white papers with the same frame on each](docs/images/desktop-papers.webp)
+
+The pictures are of the app itself. The guitar is a photo of our own, developed in it; the landscapes on the phone are made up.
 
 ## Install
 
@@ -200,5 +205,6 @@ GPL; its source files carry no licence notice that limits them to one version of
   `OFL-SofiaSans.txt`, which covers Sofia Sans Condensed too, `OFL-OverpassMono.txt` and `OFL-Oswald.txt`).
 
 This project is not part of M-Film and was not made by its authors (HNGSeries). It is not affiliated with Canon,
-Kodak, Fujifilm, Ilford, CineStill or any other film maker; film names are used only to describe the films the
-looks imitate.
+Kodak, Fujifilm, Ilford, CineStill, Agfa, Foma or any other maker of film or paper. The names of films and papers are
+trade marks of their owners, used only to say which product a profile is similar to; the profiles are Enlarger's own and
+not copies of the products.

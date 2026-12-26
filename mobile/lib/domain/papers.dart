@@ -14,12 +14,13 @@ import 'films.dart';
 /// For black-and-white film, or for a colour negative.
 enum PaperKind { mono, colour }
 
-/// How a paper's box looks (our own drawing, words and colours only): each maker's arrangement, two lines, four
-/// colours (ARGB).
+/// How a paper's box looks. One package of our own for all of them, as the films have theirs: two lines of the name,
+/// a mark (RC or FB, the base; RA-4, the process), and four colours (ARGB) that recall the maker's.
 class PaperBoxLook {
-  final String layout, line1, line2;
-  final int ground, ink, a, b;
-  const PaperBoxLook({this.layout = '', this.line1 = '', this.line2 = '', this.ground = 0xFFF3F1EC, this.ink = 0xFF111111, this.a = 0xFF23509A, this.b = 0xFFE9C93A});
+  final String line1, line2, mark;
+  final int ground, ink, band, bandInk;
+  const PaperBoxLook(
+      {this.line1 = '', this.line2 = '', this.mark = '', this.ground = 0xFFE9E2D6, this.ink = 0xFF1A1614, this.band = 0xFF1A1614, this.bandInk = 0xFFFFFFFF});
 
   static int _colour(Object? v, int def) {
     var s = '$v'.replaceFirst('#', '');
@@ -31,13 +32,13 @@ class PaperBoxLook {
   factory PaperBoxLook.fromJson(Map<String, dynamic> j) {
     const d = PaperBoxLook();
     return PaperBoxLook(
-      layout: '${j['layout'] ?? ''}',
       line1: '${j['line1'] ?? ''}',
       line2: '${j['line2'] ?? ''}',
+      mark: '${j['mark'] ?? ''}',
       ground: _colour(j['ground'], d.ground),
       ink: _colour(j['ink'], d.ink),
-      a: _colour(j['a'], d.a),
-      b: _colour(j['b'], d.b),
+      band: _colour(j['band'], d.band),
+      bandInk: _colour(j['band_ink'], d.bandInk),
     );
   }
 }

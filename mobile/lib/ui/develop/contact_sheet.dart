@@ -50,7 +50,10 @@ Future<String?> makeContactSheet(EnlargerController c, Roll r, String dir, AppLo
     '${prints.length}/${r.exposures}',
     day(l, r.loaded),
   ].where((s) => s.isNotEmpty).join(' · ');
-  canvas.drawParagraph(text(title, 34, const ui.Color(0xFFE89A3C), width: w - 2 * gap), ui.Offset(gap, 38));
+  // one line: a long one (a film on another paper) is written smaller
+  final wide = w - 2 * gap;
+  final long = text(title, 34, const ui.Color(0xFFE89A3C), width: 20000).maxIntrinsicWidth;
+  canvas.drawParagraph(text(title, long > wide ? 34 * wide / long * .99 : 34, const ui.Color(0xFFE89A3C), width: wide), ui.Offset(gap, 38));
   for (var i = 0; i < prints.length; i++) {
     final f = prints[i];
     final x = gap + (i % cols) * (cellW + gap), y = head + (i ~/ cols) * (cellH + numH);

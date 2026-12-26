@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
-// The lid of a film's box (style A2 of “Rolls: proposals”, R1b-box-band.dc.html): the maker, the film's
+// The lid of a film's box (style A2 of “Rolls: proposals”, R1b-box-band.dc.html): “similar to”, the maker, the film's
 // short name, its speed large, and a band across it with the kind of film · 135-N · ISO n/n°. Drawn in
 // the box's colours, with no maker's logo or lettering. Wherever there is a roll or a film: the roll on
 // the enlarger, the list of rolls, the choice of film.
@@ -14,6 +14,7 @@ import '../../domain/profiles.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../ui_state.dart';
+import 'similar_to.dart';
 
 /// A box's colours: lid, ink on the lid, band, ink on the band.
 class BoxColors {
@@ -167,7 +168,6 @@ class FilmBox extends StatelessWidget {
   final String top;
   final List<Widget> tags;
   final int? exposures;
-  final double height;
 
   /// A thin red ring around it: the film chosen.
   final bool chosen;
@@ -184,7 +184,6 @@ class FilmBox extends StatelessWidget {
     required this.top,
     this.tags = const [],
     this.exposures,
-    this.height = 106,
     this.chosen = false,
     this.onTap,
     this.onLongPress,
@@ -192,11 +191,16 @@ class FilmBox extends StatelessWidget {
     this.colors,
   });
 
+  /// How tall a lid is: its three lines (“similar to”, the maker, the name) grow with the text, the band does not.
+  static double heightOf(BuildContext context) => 62 + MediaQuery.textScalerOf(context).scale(56);
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final f = film;
     final c = colors ?? boxColorsIn(context, f?.key ?? filmKey);
+    // a film of the stock list looks like the one it names; an own profile is only itself
+    final similar = f != null && f.stock;
     const cond = TextStyle(fontFamily: F.cond, fontWeight: FontWeight.w800, height: 1);
     final name = f != null ? boxName(f) : filmKey.toUpperCase();
     final iso = f != null && f.iso > 0 ? '${f.iso}' : '?';
@@ -204,7 +208,7 @@ class FilmBox extends StatelessWidget {
     // printed cardboard (variant Б): nearly square corners, light from the top left, a fine paper grain, a thin edge
     final radius = BorderRadius.circular(3);
     Widget box = Container(
-      height: height,
+      height: heightOf(context),
       decoration: BoxDecoration(
         color: c.lid,
         borderRadius: radius,
@@ -223,21 +227,21 @@ class FilmBox extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 9, 12, 0),
+          padding: EdgeInsets.fromLTRB(12, similar ? 8 : 13, 12, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(
-              height: 18,
-              child: Row(children: [
-                Expanded(
-                  child: Text(top,
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (similar) SimilarTo(size: 11.5, color: c.ink.withValues(alpha: .8)),
+                  Text(top,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontFamily: F.sans, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 2, color: c.ink)),
-                ),
-                for (final t in tags) Padding(padding: const EdgeInsets.only(left: 6), child: t),
-              ]),
-            ),
-            const SizedBox(height: 2),
+                      style: TextStyle(fontFamily: F.sans, fontWeight: FontWeight.w800, fontSize: 10, height: 1.35, letterSpacing: 2, color: c.ink)),
+                ]),
+              ),
+              for (final t in tags) Padding(padding: const EdgeInsets.only(left: 6), child: t),
+            ]),
+            SizedBox(height: similar ? 1 : 3),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(
                 child: Padding(

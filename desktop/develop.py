@@ -373,12 +373,15 @@ def _print_title(p):
 
 
 def film_by_title(desc, film_list):
-    """The film whose title (BRAND Name, as develop.py writes it) the description is, or None."""
-    d = " ".join(desc.split()).casefold()
+    """The film a print's description names, or None: "Enlarger, like BRAND Name", with " on a paper like BRAND Name"
+    after it for another paper than the usual one. Up to 0.3.7 the description was "BRAND Name" alone."""
+    d = " ".join(desc.split()).casefold().removeprefix("enlarger, like ")
     if not d:
         return None
+    papers = [f"{p['brand']} {p['name']}".casefold() for p in darkroom.papers()]
     for f in film_list:
-        if f"{f['brand']} {f['name']}".casefold() == d:
+        name = f"{f['brand']} {f['name']}".casefold()
+        if d == name or d.startswith(name + " on a paper like ") or d in {f"{name} on {p}" for p in papers}:
             return f["key"]
     return None
 
@@ -1009,13 +1012,13 @@ def main(argv=None):
         if keep and where:
             keep_logs(card, a.out, r)
         if a.contact_sheet:
-            name = f"{film['brand']} {film['name']}"
+            name = f"like {film['brand']} {film['name']}"
             if a.profile_name:
                 name = f"{a.profile_name} ({name})"
             elif a.lut:
                 name += f"  ·  LUT {Path(a.lut).stem}"
             if paper:
-                name += f"  ·  {paper['brand']} {paper['name']}"
+                name += f"  ·  on a paper like {paper['brand']} {paper['name']}"
             caption = f"{d.name[:3]}  ·  {name}  ·  {d.name[4:14]}"      # the day, without a -2
             # one for each folder the prints go to; with nothing to develop, the main version's again
             into = sorted(set(where.values())) or [v.path for v in [main_version(had, tag)] if v]

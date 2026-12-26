@@ -45,8 +45,9 @@ the RAW files** (5184 × 3456 on an 18 MP Canon). The camera reaches 2592 × 172
   again after new rolls. Without `--film`, a roll developed only as another film counts as developed.
 - The command line only reads the card; nothing is written to it. The window can rewind a roll in the camera and
   delete rewound or damaged rolls, but only when asked to and after a confirmation (see below).
-- EXIF: the camera, the lens, the exposure, the date and the GPS are taken from the RAW file, and the film is
-  written to the description.
+- EXIF: the camera, the lens, the exposure, the date and the GPS are taken from the RAW file, and the
+  description says what the print is like: `Enlarger, like ILFORD HP5 Plus`, then ` on a paper like KODAK Ektalure`. The
+  descriptions of 0.3.7 and older are still read.
 - 3 frames at a time, about 12 s per frame and about 1.5 GB of memory for each. `--jobs` changes this, and
   `--speed light | medium | fast` works it out from the CPUs and the free memory instead (light: one frame, the
   computer stays free for other work; fast: all of it).
@@ -111,7 +112,12 @@ in its window. A click opens *On which paper?*: the papers for the film's kind (
 colour negatives), each box with the frame printed on that paper, and the one picked large, with its contrast, the depth
 of its black, its tone and a test strip. The choice is the roll's, as the film's is, and holds while the source is open;
 on another paper than the usual one the roll is a new one to develop, into a folder of its own. A slide has no paper.
+The box is a package of our own, the same for all papers, in the colours of each one's maker (`box` in `papers.json`).
 How a paper is simulated is in [core/README.md](../core/README.md#photographic-papers).
+
+**The names.** Every film and paper is a profile of Enlarger's own, similar to the product it names, not that product. So
+“similar to” stands over the name on the boxes and in the titles (`LIKE()` in `app.js`), and in a sentence it is “like
+Kodak Portra 400” (`likeFilm`). Keep both in new texts, and never write that something is a copy or an imitation of a product.
 
 **Own profiles.** The stock films never change. A profile of one's own is a stock film as its base with one's
 changes: a name (it may be a film's), optionally a `.cube` file (Adobe Cube LUT 1.0, as DaVinci Resolve writes it:

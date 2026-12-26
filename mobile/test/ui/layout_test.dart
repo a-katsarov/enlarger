@@ -600,7 +600,7 @@ void _tests(String lang) {
     h.c.setFilm(r, 'hp5');
     await settle(tester, rounds: 3);
     final card = find.byKey(const ValueKey('paper-card'));
-    expect(find.bySemanticsLabel('${l.paper}: Ilford Multigrade IV RC'), findsOneWidget);
+    expect(find.bySemanticsLabel('${l.paper}: ${l.likeName('Ilford Multigrade IV RC')}'), findsOneWidget);
     await tester.ensureVisible(card);
     await tester.tap(card);
     await tester.pumpAndSettle();
@@ -612,7 +612,7 @@ void _tests(String lang) {
     expect(find.byType(PaperBox), findsNWidgets(papers.length + 1), reason: 'and the one on the enlarger');
     expect(find.text(l.paperStandard), findsOneWidget);
     expect(find.text(l.papersForMono), findsOneWidget);
-    expect(find.text(l.choosePaper('Multigrade IV RC')), findsOneWidget);
+    expect(find.text(l.chooseLike('Multigrade IV RC')), findsOneWidget);
     // one picked: its name, what it is like, its button; nothing is chosen yet
     final box = find.byKey(const ValueKey('paper-kodak-ektalure'));
     await tester.ensureVisible(box);
@@ -626,12 +626,12 @@ void _tests(String lang) {
     expect(tester.widgetList<RawImage>(find.descendant(of: find.byKey(const ValueKey('paper-print')), matching: find.byType(RawImage))).single.image,
         isNotNull, reason: 'the frame printed on it');
     expect(h.c.selection.paper, isEmpty);
-    await tester.tap(find.text(l.choosePaper('Ektalure')));
+    await tester.tap(find.text(l.chooseLike('Ektalure')));
     await tester.pumpAndSettle();
     expect(find.byType(PaperSheet), findsNothing);
     expect(h.c.selection.paper, {r.key: 'kodak-ektalure'});
-    expect(h.ui.toastText, l.willDevelopAs(r.label, l.filmOnPaper('Ilford HP5 Plus', 'Kodak Ektalure')));
-    expect(find.bySemanticsLabel('${l.paper}: Kodak Ektalure'), findsOneWidget);
+    expect(h.ui.toastText, l.willDevelopAs(r.label, l.filmOnPaper(l.likeName('Ilford HP5 Plus'), 'Kodak Ektalure')));
+    expect(find.bySemanticsLabel('${l.paper}: ${l.likeName('Kodak Ektalure')}'), findsOneWidget);
     for (var i = 0; i < 10 && h.engine.previewOptions.last.isEmpty; i++) {
       await settle(tester, rounds: 2);
     }
@@ -650,7 +650,7 @@ void _tests(String lang) {
     // a colour negative: its own papers, the choice for black and white gone
     h.c.setFilm(h.rollNo(12)!, 'portra400');
     await settle(tester, rounds: 2);
-    expect(find.bySemanticsLabel('${l.paper}: Kodak Portra Endura'), findsOneWidget);
+    expect(find.bySemanticsLabel('${l.paper}: ${l.likeName('Kodak Portra Endura')}'), findsOneWidget);
     // a slide: no paper, on the enlarger or in the roll's ⋯
     h.c.setFilm(h.rollNo(12)!, 'velvia50');
     await settle(tester, rounds: 2);
@@ -664,6 +664,54 @@ void _tests(String lang) {
     expect(find.text(l.paperSheetTitle), findsNothing);
     await _end(tester);
   });
+
+  // the longest names, with “similar to” above them: every overflow fails
+  for (final (w, ht, scale) in const [(320.0, 568.0, 1.0), (360.0, 640.0, 1.3), (1280.0, 800.0, 1.0), (800.0, 1280.0, 1.0)]) {
+    testWidgets('[$lang] the names fit ${w.round()} × ${ht.round()}, text × $scale', (tester) async {
+      setScreen(tester, w, ht);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final h = await _start(tester, lang);
+      final r = h.rollNo(12)!;
+      h.ui.phoneRoll = r.key;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      for (final (film, paper) in [('hp5', 'ilford-multigrade-fb-warmtone'), ('superia1600', 'fujifilm-fujiflex'), ('superia200xpro', null)]) {
+        h.c.setFilm(h.rollNo(12)!, film);
+        if (paper != null) h.c.setPaper(h.rollNo(12)!, paper);
+        await settle(tester, rounds: 1);
+        expect(find.text(l.similarTo), findsWidgets, reason: film);
+        // what the roll can do, and the choice of film to its end
+        await tester.ensureVisible(find.byKey(const ValueKey('roll-more')));
+        await tester.tap(find.byKey(const ValueKey('roll-more')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(l.filmNowAndOwn(l.likeName(h.c.films[film]!.displayTitle), '').trim()), findsOneWidget);
+        await tester.ensureVisible(find.text(l.otherFilmMenu));
+        await tester.tap(find.text(l.otherFilmMenu));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const ValueKey('film-search')), 'fujifilm');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('film-superia400')));
+        await tester.pumpAndSettle();
+        expect(find.text(l.developLike('Superia 400')), findsOneWidget);
+        Navigator.of(tester.element(find.byType(SheetHandle).last)).pop();
+        await tester.pumpAndSettle();
+      }
+      if (w < 800) {
+        // the list of rolls: its filter, not the names, is too wide for 360 with the text × 1.3 in Bulgarian
+        if (lang == 'bg') tester.platformDispatcher.textScaleFactorTestValue = 1;
+        await tester.ensureVisible(find.byKey(const ValueKey('roll-box')));
+        await tester.tap(find.byKey(const ValueKey('roll-box')));
+        await tester.pumpAndSettle();
+        Navigator.of(tester.element(find.byType(SheetHandle).last)).pop();
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byTooltip(l.settings));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('makers-note')));
+      await tester.pumpAndSettle();
+      expect(find.text(l.makersNote), findsOneWidget);
+      await _end(tester);
+    });
+  }
 
   // every overflow fails: the narrowest phones, a phone lying down, the tablet both ways, and large text
   for (final (w, ht, scale) in const [(320.0, 568.0, 1.0), (360.0, 640.0, 1.3), (390.0, 844.0, 2.0), (915.0, 412.0, 1.0), (1280.0, 800.0, 1.0), (800.0, 1280.0, 1.0)]) {

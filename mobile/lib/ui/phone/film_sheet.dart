@@ -15,6 +15,7 @@ import '../theme.dart';
 import '../ui_state.dart';
 import '../widgets/film_box.dart';
 import '../widgets/icons.dart';
+import '../widgets/similar_to.dart';
 import 'profile_screen.dart';
 import 'sheet.dart';
 
@@ -82,7 +83,7 @@ class _FilmSheetState extends State<FilmSheet> {
         if (s.film.containsKey(r.key)) c.setFilm(r, null);
       } else if (picked != s.filmOf(r) || !s.film.containsKey(r.key)) {
         c.setFilm(r, picked);
-        u.ui.toast(l.willDevelopAs(r.label, pickedFilm.displayTitle));
+        u.ui.toast(l.willDevelopAs(r.label, developedAs(l, pickedFilm)));
       }
       u.ui.touch();
       Navigator.of(context).maybePop();
@@ -104,8 +105,8 @@ class _FilmSheetState extends State<FilmSheet> {
               own == null
                   ? TextSpan(text: l.filmUnknownWarning(r.film))
                   : TextSpan(children: [
-                      TextSpan(text: l.filmWarningBefore),
-                      TextSpan(text: own.displayTitle.replaceFirst(RegExp(r'^\S+\s'), ''), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      TextSpan(text: own.stock ? l.filmWarningBefore : l.filmWarningBeforeOwn),
+                      TextSpan(text: shortTitle(own), style: const TextStyle(fontWeight: FontWeight.w700)),
                       TextSpan(text: l.filmWarningAfter),
                     ]),
               style: const TextStyle(fontSize: 13, height: 1.5, color: C.noteInk),
@@ -173,7 +174,7 @@ class _FilmSheetState extends State<FilmSheet> {
                           if (f.key == r?.film) BoxChip(l.inTheCamera, filmKey: f.key, filled: true),
                           BoxChip(boxProcess(l, f), filmKey: f.key),
                         ],
-                        semanticLabel: '${f.displayTitle}${f.key == r?.film ? ', ${l.inTheCamera}' : ''}',
+                        semanticLabel: '${likeFilm(l, f)}${f.key == r?.film ? ', ${l.inTheCamera}' : ''}',
                         onTap: () => setState(() => _picked = f.key),
                         onLongPress: FilmProfile.isProfile(f.key) ? () => openProfile(context, c.profile(f.key)) : null,
                       );
@@ -185,8 +186,12 @@ class _FilmSheetState extends State<FilmSheet> {
             pickedFilm == null
                 ? l.chooseAFilm
                 : r == null
-                    ? l.chooseThisFilm(shortTitle(pickedFilm))
-                    : (back && s.film.containsKey(r.key) ? l.backToOwnFilm(pickedFilm.displayTitle) : l.developWith(shortTitle(pickedFilm))),
+                    ? (pickedFilm.stock ? l.chooseLike(shortTitle(pickedFilm)) : l.chooseThisFilm(pickedFilm.name))
+                    : back && s.film.containsKey(r.key)
+                        ? (pickedFilm.stock ? l.backToOwnFilm(pickedFilm.displayTitle) : l.backToOwnProfile(pickedFilm.name))
+                        : pickedFilm.stock
+                            ? l.developLike(shortTitle(pickedFilm))
+                            : l.developWith(pickedFilm.name),
             key: const ValueKey('film-apply'),
             onTap: pickedFilm == null ? null : apply,
           ),
@@ -208,7 +213,7 @@ class _FilmList extends StatelessWidget {
       return GridView.builder(
         shrinkWrap: true,
         padding: const EdgeInsets.all(4),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 230, mainAxisExtent: 106, crossAxisSpacing: 10, mainAxisSpacing: 10),
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 230, mainAxisExtent: FilmBox.heightOf(context), crossAxisSpacing: 10, mainAxisSpacing: 10),
         itemCount: count,
         itemBuilder: item,
       );
@@ -222,9 +227,6 @@ class _FilmList extends StatelessWidget {
     );
   }
 }
-
-/// A film's name without its maker ('Kodak Ektar 100' -> 'Ektar 100'); an own profile's as it is.
-String shortTitle(Film f) => f.brand.isEmpty ? f.name : f.displayTitle.replaceFirst(RegExp(r'^\S+\s'), '');
 
 class _Chip extends StatelessWidget {
   final String label;

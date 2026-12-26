@@ -159,7 +159,7 @@ void main() {
     test('prints right in the roll\'s folder stay there: completed and replaced in place, never written over', () async {
       final t = await card(3);
       final old = await print('$roll/IMG_0001.jpg', desc: 'KODAK Portra 400', when: '2026:12:05 10:01:00');
-      await print('$roll/IMG_0002.jpg', desc: 'ILFORD HP5 Plus', when: '2026:12:05 10:02:00');
+      await print('$roll/IMG_0002.jpg', desc: 'Enlarger, like ILFORD HP5 Plus on a paper like KODAK Ektalure', when: '2026:12:05 10:02:00');
       await print('$roll/$roll-contact.jpg');
       final was = old.readAsBytesSync();
       var r = await scanOne(t);

@@ -381,6 +381,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unknownFilm => 'Unknown film';
 
   @override
+  String get similarTo => 'similar to';
+
+  @override
+  String likeName(String name) {
+    return 'like $name';
+  }
+
+  @override
+  String onPaperLike(String paper) {
+    return 'on a paper like $paper';
+  }
+
+  @override
+  String chooseLike(String name) {
+    return 'Choose “like $name”';
+  }
+
+  @override
+  String developLike(String film) {
+    return 'Develop like $film';
+  }
+
+  @override
+  String get makersNote =>
+      'Enlarger’s films and papers are its own profiles, made to look similar to the products they name. They are not copies of them. Enlarger is not affiliated with their makers, and the names are trade marks of their owners.';
+
+  @override
   String asFilm(String film) {
     return 'as $film';
   }
@@ -836,7 +863,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String willDevelopAs(String roll, String film) {
-    return 'Roll $roll will be developed as $film.';
+    return 'Roll $roll will be developed $film.';
   }
 
   @override
@@ -1149,8 +1176,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alreadyRewoundShort => 'already rewound';
 
   @override
+  String backToOwnProfile(String film) {
+    return '$film again';
+  }
+
+  @override
   String backToOwnFilm(String film) {
-    return 'Back to $film';
+    return 'Like $film again';
   }
 
   @override
@@ -1317,7 +1349,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get filmWarningBefore => 'The camera shot with the settings for ';
+  String get filmWarningBefore =>
+      'The camera shot with the settings for a film like ';
+
+  @override
+  String get filmWarningBeforeOwn => 'The roll was loaded with ';
 
   @override
   String get filmWarningAfter =>
@@ -2143,19 +2179,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paper => 'Paper';
 
   @override
+  String get paperBandMono => 'Black-and-white paper';
+
+  @override
+  String get paperBandColour => 'Colour paper';
+
+  @override
   String get paperSheetTitle => 'On which paper?';
 
   @override
   String get paperStandard => 'standard';
 
   @override
-  String choosePaper(String name) {
-    return 'Choose $name';
-  }
-
-  @override
   String filmOnPaper(String film, String paper) {
-    return '$film on $paper';
+    return '$film on a paper like $paper';
   }
 
   @override

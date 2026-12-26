@@ -299,6 +299,43 @@
   "inCameraRewind": "In the camera · rewind",
   "rewindTip": "Rewind the roll, as in the camera",
   "unknownFilm": "Unknown film",
+  "similarTo": "similar to",
+  "@similarTo": {
+    "description": "A small caption of its own above the maker and the name of a film or a paper: the profile looks similar to it."
+  },
+  "likeName": "like {name}",
+  "@likeName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onPaperLike": "on a paper like {paper}",
+  "@onPaperLike": {
+    "placeholders": {
+      "paper": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseLike": "Choose “like {name}”",
+  "@chooseLike": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "developLike": "Develop like {film}",
+  "@developLike": {
+    "placeholders": {
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "makersNote": "Enlarger’s films and papers are its own profiles, made to look similar to the products they name. They are not copies of them. Enlarger is not affiliated with their makers, and the names are trade marks of their owners.",
   "asFilm": "as {film}",
   "@asFilm": {
     "placeholders": {
@@ -732,8 +769,9 @@
     }
   },
   "noSuchFilm": "No such film.",
-  "willDevelopAs": "Roll {roll} will be developed as {film}.",
+  "willDevelopAs": "Roll {roll} will be developed {film}.",
   "@willDevelopAs": {
+    "description": "film: “like Kodak Portra 400”, or “as My film” for an own profile",
     "placeholders": {
       "roll": {
         "type": "String"
@@ -992,7 +1030,15 @@
   },
   "again": "Again",
   "alreadyRewoundShort": "already rewound",
-  "backToOwnFilm": "Back to {film}",
+  "backToOwnProfile": "{film} again",
+  "@backToOwnProfile": {
+    "placeholders": {
+      "film": {
+        "type": "String"
+      }
+    }
+  },
+  "backToOwnFilm": "Like {film} again",
   "@backToOwnFilm": {
     "placeholders": {
       "film": {
@@ -1123,7 +1169,8 @@
       }
     }
   },
-  "filmWarningBefore": "The camera shot with the settings for ",
+  "filmWarningBefore": "The camera shot with the settings for a film like ",
+  "filmWarningBeforeOwn": "The roll was loaded with ",
   "filmWarningAfter": ". With another film the result will not look as true.",
   "folderOfChoice": "Folder of your choice…",
   "folderOfChoiceSub": "A copy of a card, or a folder with DCIM",
@@ -1758,20 +1805,14 @@
   "@paper": {
     "description": "The photographic paper the roll is printed on"
   },
+  "paperBandMono": "Black-and-white paper",
+  "paperBandColour": "Colour paper",
   "paperSheetTitle": "On which paper?",
   "paperStandard": "standard",
   "@paperStandard": {
     "description": "Mark on the paper the film is printed on when none is chosen"
   },
-  "choosePaper": "Choose {name}",
-  "@choosePaper": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "filmOnPaper": "{film} on {paper}",
+  "filmOnPaper": "{film} on a paper like {paper}",
   "@filmOnPaper": {
     "description": "A film printed on another paper than the standard one",
     "placeholders": {

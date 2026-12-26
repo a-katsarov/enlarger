@@ -707,6 +707,42 @@ abstract class AppLocalizations {
   /// **'Unknown film'**
   String get unknownFilm;
 
+  /// A small caption of its own above the maker and the name of a film or a paper: the profile looks similar to it.
+  ///
+  /// In en, this message translates to:
+  /// **'similar to'**
+  String get similarTo;
+
+  /// No description provided for @likeName.
+  ///
+  /// In en, this message translates to:
+  /// **'like {name}'**
+  String likeName(String name);
+
+  /// No description provided for @onPaperLike.
+  ///
+  /// In en, this message translates to:
+  /// **'on a paper like {paper}'**
+  String onPaperLike(String paper);
+
+  /// No description provided for @chooseLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose “like {name}”'**
+  String chooseLike(String name);
+
+  /// No description provided for @developLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Develop like {film}'**
+  String developLike(String film);
+
+  /// No description provided for @makersNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Enlarger’s films and papers are its own profiles, made to look similar to the products they name. They are not copies of them. Enlarger is not affiliated with their makers, and the names are trade marks of their owners.'**
+  String get makersNote;
+
   /// No description provided for @asFilm.
   ///
   /// In en, this message translates to:
@@ -1289,10 +1325,10 @@ abstract class AppLocalizations {
   /// **'No such film.'**
   String get noSuchFilm;
 
-  /// No description provided for @willDevelopAs.
+  /// film: “like Kodak Portra 400”, or “as My film” for an own profile
   ///
   /// In en, this message translates to:
-  /// **'Roll {roll} will be developed as {film}.'**
+  /// **'Roll {roll} will be developed {film}.'**
   String willDevelopAs(String roll, String film);
 
   /// The develop drawer's title.
@@ -1775,10 +1811,16 @@ abstract class AppLocalizations {
   /// **'already rewound'**
   String get alreadyRewoundShort;
 
+  /// No description provided for @backToOwnProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'{film} again'**
+  String backToOwnProfile(String film);
+
   /// No description provided for @backToOwnFilm.
   ///
   /// In en, this message translates to:
-  /// **'Back to {film}'**
+  /// **'Like {film} again'**
   String backToOwnFilm(String film);
 
   /// No description provided for @backToZero.
@@ -2030,8 +2072,14 @@ abstract class AppLocalizations {
   /// No description provided for @filmWarningBefore.
   ///
   /// In en, this message translates to:
-  /// **'The camera shot with the settings for '**
+  /// **'The camera shot with the settings for a film like '**
   String get filmWarningBefore;
+
+  /// No description provided for @filmWarningBeforeOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'The roll was loaded with '**
+  String get filmWarningBeforeOwn;
 
   /// No description provided for @filmWarningAfter.
   ///
@@ -3239,6 +3287,18 @@ abstract class AppLocalizations {
   /// **'Paper'**
   String get paper;
 
+  /// No description provided for @paperBandMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Black-and-white paper'**
+  String get paperBandMono;
+
+  /// No description provided for @paperBandColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour paper'**
+  String get paperBandColour;
+
   /// No description provided for @paperSheetTitle.
   ///
   /// In en, this message translates to:
@@ -3251,16 +3311,10 @@ abstract class AppLocalizations {
   /// **'standard'**
   String get paperStandard;
 
-  /// No description provided for @choosePaper.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose {name}'**
-  String choosePaper(String name);
-
   /// A film printed on another paper than the standard one
   ///
   /// In en, this message translates to:
-  /// **'{film} on {paper}'**
+  /// **'{film} on a paper like {paper}'**
   String filmOnPaper(String film, String paper);
 
   /// No description provided for @paperContrast.

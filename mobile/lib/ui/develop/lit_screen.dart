@@ -15,6 +15,7 @@ import '../theme.dart';
 import '../ui_state.dart';
 import '../viewer/print_viewer.dart';
 import '../widgets/common.dart';
+import '../widgets/similar_to.dart';
 import 'darkroom_screen.dart';
 import 'dev_session.dart';
 import 'failed_list.dart';
@@ -158,7 +159,7 @@ class _LitScreenState extends State<LitScreen> {
     final nextFilm = next == null ? null : u.c.films[u.c.selection.filmOf(next)];
     final head = [
       if (r != null) l.roll(r.label),
-      if (film != null) film.displayTitle.replaceFirst(RegExp(r'^\S+\s'), ''),
+      if (film != null) likeFilm(l, film, short: true),
       if (byRoll.length > 1) l.rollCount(byRoll.length),
     ].join(' · ').toUpperCase();
     final failed = d.failures.toList();
@@ -254,7 +255,7 @@ class _LitScreenState extends State<LitScreen> {
             MainButton(
               next == null
                   ? l.developMore
-                  : l.nextRoll(next.label, (nextFilm != null ? boxNameOf(nextFilm.name) : next.film).toUpperCase()),
+                  : l.nextRoll(next.label, nextFilm != null && nextFilm.stock ? l.likeName(boxNameOf(nextFilm.name).toUpperCase()) : (nextFilm != null ? boxNameOf(nextFilm.name) : next.film).toUpperCase()),
               key: const ValueKey('lit-next'),
               onTap: () {
                 if (next != null) {
@@ -327,7 +328,7 @@ class _LitScreenState extends State<LitScreen> {
 
 /// What a roll was developed as, for its contact sheet: the film, and the paper when it is another than the usual one.
 String? _title(AppLocalizations l, Film? film, Paper? paper) =>
-    film == null || paper == null ? film?.displayTitle : l.filmOnPaper(film.displayTitle, paper.displayTitle);
+    film == null || paper == null ? (film == null ? null : likeFilm(l, film)) : l.filmOnPaper(likeFilm(l, film), paper.displayTitle);
 
 /// A film's name without its speed, as on the next roll's button ('T-MAX 400' -> 'T-MAX').
 String boxNameOf(String name) {

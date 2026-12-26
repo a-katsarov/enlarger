@@ -175,6 +175,10 @@ const procWord = (f) => (f.process === 'B&W' ? t('kind.bwChip') : f.process);
 const din = (iso) => Math.round(10 * Math.log10(iso) + 1);
 const brandName = (b) => (b === 'CINESTILL' ? 'CineStill' : b ? b[0] + b.slice(1).toLowerCase() : '');
 const filmTitle = (f) => (!f ? '' : f.custom ? f.name : `${brandName(f.brand)} ${f.name}`);
+// The films and papers here are Enlarger's own profiles, similar to the products they name, and the window says so: where
+// a name stands as a title, a small line above it (LIKE), and in a sentence "like Kodak Portra 400" (likeFilm).
+const LIKE = () => `<span class="like">${esc(t('like.above'))}</span>`;
+const likeFilm = (f, name = filmTitle(f)) => (!f || f.custom ? name : t('like.in', { name }));
 // the name on the box without its speed: Portra 400 -> PORTRA, T-MAX P3200 -> T-MAX P
 function shortName(f) {
   const iso = String(f.iso);
@@ -194,8 +198,8 @@ function spine(f) {
 // the box in the film picker: the maker, the process, the name and speed big, the kind and speed on the band; an own
 // profile's says OWN where the maker is, and its base under the box. still: a picture of it (the profile editor)
 function filmBox(f, { on = false, tag = '', still = false } = {}) {
-  const under = f.custom ? `<span class="fbase">${esc(t('prof.on', { film: filmTitle(f.baseFilm) }))}${f.profile.lut ? ' · LUT' : ''}</span>` : '';
-  const inner = `<span class="flap" style="${lookStyle(f)}"><span class="flap-top"><span class="maker">${esc(f.custom ? t('prof.maker') : f.brand)}</span><span class="chip">${esc(procWord(f))}</span></span>
+  const under = f.custom ? `<span class="fbase">${esc(t('prof.on', { film: likeFilm(f.baseFilm) }))}${f.profile.lut ? ' · LUT' : ''}</span>` : '';
+  const inner = `<span class="flap" style="${lookStyle(f)}">${f.custom ? '' : LIKE()}<span class="flap-top"><span class="maker">${esc(f.custom ? t('prof.maker') : f.brand)}</span><span class="chip">${esc(procWord(f))}</span></span>
       <span class="short">${esc(shortName(f))}</span><span class="iso">${f.iso}</span><span class="band">${esc(kindWord(f))} · ${esc(isoText(f))}</span></span>
     <span class="fname"><b>${esc(f.name)}</b>${tag ? `<span class="tag">${esc(tag)}</span>` : ''}</span>${under}`;
   if (still) return `<div class="fbox still ${f.custom ? 'own' : ''}" aria-hidden="true">${inner}</div>`;
@@ -208,8 +212,8 @@ const lidMini = (f) => (f ? `<span class="lid-mini" style="${lookStyle(f)}"><spa
 //
 // A film's usual paper is the one its colours are printed on already (reference): MULTIGRADE IV RC for black and white,
 // PORTRA ENDURA for a colour negative. Another one is printed by its maker's curves (core/src/paper.h). A slide has no
-// paper. Each box stands upright, 8 x 10, laid out in the spirit of its maker's (PAPER_BOX, by box.layout): words and
-// colours only, no logos. In its window is the frame on the easel, printed on that paper.
+// paper. All papers have one package, our own: the film's box stood up, 8 x 10, with a window. Only the colours of the
+// ground and the band recall the maker's (papers.json, box). In the window is the frame on the easel, printed on that paper.
 
 const paperKind = (f) => (!f || f.slide ? '' : f.mono ? 'bw' : 'colour');
 const papersFor = (f) => S.papers.filter((p) => p.kind === paperKind(f));
@@ -219,28 +223,12 @@ const paperOf = (r) => { const l = papersFor(rollFilm(r)); return l.find((p) => 
 const otherPaper = (p) => (p && !p.reference ? p.key : '');
 const rollPaper = (r) => otherPaper(paperOf(r));
 const paperSays = (p) => { const k = 'photoPaper.says.' + p.key; return t(k) === k ? '' : t(k); };
-const CMY = '<span class="cmy"><b></b><b></b><b></b></span>';
-const PAPER_BOX = {
-  // Ilford: the maker's name across the whole head, a picture in a black frame, a sticker of two colours
-  ilf: (p, im) => `<span class="mk">ILFORD</span><span class="fine"></span>${im}<span class="lab"><span class="lx"><small>${esc(p.box.line1)}</small>${esc(p.box.line2)}</span><span class="ly"></span></span>`,
-  // Kodak's yellow box with its square: the print in the square, the name big below
-  ksq: (p, im) => `<span class="mk">Kodak</span><span class="sq"></span>${im}<span class="in">PAPER</span><span class="nm">${esc(p.box.line1)}</span><span class="kd">${esc(p.box.line2)}</span><span class="lab"><span class="lx">${p.tone === 'neutral' ? 'CONTACT PRINTING' : 'WARM TONE'}</span></span>`,
-  // Polymax and Ektacolor: a dark head with the maker, a line, a sticker at the side
-  kbk: (p, im) => `<span class="hd"></span><span class="mk">Kodak</span><span class="sub">PROFESSIONAL</span><span class="ln"></span>${im}<span class="nm">${esc(p.box.line1)}</span><span class="n2">${esc(p.box.line2)}</span><span class="lab"><span class="lx"></span><span class="ly"></span></span>`,
-  // Agfa: red, a white head, the print thrown on it at an angle
-  agf: (p, im) => `<span class="hd"></span><span class="mk">AGFA</span><span class="nm">${esc(p.box.line1)}</span>${im}<span class="lab"><span class="ly"></span><span class="lx">${esc(p.box.line2)}</span></span>`,
-  // Foma: dark blue, everything on the middle line, two thin lines
-  fom: (p, im) => `<span class="mk">FOMA</span><span class="fine"></span><span class="ln"></span>${im}<span class="lab"><span class="ly"></span><span class="lx">${esc(p.box.line1)}<small>${esc(p.box.line2)}</small></span></span>`,
-  // Kodak Endura: golden, the picture large, a slanted band in the paper's own colour
-  ken: (p, im) => `<span class="mk">Kodak</span><span class="sub">Professional</span>${im}<span class="bd"></span><span class="nm">${esc(p.box.line1)}</span>${CMY}<span class="n2">${esc(p.box.line2)}</span>`,
-  // Fujifilm: white with a green pillar, the maker's name running up it
-  fuj: (p, im) => `<span class="pl"></span><span class="mk">FUJIFILM</span>${im}<span class="nm">${esc(p.box.line1)}</span><span class="n2">${esc(p.box.line2)}</span>${CMY}`,
-};
-// the box of paper p, img the picture in its window; the sticker folds over the box's lower edge
+// the package of paper p, img the picture in its window; the big line shrinks to its letters
 function paperBox(p, img) {
-  const b = p.box, face = (PAPER_BOX[b.layout] || PAPER_BOX.kbk)(p, `<span class="im">${img}</span>`);
-  const lab = /<span class="lab">.*$/.exec(face);
-  return `<span class="pp-box ${esc(b.layout)}" style="--b0:${esc(b.ground)};--b1:${esc(b.ink)};--ba:${esc(b.a)};--bb:${esc(b.b)};--pw:${esc(p.paperWhite)}" aria-hidden="true"><span class="face">${face}</span><span class="edge">${lab ? lab[0].replace(/>[^<>]+</g, '><') : ''}</span></span>`;
+  const b = p.box, size = Math.min(18.5, 88 / (b.line2.length * 0.455)).toFixed(1);
+  return `<span class="pp-box" style="--b0:${esc(b.ground)};--b1:${esc(b.ink)};--ba:${esc(b.band)};--bi:${esc(b.band_ink)};--pw:${esc(p.paperWhite)}" aria-hidden="true"><span class="face">
+    ${LIKE()}<span class="mk">${esc(p.brand)}</span><span class="chip">${esc(b.mark)}</span><span class="l1">${esc(b.line1)}</span><span class="l2" style="font-size:${size}cqw">${esc(b.line2)}</span>
+    <span class="im">${img}</span><span class="band">${esc(t('photoPaper.kind.' + p.kind))}</span></span><span class="edge"></span></span>`;
 }
 // the frame shown on the papers: the one on the easel, else the roll's first; its picture on paper p, the thumbnail
 // until the print comes (onPreview)
@@ -298,6 +286,7 @@ const rollFilmKey = (r) => S.filmOf[rid(r)] || r.film;
 const rollFilm = (r) => S.films[rollFilmKey(r)];   // the film the roll is developed as: its own, or the one chosen
 const origFilm = (r) => S.films[r.film];
 // the roll's film by name: a film this version knows, else what the roll says (a roll with only its prints names it)
+const rollLike = (r) => (origFilm(r) ? likeFilm(origFilm(r)) : rollFilmName(r));
 const rollFilmName = (r) => (origFilm(r) ? filmTitle(origFilm(r)) : r.film_title || r.film || t('film.unknownName'));
 // a camera on a cable is only read: nothing is rewound, put back or deleted on it
 const readonly = () => !!(S.data && S.data.readonly) || !!(S.src && S.src.kind === 'camera');
@@ -735,7 +724,7 @@ const CAMERA = `<svg class="camera" viewBox="0 0 300 230" role="img" aria-hidden
 // the roll last in the enlarger, for the start screen's footer
 function rememberRoll(r) {
   if (!r || r.broken) return;
-  try { localStorage.setItem('lastRoll', JSON.stringify({ nn: nn3(r.number), film: rollFilmName(r), loaded: r.loaded })); } catch (_e) { /* full */ }
+  try { localStorage.setItem('lastRoll', JSON.stringify({ nn: nn3(r.number), film: origFilm(r) ? origFilm(r).key : '', name: rollFilmName(r), loaded: r.loaded })); } catch (_e) { /* full */ }
 }
 function lastRoll() {
   try { return JSON.parse(localStorage.getItem('lastRoll') || 'null'); } catch (_e) { return null; }
@@ -770,7 +759,7 @@ function connectScreen() {
       ${below}${btns}
     </div>
     <footer class="connect-foot">
-      <span>${last ? esc(t('connect.last', { nn: last.nn, film: last.film, date: dayText(last.loaded) })) : ''}</span>
+      <span>${last ? esc(t('connect.last', { nn: last.nn, film: S.films[last.film] ? likeFilm(S.films[last.film]) : last.name || last.film, date: dayText(last.loaded) })) : ''}</span>
       <span class="lamp-on"><i></i>${ld ? t('connect.lampReading') : t('connect.lamp')}</span>
     </footer></section>`;
   bindCommon();
@@ -904,7 +893,7 @@ function rollStatus(r) {
     if (d && d === u) parts.push(t('st.developed'));
     else if (d) parts.push(tn('st.nDeveloped', d));
   }
-  if (S.filmOf[rid(r)] && rollFilm(r)) parts.push(t('st.asFilm', { film: rollFilm(r).name }));
+  if (S.filmOf[rid(r)] && rollFilm(r)) parts.push(likeFilm(rollFilm(r), rollFilm(r).name));
   if (canDevelop(r) && rollPaper(r)) parts.push(t('st.onPaper', { paper: paperOf(r).name }));
   let html = parts.length ? `<span class="st">${esc(parts.join(' · '))}</span>` : '';
   if (!origFilm(r) && !S.filmOf[rid(r)] && !r.rawless) html += `<span class="st red">${t('st.unknownFilm')}</span>`;
@@ -921,10 +910,10 @@ function rollRow(r) {
       ${spine(null)}<span class="row-txt"><b>${t('broken.name')}</b><span class="no">${nn3(r.number)}</span><span class="st">${t('broken.short')}</span></span></div>`;
   }
   const f = origFilm(r), st = rollCheck(r);
-  const label = [rollName(r.number), rollFilmName(r), t('meta.frames', { n: r.frames.length, m: r.exposures })].join(', ');
+  const label = [rollName(r.number), rollLike(r), t('meta.frames', { n: r.frames.length, m: r.exposures })].join(', ');
   return `<div class="roll-row ${cur ? 'cur' : ''}" data-roll="${esc(rid(r))}" data-act="cur-roll" role="button" tabindex="0" aria-current="${cur}" aria-label="${esc(label)}">
     ${spine(f)}
-    <span class="row-txt"><b>${esc(rollFilmName(r))}</b>
+    <span class="row-txt">${f && !f.custom ? LIKE() : ''}<b>${esc(rollFilmName(r))}</b>
       <span class="no">${nn3(r.number)} · ${esc(day(r.loaded))}</span>
       <span class="fr">${t('meta.frames', { n: r.frames.length, m: r.exposures })}</span>
       ${rollStatus(r)}</span>
@@ -961,7 +950,7 @@ function drawMain() {
 
 function rollHead(r) {
   const f = origFilm(r), dev = rollFilm(r);
-  const line = [rollName(r.number), rollFilmName(r), day(r.loaded)].filter(Boolean).join(' · ');
+  const line = [rollName(r.number), rollLike(r), day(r.loaded)].filter(Boolean).join(' · ');
   const u = usable(r).length, n = r.frames.length;
   const prints = r.frames.filter((x) => x.developed).length, kept = r.frames.filter((x) => x.kept).length;
   const places = [];
@@ -977,7 +966,7 @@ function rollHead(r) {
     if (kept || r.on_card) places.push(place(kept >= n ? t('place.raw') : t('place.rawPart', { k: kept, n }), t('place.rawTitle', { k: kept, n, dir: r.dir })));
   }
   if (r.manual) places.push(place(t('place.manual')));
-  const as = [S.filmOf[rid(r)] && dev ? dev.name : '', canDevelop(r) && rollPaper(r) ? t('st.onPaper', { paper: paperOf(r).name }) : ''].filter(Boolean);
+  const as = [S.filmOf[rid(r)] && dev ? likeFilm(dev, dev.name) : '', canDevelop(r) && rollPaper(r) ? t('st.onPaper', { paper: paperOf(r).name }) : ''].filter(Boolean);
   const devAs = as.length ? ` <span class="as">→ ${esc(as.join(' '))}</span>` : '';
   const btns = [];
   if (keepable(r)) btns.push(`<button class="hbtn" data-act="keep-roll" title="${t('keep.title')}">${t('head.keep')}</button>`);
@@ -1241,7 +1230,7 @@ function drawPaper() {
   el.innerHTML = `<div class="timer" id="timer"></div>
     <div class="pp-wrap" id="photo-paper"></div>
     <div class="facts">
-      <div class="fact"><span>${t('paper.film')}</span>${r && !r.broken && !r.rawless ? `<button class="link" data-act="film">${esc(f ? f.name : r.film)} · ${t('change')}</button>` : '<span class="muted">—</span>'}</div>
+      <div class="fact"><span>${t('paper.film')}</span>${r && !r.broken && !r.rawless ? `<button class="link" data-act="film">${esc(f ? likeFilm(f, f.name) : r.film)} · ${t('change')}</button>` : '<span class="muted">—</span>'}</div>
       <div class="fact"><span>${t('paper.rollEv')}</span><span><span class="mono">${r ? evText(rollEv(r)) : '—'}</span>${can ? ` · <button class="link" data-act="roll-ev-open" aria-expanded="${!!S.ui.rollEv}">${t('change')}</button>` : ''}</span></div>
       ${S.ui.rollEv && can ? `<div class="sub-row"><div class="ev-btns small">${evBtns('roll-ev')}</div><button class="link" data-act="roll-ev-reset">±0</button></div><small class="hint">${t('paper.rollEvHint')}</small>` : ''}
       <div class="fact"><span>${t('paper.quality')}</span><span><span class="mono" id="q-val">${st.quality}</span> · <button class="link" data-act="quality-open" aria-expanded="${!!S.ui.quality}">${t('change')}</button></span></div>
@@ -1269,7 +1258,7 @@ function drawPhotoPaper() {
   if (!el) return;
   const r = curRoll(), p = r && canDevelop(r) ? paperOf(r) : null;
   el.innerHTML = p ? `<button class="pp-card" data-act="photo-paper" title="${esc(t('photoPaper.title'))}">${paperBox(p, paperPic(r, p))}
-    <span><b>${esc(p.name)}</b><small>${esc(paperSays(p))}</small></span><span class="link">${t('change')}</span></button>` : '';
+    <span>${LIKE()}<b>${esc(p.name)}</b><small>${esc(paperSays(p))}</small></span><span class="link">${t('change')}</span></button>` : '';
 }
 
 function drawTimer() {
@@ -1331,17 +1320,17 @@ function paperPicker(r) {
   let pick = paperOf(r);
   if (!pick) return;
   const dots = (n) => `<span class="pp-dots" role="img" aria-label="${n}/5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`;
-  const m = modal(`<div class="dlg-head"><div><div class="kicker">${esc([rollName(r.number), filmTitle(rollFilm(r))].join(' · '))}</div>
+  const m = modal(`<div class="dlg-head"><div><div class="kicker">${esc([rollName(r.number), likeFilm(rollFilm(r))].join(' · '))}</div>
       <h1>${t('photoPaper.title')}</h1></div><button class="x" data-x aria-label="${t('close')}">${ico('x')}</button></div>
     <div class="pp-cols"><div class="pp-look" id="pp-look"></div>
-      <div class="pp-grid" id="pp-grid">${list.map((p) => `<button class="pp-item" data-paper="${esc(p.key)}">${paperBox(p, paperPic(r, p))}<span class="pn">${esc(p.name)}</span><span class="ps">${esc(paperSays(p))}</span>${p.reference ? `<span class="pt">${t('photoPaper.usual')}</span>` : ''}</button>`).join('')}</div></div>
+      <div class="pp-grid" id="pp-grid">${list.map((p) => `<button class="pp-item" data-paper="${esc(p.key)}">${paperBox(p, paperPic(r, p))}<span class="pn">${esc(`${brandName(p.brand)} ${p.name}`)}</span><span class="ps">${esc(paperSays(p))}</span>${p.reference ? `<span class="pt">${t('photoPaper.usual')}</span>` : ''}</button>`).join('')}</div></div>
     <div class="dlg-foot split"><span class="muted small">${t('photoPaper.for.' + kind)}</span><button class="btn" data-apply></button></div>`, 'pp-dlg');
   const root = m.root;
   const draw = () => {
     const p = pick;
     for (const b of $$('.pp-item', root)) { const on = b.dataset.paper === p.key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     $('#pp-look', root).innerHTML = `<div class="pp-print" style="--pw:${esc(p.paperWhite)}">${paperPic(r, p)}</div>
-      <div><h2>${esc(`${brandName(p.brand)} ${p.name}`)}</h2><div class="says">${esc([paperSays(p), p.surface ? t('photoPaper.surface.' + p.surface) : ''].filter(Boolean).join(' · '))}</div></div>
+      <div>${LIKE()}<h2>${esc(`${brandName(p.brand)} ${p.name}`)}</h2><div class="says">${esc([paperSays(p), p.surface ? t('photoPaper.surface.' + p.surface) : ''].filter(Boolean).join(' · '))}</div></div>
       <div class="pp-meters"><span>${t('photoPaper.contrast')}</span>${dots(p.contrast)}<span>${t('photoPaper.black')}</span>${dots(p.black)}${kind === 'bw' ? `<span>${t('photoPaper.tone')}</span><span><i class="pp-dot" style="background:${esc(p.strip[4])}"></i>${t('photoPaper.tone.' + p.tone)}</span><span>${t('photoPaper.white')}</span><span><i class="pp-dot" style="background:${esc(p.paperWhite)}"></i>${t('photoPaper.white.' + p.white)}</span>` : ''}</div>
       <div class="pp-strip" style="--pw:${esc(p.paperWhite)}" title="${t('photoPaper.strip')}">${p.strip.map((c) => `<i style="background:${esc(c)}"></i>`).join('')}</div>
       <p class="hint">${t('photoPaper.hint')}</p>`;
@@ -1408,7 +1397,7 @@ function filmPicker(r, { pick: start = null } = {}) {
         .map((f) => filmBox(f, { on: f.key === pick, tag: f.key === orig ? t('film.inCamera') : '' })).join('');
       const on = S.films[pick] && S.films[pick].custom ? S.films[pick].baseKey : S.films[pick] ? pick : orig;
       const fresh = canOwn && !q ? `<button class="fbox fnew" data-new><span class="fnew-plus" aria-hidden="true">+</span>
-          <b>${t('prof.new')}</b><small>${S.films[on] ? esc(t('prof.on', { film: filmTitle(S.films[on]) })) : ''}</small></button>` : '';
+          <b>${t('prof.new')}</b><small>${S.films[on] ? esc(t('prof.on', { film: likeFilm(S.films[on]) })) : ''}</small></button>` : '';
       const mine = own.map((f) => filmBox(f, { on: f.key === pick })).join('') + fresh;
       const html = tab === 'own' ? mine
         : tab === 'all' && mine ? `<div class="film-sec">${t('film.tab.own')}</div>${mine}<div class="film-sec">${t('film.stock')}</div>${stock}`
@@ -1416,10 +1405,10 @@ function filmPicker(r, { pick: start = null } = {}) {
       $('#film-grid', root).innerHTML = html || `<p class="muted">${t('film.noMatch')}</p>`;
     }
     const pf = S.films[pick];
-    const left = [origF && rollFilmKey(r) !== orig ? `<button class="btn ghost" data-revert>${esc(t('film.revert', { film: origF.name }))}</button>` : '',
+    const left = [origF && rollFilmKey(r) !== orig ? `<button class="btn ghost" data-revert>${esc(t('film.revert', { film: likeFilm(origF, origF.name) }))}</button>` : '',
       pf && pf.custom && canOwn ? `<button class="btn ghost" data-edit>${esc(t('prof.editThis', { name: pf.name }))}</button>` : ''].join('');
     $('#film-foot', root).innerHTML = `<span class="row-start">${left}</span>
-      <button class="btn" data-apply ${pf ? '' : 'disabled'}>${pf ? esc(t('film.apply', { film: pf.name })) : t('film.choose')}</button>`;
+      <button class="btn" data-apply ${pf ? '' : 'disabled'}>${pf ? esc(t(pf.custom ? 'film.applyOwn' : 'film.apply', { film: pf.name })) : t('film.choose')}</button>`;
   }
   draw();
   const apply = (key) => {
@@ -1678,7 +1667,7 @@ function rollMenu(r) {
   items.push([t('openFolder'), prints ? `${tilde(printsDir(r))} · ${tn('n.devPhoto', prints)}` : t('menu.noPrints'), () => window.dr.openPath(printsDir(r)), { off: !prints }]);
   if (!r.broken && !r.rawless) {
     const f = rollFilm(r);
-    items.push([t('menu.film'), t('menu.filmSub', { film: f ? f.name : r.film }), () => filmPicker(r), { off: !u.length }]);
+    items.push([t('menu.film'), t('menu.filmSub', { film: f ? likeFilm(f, f.name) : r.film }), () => filmPicker(r), { off: !u.length }]);
     items.push([t('developAgain'), done.length ? t('menu.againSub') : t('menu.noPrints'), () => redo(r, done.map((x) => x.name)), { off: !done.length || !rollFilm(r) }]);
   }
   if (card) {
@@ -1985,7 +1974,7 @@ function settingsDlg() {
     if (!has('saveProfile')) return '';
     const rows = profilesList().map((p) => {
       const b = S.films[p.base];
-      const bits = [t('prof.on', { film: b ? filmTitle(b) : p.base }), ...(p.lut ? [`LUT ${p.lut.name} · ${t('lut.in.' + p.lut.input)}`] : []), ...profChanges(p)];
+      const bits = [t('prof.on', { film: b ? likeFilm(b) : p.base }), ...(p.lut ? [`LUT ${p.lut.name} · ${t('lut.in.' + p.lut.input)}`] : []), ...profChanges(p)];
       return `<div class="lut-row prof-row">${lidMini(S.films[CUSTOM + p.id])}<div class="grow"><b>${esc(p.name)}</b><small class="muted">${esc(bits.join(' · '))}</small></div>
         <button class="btn ghost small" data-s="prof-edit" data-id="${esc(p.id)}" ${S.filmList.length ? '' : 'disabled'}>${t('prof.edit')}</button>
         <button class="btn ghost small" data-s="prof-rm" data-id="${esc(p.id)}">${sure === p.id ? t('prof.removeYes') : t('prof.remove')}</button></div>`;
@@ -2027,6 +2016,7 @@ function settingsDlg() {
       ${profSec()}
       ${verSec()}
       ${sec(t('settings.language'), `<div class="seg wide" role="group">${langs().map(([k, name]) => `<button data-s="lang:${k}" class="${k === langNow() ? 'on' : ''}" aria-pressed="${k === langNow()}" ${k === 'system' ? '' : `lang="${k}"`}>${name}</button>`).join('')}</div>`)}
+      ${sec(t('settings.names'), `<p class="small muted">${t('settings.namesSub')}</p>`)}
     </div></div>`;
   const m = modal(body(), 'set-dlg');
   const dlg = $('.dlg', m.root);
@@ -2302,7 +2292,7 @@ function updateDarkroom() {
   const doneHere = D.done.filter((d) => d.id === j.id).length;
   const inRoll = (D.runs[D.k] || j.expect).length;
   $('#d-roll').textContent = [rollName(j.roll), r ? day(r.loaded) : ''].filter(Boolean).join(' · ');
-  $('#d-film').textContent = filmTitle(f) + jobPaper(j);
+  $('#d-film').innerHTML = `${f && !f.custom ? LIKE() : ''}${esc(filmTitle(f) + jobPaper(j))}`;
   $('#d-sub').textContent = D.jobs.length > 1 ? t('dev.subRolls', { a: Math.min(doneHere + 1, inRoll), b: inRoll, c: D.k + 1, d: D.jobs.length }) : t('dev.sub', { a: Math.min(doneHere + 1, inRoll), b: inRoll });
   $('#d-done').textContent = `${D.done.length}/${D.total}`;
   $('#d-jobs').textContent = D.jobsN;
@@ -2448,7 +2438,7 @@ function litScreen() {
   function draw() {
     const b = byRoll[cur];
     const r = b && rollById(b.j.id), f = b && S.films[b.j.as || (r && r.film)];
-    const main = b ? `<div class="kicker">${esc([rollName(b.j.roll), f ? filmTitle(f) + jobPaper(b.j) : ''].filter(Boolean).join(' · '))}</div>
+    const main = b ? `<div class="kicker">${esc([rollName(b.j.roll), f ? likeFilm(f) + jobPaper(b.j) : ''].filter(Boolean).join(' · '))}</div>
         <h1>${esc(tn('lit.title', b.prints.length, { time: duration(secs) }))}</h1>
         ${byRoll.length > 1 ? `<div class="tabs">${byRoll.map((x, i) => `<button data-tab="${i}" class="${i === cur ? 'on' : ''}">${esc(rollName(x.j.roll))}</button>`).join('')}</div>` : ''}
         <div class="lit-line"><div class="lit-rope"></div><div class="lit-prints">${b.prints.map((d, i) => `<figure class="lprint" style="--r:${[-2, 1.5, -1, 2, -1.5][i % 5]}deg" data-jpg="${esc(d.jpg)}" title="${t('lit.openPrint')}">
@@ -2459,7 +2449,7 @@ function litScreen() {
     const stopNote = D.stopped && b && D.total > D.done.length ? `<div class="lit-fail soft">${ico('info')}<span>${esc(tn(D.stopped === 'finish' ? 'lit.finishedNote' : 'lit.stoppedNote', D.total - D.done.length))}</span></div>` : '';
     const sheetPath = b && D.sheets[b.j.id];
     const aside = b ? `<div class="contact">
-        <div class="contact-hdr">${esc(t('lit.sheet', { nn: nn3(b.j.roll), film: (f ? f.name + jobPaper(b.j) : '').toUpperCase(), k: b.prints.length, m: r ? r.exposures : '?', date: r ? day(r.loaded, { year: true }) : '' }))}</div>
+        <div class="contact-hdr">${esc(t('lit.sheet', { nn: nn3(b.j.roll), film: (f ? likeFilm(f, f.name) + jobPaper(b.j) : '').toUpperCase(), k: b.prints.length, m: r ? r.exposures : '?', date: r ? day(r.loaded, { year: true }) : '' }))}</div>
         <div class="contact-grid">${b.prints.map((d) => `<img src="${S.thumbs[d.jpg] || ''}" data-thumb="${esc(d.jpg)}" data-jpg="${esc(d.jpg)}" alt="" title="${esc(base(d.jpg))}">`).join('')}</div>
         <div class="small muted">${sheetPath ? t('lit.sheetSaved') : D.contactAsked ? (D.sheetErrors.length ? t('lit.sheetFailed') : D.stopped ? t('lit.sheetLater') : t('lit.sheetNotSaved')) : t('lit.sheetOff')}</div></div>
       <div class="lit-where">${t('lit.where')}<br><span class="mono">${esc(tilde(where(b)))}</span></div>
@@ -2468,7 +2458,7 @@ function litScreen() {
     app.innerHTML = `<section class="screen lit">
       <main class="lit-main">${main}<div class="lit-bottom">${stopNote}${fails}</div></main>
       <aside class="lit-side">${aside}
-        <button class="btn primary wide" id="more">${next ? esc(t('lit.next', { nn: nn3(next.number), film: (origFilm(next) || { name: next.film }).name })) : t('lit.more')}</button></aside>
+        <button class="btn primary wide" id="more">${next ? esc(t('lit.next', { nn: nn3(next.number), film: origFilm(next) ? likeFilm(origFilm(next), origFilm(next).name) : next.film })) : t('lit.more')}</button></aside>
     </section>`;
   }
   D.contactAsked = !!S.settings.contactSheet;

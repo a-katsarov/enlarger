@@ -381,6 +381,33 @@ class AppLocalizationsBg extends AppLocalizations {
   String get unknownFilm => 'Непознат филм';
 
   @override
+  String get similarTo => 'подобно на';
+
+  @override
+  String likeName(String name) {
+    return 'като $name';
+  }
+
+  @override
+  String onPaperLike(String paper) {
+    return 'на хартия като $paper';
+  }
+
+  @override
+  String chooseLike(String name) {
+    return 'Избери „като $name“';
+  }
+
+  @override
+  String developLike(String film) {
+    return 'Проявявай като $film';
+  }
+
+  @override
+  String get makersNote =>
+      'Филмите и хартиите в Enlarger са наши профили, подобни на продуктите, които назовават. Те не са тяхно копие. Enlarger няма връзка с производителите им, а имената са търговски марки на притежателите си.';
+
+  @override
   String asFilm(String film) {
     return 'като $film';
   }
@@ -828,7 +855,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String willDevelopAs(String roll, String film) {
-    return 'Лента $roll ще се прояви като $film.';
+    return 'Лента $roll ще се прояви $film.';
   }
 
   @override
@@ -1140,8 +1167,13 @@ class AppLocalizationsBg extends AppLocalizations {
   String get alreadyRewoundShort => 'вече е навита';
 
   @override
+  String backToOwnProfile(String film) {
+    return 'Отново $film';
+  }
+
+  @override
   String backToOwnFilm(String film) {
-    return 'Обратно към $film';
+    return 'Отново като $film';
   }
 
   @override
@@ -1308,7 +1340,11 @@ class AppLocalizationsBg extends AppLocalizations {
   }
 
   @override
-  String get filmWarningBefore => 'Апаратът е снимал с настройките за ';
+  String get filmWarningBefore =>
+      'Апаратът е снимал с настройките за филм като ';
+
+  @override
+  String get filmWarningBeforeOwn => 'Лентата е заредена с ';
 
   @override
   String get filmWarningAfter =>
@@ -2133,19 +2169,20 @@ class AppLocalizationsBg extends AppLocalizations {
   String get paper => 'Хартия';
 
   @override
+  String get paperBandMono => 'Черно-бяла хартия';
+
+  @override
+  String get paperBandColour => 'Цветна хартия';
+
+  @override
   String get paperSheetTitle => 'На каква хартия?';
 
   @override
   String get paperStandard => 'стандартната';
 
   @override
-  String choosePaper(String name) {
-    return 'Избери $name';
-  }
-
-  @override
   String filmOnPaper(String film, String paper) {
-    return '$film на $paper';
+    return '$film на хартия като $paper';
   }
 
   @override

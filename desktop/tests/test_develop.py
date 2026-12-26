@@ -433,7 +433,7 @@ def test_contact_sheet_names_the_profile(core, card, tmp_path, capsys, monkeypat
     code, ev = run(capsys, "--card", card, "--out", tmp_path / "out", "--grain-size", 2, "--profile-name",
                    "Топъл Portra", "--contact-sheet")
     assert code == 0 and of(ev, "contact")[0]["ok"]
-    assert captions == ["001  ·  Топъл Portra (KODAK Portra 400)  ·  2026-12-05"]
+    assert captions == ["001  ·  Топъл Portra (like KODAK Portra 400)  ·  2026-12-05"]
 
 
 def test_caption_font_has_cyrillic():

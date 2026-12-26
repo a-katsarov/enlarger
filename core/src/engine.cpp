@@ -128,8 +128,9 @@ std::string develop_frame(const std::string& raw, const std::string& out_jpg, co
   lin.release();
   if (o.half) rgb = pil::reduce2(rgb);  // each 2 x 2 block into one pixel, as the camera bins
   if (progress && !progress(0.92, "jpeg")) throw Cancelled();
-  std::string desc = o.film_note.empty() ? film.title() : o.film_note;
-  if (other_paper) desc += " on " + paper_title;
+  // the films and papers are ours, similar to those they name: the print never says that it is one of them
+  std::string desc = o.film_note.empty() ? "Enlarger, like " + film.title() : o.film_note;
+  if (other_paper) desc += " on a paper like " + paper_title;
   std::vector<uint8_t> exif = make_exif(tags, desc, P::SOFTWARE, file_mtime_local(raw), rgb.w, rgb.h);
   std::vector<uint8_t> jpg = encode_jpeg(rgb, o.quality, exif, true, true);
   if (!out_jpg.empty()) write_file_atomic(out_jpg, jpg);

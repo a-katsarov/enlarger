@@ -15,6 +15,7 @@ import '../ui_state.dart';
 import 'film_sheet.dart';
 import 'paper_sheet.dart';
 import 'sheet.dart';
+import '../widgets/similar_to.dart';
 
 Future<void> openRollSheet(BuildContext context, Roll r) => showSheet<void>(context, (context) => RollSheet(r.key), width: 560);
 
@@ -72,11 +73,11 @@ class RollSheet extends StatelessWidget {
         _Item(
           l.otherFilmMenu,
           s.film.containsKey(r.key) && film != null
-              ? l.filmNowAndOwn(film.displayTitle, own?.displayTitle ?? r.film)
-              : l.filmOwn(own?.displayTitle ?? r.film),
+              ? l.filmNowAndOwn(likeFilm(l, film), own == null ? r.film : likeFilm(l, own))
+              : l.filmOwn(own == null ? r.film : likeFilm(l, own)),
           () => run(() => openFilmSheet(a.context, r)),
         ),
-      if (paperOffered(u, r)) _Item(l.paperSheetTitle, c.paperOf(r)!.displayTitle, () => run(() => openPaperSheet(a.context, r))),
+      if (paperOffered(u, r)) _Item(l.paperSheetTitle, l.likeName(c.paperOf(r)!.displayTitle), () => run(() => openPaperSheet(a.context, r))),
       if (r.onCard && !r.broken && !r.manual)
         _Item(
           l.rewindRoll,
@@ -108,6 +109,7 @@ class RollSheet extends StatelessWidget {
           const SizedBox(height: 14),
           Text('${l.roll(r.label)} · ${dayMonth(l, r.loaded)}'.toUpperCase(), style: T.kicker),
           const SizedBox(height: 2),
+          if (own != null && own.stock) const SimilarTo(size: 13.5),
           Text(own?.displayTitle ?? r.film, style: T.h(22)),
           const SizedBox(height: 10),
           for (final it in items)

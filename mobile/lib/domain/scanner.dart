@@ -198,7 +198,7 @@ class Scanner {
   Future<Roll> _version(String dir, String tag, List<String> jpgs, RegExpMatch m, TreeIndex prints, {bool beside = false}) async {
     final title = await printTitle('$dir/${jpgs.first}', prints);
     final base = tag.split('_').first;
-    final film = films.byTitle(title)?.key ?? (title.isNotEmpty ? title : (films.byKey.containsKey(base) ? base : ''));
+    final film = films.byTitle(title)?.key ?? (title.isNotEmpty ? title.split(' on a paper like ').first : (films.byKey.containsKey(base) ? base : ''));
     return Roll(
       number: int.parse(m.group(1)!),
       film: film,

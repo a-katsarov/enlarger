@@ -1,5 +1,5 @@
 {
- "_": "The photographic papers a film can be printed on (core/src/paper.h): the makers' characteristic curves, read from the drawings of their data sheets by coordinates [relative log exposure, density above the paper's white], one for a black-and-white paper, red, green and blue for a colour one. reference: the paper the film tables already print on. tint: the colour of a mid grey and of the white, CIELAB a*, b*, our own rounded estimates after the makers' words. contrast and black (1..5), tone, white, surface and box are for the apps' choice of paper: box is our own drawing in the spirit of the maker's packages, words and colours only. The names are trade marks of their owners, which have no part in this.",
+ "_": "The photographic papers a film can be printed on (core/src/paper.h): the makers' characteristic curves, read from the drawings of their data sheets by coordinates [relative log exposure, density above the paper's white], one for a black-and-white paper, red, green and blue for a colour one. reference: the paper the film tables already print on. tint: the colour of a mid grey and of the white, CIELAB a*, b*, our own rounded estimates after the makers' words. contrast and black (1..5), tone, white, surface and box are for the apps' choice of paper: box is the package the apps draw, one design of our own for all papers: two lines of the name, mark (RC or FB, the base; RA-4, the process), the ground, the ink and the band in colours that recall the maker's. The names are trade marks of their owners, which have no part in this.",
  "papers": [
   {
    "key": "ilford-multigrade-iv-rc",
@@ -7,7 +7,7 @@
    "brand": "ILFORD",
    "name": "Multigrade IV RC",
    "reference": true,
-   "source": "ILFORD MULTIGRADE IV RC technical information (April 2002), characteristic curves: glossy, filter 2, MULTIGRADE developer 1+9, 1 min at 20 C",
+   "source": "ILFORD MULTIGRADE IV RC fact sheet (December 2001), characteristic curves: glossy, filter 2, MULTIGRADE developer 1+9, 1 min at 20 C",
    "curves": [
     [[1.501, 0.0], [1.734, 0.004], [1.81, 0.02], [1.875, 0.047], [1.919, 0.075], [1.962, 0.114], [2.113, 0.277], [2.239, 0.431], [2.307, 0.533], [2.416, 0.723], [2.641, 1.147], [2.677, 1.225], [2.742, 1.386], [2.844, 1.661], [2.917, 1.819], [2.972, 1.904], [3.003, 1.938], [3.041, 1.969], [3.084, 1.994], [3.14, 2.013], [3.275, 2.032], [4.357, 2.034]]
    ],
@@ -16,7 +16,7 @@
    "tone": "neutral",
    "white": "white",
    "surface": "gloss",
-   "box": {"layout": "ilf", "line1": "MULTIGRADE", "line2": "IV RC", "ground": "#F3F1EC", "ink": "#111", "a": "#23509A", "b": "#E9C93A"}
+   "box": {"line1": "MULTIGRADE", "line2": "IV RC", "mark": "RC", "ground": "#F3F1EC", "ink": "#111111", "band": "#23509A", "band_ink": "#FFFFFF"}
   },
   {
    "key": "ilford-multigrade-fb-classic",
@@ -32,7 +32,7 @@
    "tone": "neutral",
    "white": "white",
    "surface": "gloss_fibre",
-   "box": {"layout": "ilf", "line1": "MULTIGRADE FB", "line2": "CLASSIC", "ground": "#F3F1EC", "ink": "#111", "a": "#0F6B4F", "b": "#E58FC4"}
+   "box": {"line1": "MULTIGRADE FB", "line2": "CLASSIC", "mark": "FB", "ground": "#F3F1EC", "ink": "#111111", "band": "#0F6B4F", "band_ink": "#FFFFFF"}
   },
   {
    "key": "ilford-multigrade-fb-warmtone",
@@ -49,7 +49,7 @@
    "tone": "warm",
    "white": "warm",
    "surface": "gloss_fibre",
-   "box": {"layout": "ilf", "line1": "MULTIGRADE FB", "line2": "WARMTONE", "ground": "#4A1B1E", "ink": "#C79A4B", "a": "#8E1F3C", "b": "#E9B23A"}
+   "box": {"line1": "MULTIGRADE FB", "line2": "WARMTONE", "mark": "FB", "ground": "#4A1B1E", "ink": "#C79A4B", "band": "#8E1F3C", "band_ink": "#FFFFFF"}
   },
   {
    "key": "ilford-multigrade-rc-cooltone",
@@ -66,7 +66,7 @@
    "tone": "cool",
    "white": "white",
    "surface": "gloss",
-   "box": {"layout": "ilf", "line1": "MULTIGRADE RC", "line2": "COOLTONE", "ground": "#DCE6EC", "ink": "#12222E", "a": "#1D3E63", "b": "#6FB7DA"}
+   "box": {"line1": "MULTIGRADE RC", "line2": "COOLTONE", "mark": "RC", "ground": "#DCE6EC", "ink": "#12222E", "band": "#1D3E63", "band_ink": "#FFFFFF"}
   },
   {
    "key": "kodak-polymax-fine-art",
@@ -82,7 +82,7 @@
    "tone": "neutral",
    "white": "white",
    "surface": "gloss_fibre",
-   "box": {"layout": "kbk", "line1": "POLYMAX", "line2": "FINE-ART", "ground": "#F2B21C", "ink": "#111", "a": "#141210", "b": "#E03A24"}
+   "box": {"line1": "POLYMAX", "line2": "FINE-ART", "mark": "FB", "ground": "#F2B21C", "ink": "#111111", "band": "#141210", "band_ink": "#FFFFFF"}
   },
   {
    "key": "kodak-azo",
@@ -98,7 +98,7 @@
    "tone": "neutral",
    "white": "white",
    "surface": "gloss_fibre",
-   "box": {"layout": "ksq", "line1": "Azo", "line2": "2", "ground": "#F5BE1E", "ink": "#111", "a": "#D7261E", "b": "#D7261E"}
+   "box": {"line1": "GRADE 2", "line2": "AZO", "mark": "FB", "ground": "#F5BE1E", "ink": "#111111", "band": "#D7261E", "band_ink": "#FFFFFF"}
   },
   {
    "key": "kodak-ektalure",
@@ -115,7 +115,7 @@
    "tone": "brown",
    "white": "cream",
    "surface": "lustre_fibre",
-   "box": {"layout": "ksq", "line1": "Ektalure", "line2": "G", "ground": "#F1D48A", "ink": "#2B1A0E", "a": "#5B3320", "b": "#5B3320"}
+   "box": {"line1": "G SURFACE", "line2": "EKTALURE", "mark": "FB", "ground": "#F1D48A", "ink": "#2B1A0E", "band": "#5B3320", "band_ink": "#FFFFFF"}
   },
   {
    "key": "agfa-multicontrast-classic",
@@ -132,7 +132,7 @@
    "tone": "neutral",
    "white": "white",
    "surface": "gloss_fibre",
-   "box": {"layout": "agf", "line1": "Multicontrast", "line2": "CLASSIC 111", "ground": "#DD3A22", "ink": "#FFF", "a": "#FFF", "b": "#1B1A18"}
+   "box": {"line1": "MULTICONTRAST", "line2": "CLASSIC 111", "mark": "FB", "ground": "#DD3A22", "ink": "#FFFFFF", "band": "#FFFFFF", "band_ink": "#1A1614"}
   },
   {
    "key": "foma-fomabrom-variant",
@@ -148,7 +148,7 @@
    "tone": "neutral",
    "white": "white",
    "surface": "gloss_fibre",
-   "box": {"layout": "fom", "line1": "FOMABROM", "line2": "VARIANT", "ground": "#1C2F6E", "ink": "#FFF", "a": "#D9352B", "b": "#D83C9A"}
+   "box": {"line1": "FOMABROM", "line2": "VARIANT", "mark": "FB", "ground": "#1C2F6E", "ink": "#FFFFFF", "band": "#D9352B", "band_ink": "#FFFFFF"}
   },
   {
    "key": "kodak-portra-endura",
@@ -164,7 +164,7 @@
    ],
    "contrast": 2,
    "black": 4,
-   "box": {"layout": "ken", "line1": "PORTRA", "line2": "ENDURA", "ground": "#F0AE1F", "ink": "#111", "a": "#C8102E", "b": "#F3D9C9"}
+   "box": {"line1": "PORTRA", "line2": "ENDURA", "mark": "RA-4", "ground": "#F0AE1F", "ink": "#111111", "band": "#C8102E", "band_ink": "#FFFFFF"}
   },
   {
    "key": "kodak-supra-endura",
@@ -179,7 +179,7 @@
    ],
    "contrast": 3,
    "black": 4,
-   "box": {"layout": "ken", "line1": "SUPRA", "line2": "ENDURA", "ground": "#F0AE1F", "ink": "#111", "a": "#1F7A6A", "b": "#CFE9E2"}
+   "box": {"line1": "SUPRA", "line2": "ENDURA", "mark": "RA-4", "ground": "#F0AE1F", "ink": "#111111", "band": "#1F7A6A", "band_ink": "#FFFFFF"}
   },
   {
    "key": "kodak-endura-premier",
@@ -194,7 +194,7 @@
    ],
    "contrast": 5,
    "black": 4,
-   "box": {"layout": "ken", "line1": "ENDURA", "line2": "PREMIER", "ground": "#F0AE1F", "ink": "#111", "a": "#4B2E83", "b": "#E2D8F3"}
+   "box": {"line1": "ENDURA", "line2": "PREMIER", "mark": "RA-4", "ground": "#F0AE1F", "ink": "#111111", "band": "#4B2E83", "band_ink": "#FFFFFF"}
   },
   {
    "key": "kodak-ektacolor-edge",
@@ -209,7 +209,7 @@
    ],
    "contrast": 3,
    "black": 2,
-   "box": {"layout": "kbk", "line1": "EKTACOLOR", "line2": "EDGE", "ground": "#F4F1EA", "ink": "#1B1A18", "a": "#D1532A", "b": "#FFF1E8"}
+   "box": {"line1": "EKTACOLOR", "line2": "EDGE", "mark": "RA-4", "ground": "#F4F1EA", "ink": "#1B1A18", "band": "#D1532A", "band_ink": "#FFFFFF"}
   },
   {
    "key": "fujifilm-fujiflex",
@@ -223,7 +223,7 @@
    "contrast": 5,
    "black": 5,
    "surface": "supergloss",
-   "box": {"layout": "fuj", "line1": "FUJIFLEX", "line2": "CRYSTAL ARCHIVE", "ground": "#F4F6F2", "ink": "#0E3B26", "a": "#0F8A4B", "b": "#D9352B"}
+   "box": {"line1": "FUJIFLEX", "line2": "CRYSTAL ARCHIVE", "mark": "RA-4", "ground": "#F4F6F2", "ink": "#0E3B26", "band": "#0F8A4B", "band_ink": "#FFFFFF"}
   }
  ]
 }

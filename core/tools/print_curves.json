@@ -28,7 +28,7 @@
  },
  "papers": {
   "multigrade-iv-rc-2": {
-   "source": "ILFORD MULTIGRADE IV RC technical information (April 2002), characteristic curves: glossy, filter 2, MULTIGRADE developer 1+9, 1 min at 20 C. The curve gives an ISO range of R109; the sheet says R110, the same as without a filter",
+   "source": "ILFORD MULTIGRADE IV RC fact sheet (December 2001), characteristic curves: glossy, filter 2, MULTIGRADE developer 1+9, 1 min at 20 C. The curve gives an ISO range of R109; the sheet says R110, the same as without a filter",
    "curve": [
     [1.501, 0.0],
     [1.675, 0.0],

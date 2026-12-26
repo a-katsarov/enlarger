@@ -41,6 +41,18 @@ def tree(d):
     return sorted(str(p.relative_to(d)) for p in Path(d).rglob("*.jpg"))
 
 
+def test_the_film_a_print_names():
+    films = [{"key": "portra160", "brand": "KODAK", "name": "Portra 160"}, {"key": "portra160nc", "brand": "KODAK", "name": "Portra 160NC"},
+             {"key": "hp5", "brand": "ILFORD", "name": "HP5 Plus"}]
+    named = lambda desc: develop.film_by_title(desc, films)
+    assert named("Enlarger, like ILFORD HP5 Plus") == "hp5"
+    assert named("Enlarger, like ILFORD HP5 Plus on a paper like KODAK Ektalure") == "hp5"
+    assert named("ILFORD HP5 Plus") == "hp5"                      # up to 0.3.7
+    assert named("Enlarger, like KODAK Portra 160NC") == "portra160nc" and named("KODAK Portra 160") == "portra160"
+    assert named("KODAK Portra 160 on KODAK Endura Premier") == "portra160" and named("KODAK Portra 160 on a cloudy day") is None
+    assert named("Soft") is None and named("") is None and named("Enlarger, like ") is None
+
+
 # ------------------------------------------------------------------ the rules
 
 @pytest.mark.parametrize("c", CASES["tags"], ids=lambda c: c["tag"])
@@ -54,7 +66,8 @@ def test_the_window_gets_the_papers():
     assert [p["key"] for p in papers if p.get("reference")] == ["ilford-multigrade-iv-rc", "kodak-portra-endura"]
     for p in papers:
         assert len(p["strip"]) == 10 and all(len(c) == 7 and c[0] == "#" for c in [*p["strip"], p["paperWhite"]])
-        assert p["box"]["layout"] in ("ilf", "ksq", "kbk", "agf", "fom", "ken", "fuj") and "curves" not in p
+        assert set(p["box"]) == {"line1", "line2", "mark", "ground", "ink", "band", "band_ink"} and "curves" not in p
+        assert p["box"]["mark"] == ("RA-4" if p["kind"] == "colour" else "FB" if "fibre" in p["surface"] else "RC")
 
 
 def test_tag_of_a_lut_without_a_profile():

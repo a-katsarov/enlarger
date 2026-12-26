@@ -38,6 +38,13 @@ of film with its warning, search and sections; developing (the tray, the line wi
 after this frame”); and “The lamp is on” with the contact sheet and “Share the sheet”. A tablet keeps the
 desktop window's arrangement (`lib/ui/rolls/rolls_tablet.dart`).
 
+How films and papers are named (`lib/ui/widgets/similar_to.dart`): each is a profile of Enlarger's own that looks similar to
+the product it names, and the app says so. “Similar to” stands as a small caption of its own above the maker and the name, on
+the boxes and in the titles; in a sentence it is “like Kodak Portra 400”. The EXIF description of a print is `Enlarger, like
+KODAK Portra 400`, and `… on a paper like KODAK Endura Premier` on another paper; prints that say only `KODAK Portra 400`, made
+before 0.4.0, are read as well (`FilmCatalog.byTitle`). An own profile goes by its name alone. A note at the end of the
+settings says that the makers have no part in it.
+
 Own profiles (`lib/domain/profiles.dart`, `lib/ui/phone/profile_screen.dart`): a stock film as the base (never
 changed itself), optionally an own `.cube` LUT with its input encoding, the box's colours, and grain size and
 strength, halation, softness, the white balance (in kelvin, or the base's) and “no grain”, against the base. They
@@ -51,7 +58,8 @@ paper a roll is printed on, of `../core/data/papers.json`: beside the timer, “
 and colour negatives have papers of their own, a slide has none. It is chosen for a roll as another film is, goes to the
 core as the option `paper` (nothing is sent for the usual paper, so its prints are the same as before), and its prints
 have a folder of their own, `NNN-YYYY-MM-DD-hp5_on_kodak_ektalure`. In the choice the frame is developed once and put on
-every paper by the core's tones (`mfdev_papers`).
+every paper by the core's tones (`mfdev_papers`). The boxes are one package of our own for all papers, laid out as the films' are,
+in colours that recall each maker's (`box` in `papers.json`).
 
 Other makes' cameras (`lib/domain/manual_rolls.dart`): RAW photos on a card that no roll's log names are listed
 with the rolls and can be loaded by hand as a roll (a film and up to 36 photos, in the order they were shot). The

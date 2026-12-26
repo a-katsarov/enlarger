@@ -17,6 +17,7 @@ import '../ui_state.dart';
 import '../widgets/common.dart';
 import '../widgets/film_box.dart';
 import '../widgets/icons.dart';
+import '../widgets/similar_to.dart';
 import 'enlarger_screen.dart';
 import 'load_roll_sheet.dart';
 import 'roll_sheet.dart';
@@ -168,8 +169,8 @@ class _RollItem extends StatelessWidget {
       if (r.inCamera) l.inCameraShort,
       if (r.manual) l.manualShort,
       if (film == null) l.unknownFilm,
-      if (s.film.containsKey(r.key) && film != null) l.asFilm(film.displayTitle),
-      ?c.otherPaperOf(r)?.name,
+      if (s.film.containsKey(r.key) && film != null) developedAs(l, film),
+      if (c.otherPaperOf(r) case final paper?) l.onPaperLike(paper.name),
       if (s.rollEvOf(r) != 0) l.rollStops(stops(s.rollEvOf(r))),
     ].join(' · ');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -183,7 +184,7 @@ class _RollItem extends StatelessWidget {
             exposures: r.exposures,
             chosen: current,
             tags: [if (film != null) BoxChip(boxProcess(l, film), filmKey: film.key)],
-            semanticLabel: '${l.roll(r.label)}, ${film?.displayTitle ?? r.film}',
+            semanticLabel: '${l.roll(r.label)}, ${film == null ? r.film : likeFilm(l, film)}',
             onTap: choose,
           ),
         ),

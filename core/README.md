@@ -101,7 +101,8 @@ ENDURA for a colour negative. The option `"paper"` (a key of `data/papers.json`)
 step after the table (`src/paper.h`): each tone goes back through the usual paper's characteristic curve to the light
 the paper got, and through the other's, both put together at the grey of 18 %. So the contrast is the paper's, its
 black is as deep as its density says, the grain goes through its slope, and a warm or a cool paper has its tint. With
-no paper, or with the usual one, the print is the same bit for bit. A slide has no paper, and a paper is only for its
+no paper, or with the usual one, the print is the same bit for bit. A paper here is similar to the product it names, not a
+copy of it, and the EXIF description says so: `Enlarger, like ILFORD HP5 Plus on a paper like KODAK Ektalure`. A slide has no paper, and a paper is only for its
 kind of film (`"bw"`, `"colour"`); every black-and-white film takes the first kind, whatever its process.
 
 The curves are read from the drawings of the makers' data sheets by coordinates; `papers.json` says which sheet and

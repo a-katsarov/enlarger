@@ -18,6 +18,7 @@ import '../ui_state.dart';
 import '../widgets/common.dart';
 import '../widgets/film_box.dart';
 import '../widgets/icons.dart';
+import '../widgets/similar_to.dart';
 import 'film_sheet.dart';
 import 'sheet.dart';
 
@@ -216,7 +217,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 10),
               SheetRow(
                 rowKey: const ValueKey('profile-base'),
-                title: base?.displayTitle ?? _p.base,
+                title: base == null ? _p.base : likeFilm(l, base),
                 sub: base == null ? null : bandText(l, base),
                 trailing: Text(l.change, style: const TextStyle(color: C.accentHi, fontSize: 13)),
                 onTap: () async {

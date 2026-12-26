@@ -20,6 +20,7 @@ import '../ui_state.dart';
 import '../phone/sheet.dart';
 import '../platform/develop_service.dart';
 import '../widgets/common.dart';
+import '../widgets/similar_to.dart';
 import 'dev_session.dart';
 import 'failed_list.dart';
 
@@ -532,6 +533,7 @@ class _Side extends StatelessWidget {
     final head = [
       Kicker(shownNo == null ? l.developing : l.roll(three(shownNo)), color: C.darkKicker),
       const SizedBox(height: 6),
+      if (film != null && film.stock) SimilarTo(size: compact ? 15 : 19, color: C.darkSub),
       Text(film?.displayTitle ?? r?.film ?? '', style: T.h(compact ? 34 : 48, color: C.darkHi)),
       const SizedBox(height: 4),
       if (rollNo != null && inRoll > 0)
@@ -883,7 +885,7 @@ class _PhoneDarkroom extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              [if (shownNo != null) l.roll(three(shownNo)), if (film != null) film.displayTitle.replaceFirst(RegExp(r'^\S+\s'), '')].join(' · ').toUpperCase(),
+              [if (shownNo != null) l.roll(three(shownNo)), if (film != null) likeFilm(l, film, short: true)].join(' · ').toUpperCase(),
               textAlign: TextAlign.right,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

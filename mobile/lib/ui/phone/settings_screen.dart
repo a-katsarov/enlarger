@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../ui_state.dart';
 import '../updates.dart';
 import '../widgets/icons.dart';
+import '../widgets/similar_to.dart';
 import 'move_prints.dart';
 import 'profile_screen.dart';
 import 'sheet.dart';
@@ -167,7 +168,7 @@ class SettingsBody extends StatelessWidget {
               rowKey: ValueKey('profile-${p.id}'),
               title: p.name,
               sub: [
-                c.films.byKey[p.base]?.displayTitle ?? p.base,
+                if (c.films.byKey[p.base] case final base?) likeFilm(l, base) else p.base,
                 if (p.lut != null) 'LUT ${p.lut!.split('/').last}',
               ].join(' · '),
               trailing: Text(l.change, style: const TextStyle(color: C.accentHi, fontSize: 13)),
@@ -225,6 +226,11 @@ class SettingsBody extends StatelessWidget {
             child: Text(l.licences, style: const TextStyle(color: C.accentHi, fontWeight: FontWeight.w600)),
           ),
         ),
+      ),
+      Padding(
+        key: const ValueKey('makers-note'),
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+        child: Text(l.makersNote, style: const TextStyle(fontSize: 12.5, color: C.muted, height: 1.45)),
       ),
     ];
     if (!isTablet(context)) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards);

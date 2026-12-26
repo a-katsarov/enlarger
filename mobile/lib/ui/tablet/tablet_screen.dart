@@ -27,6 +27,7 @@ import '../rolls/actions.dart';
 import '../rolls/roll_parts.dart' show PlaceTags;
 import '../widgets/common.dart';
 import '../widgets/film_box.dart';
+import '../widgets/similar_to.dart';
 
 class TabletScreen extends StatelessWidget {
   const TabletScreen({super.key});
@@ -165,14 +166,14 @@ class _RollCard extends StatelessWidget {
       if (r.inCamera) l.inCameraShort,
       if (r.manual) l.manualShort,
       if (film == null && !r.broken) l.unknownFilm,
-      if (s.film.containsKey(r.key) && film != null) l.asFilm(film.displayTitle),
-      ?c.otherPaperOf(r)?.name,
+      if (s.film.containsKey(r.key) && film != null) developedAs(l, film),
+      if (c.otherPaperOf(r) case final paper?) l.onPaperLike(paper.name),
       if (s.rollEvOf(r) != 0) l.rollStops(stops(s.rollEvOf(r))),
     ];
     return Semantics(
       button: true,
       selected: current,
-      label: '${l.roll(r.label)}, ${film?.displayTitle ?? r.film}',
+      label: '${l.roll(r.label)}, ${film == null ? r.film : likeFilm(l, film)}',
       child: Material(
         color: current ? const Color(0xFF2A1210) : const Color(0xFF1B1513),
         shape: RoundedRectangleBorder(
@@ -189,6 +190,7 @@ class _RollCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (film != null && film.stock) const SimilarTo(size: 12.5),
                   Text(film?.displayTitle ?? r.film, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, height: 1.2)),
                   const SizedBox(height: 4),
                   Text([three(r.number), dayMonth(l, r.loaded)].where((x) => x.isNotEmpty).join(' · ').toUpperCase(),
@@ -269,7 +271,7 @@ class _Centre extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-              [l.roll(r.label), film?.displayTitle ?? r.film, dayMonth(l, r.loaded)].where((s) => s.isNotEmpty).join(' · ').toUpperCase(),
+              [l.roll(r.label), film == null ? r.film : likeFilm(l, film, short: true), dayMonth(l, r.loaded)].where((s) => s.isNotEmpty).join(' · ').toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: T.mono(12, color: C.ink, weight: FontWeight.w600, spacing: .8),
@@ -482,7 +484,7 @@ class _RollFacts extends StatelessWidget {
           ]),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      row(l.loadRollFilm, film?.displayTitle ?? l.unknownFilm, key: const ValueKey('tablet-film'), onTap: s.canDevelop(r) ? () => openFilmSheet(context, r) : null),
+      row(l.loadRollFilm, film == null ? l.unknownFilm : likeFilm(l, film), key: const ValueKey('tablet-film'), onTap: s.canDevelop(r) ? () => openFilmSheet(context, r) : null),
       row(l.wholeRoll, stops(s.rollEvOf(r)), onTap: rollEvOn(s, r) ? () => openRollEv(context, r) : null),
       row(l.photosGoTo, c.library.displayPath),
     ]);

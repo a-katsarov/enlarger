@@ -17,6 +17,7 @@ import '../media/paper_prints.dart';
 import '../theme.dart';
 import '../ui_state.dart';
 import '../widgets/paper_box.dart';
+import '../widgets/similar_to.dart';
 import 'enlarger_screen.dart' show frameOnEnlarger;
 import 'sheet.dart';
 
@@ -80,7 +81,7 @@ class _PaperSheetState extends State<PaperSheet> {
     void apply() {
       if (picked.key != now.key) {
         c.setPaper(r, picked.key);
-        if (!picked.reference) u.ui.toast(l.willDevelopAs(r.label, l.filmOnPaper(film.displayTitle, picked.displayTitle)));
+        if (!picked.reference) u.ui.toast(l.willDevelopAs(r.label, developedAs(l, film, picked)));
         u.ui.touch();
       }
       Navigator.of(context).maybePop();
@@ -90,11 +91,11 @@ class _PaperSheetState extends State<PaperSheet> {
       title: l.paperSheetTitle,
       kicker: Padding(
         padding: const EdgeInsets.only(bottom: 3),
-        child: Text('${l.roll(r.label)} · ${film.displayTitle}'.toUpperCase(), style: T.kicker),
+        child: Text('${l.roll(r.label)} · ${likeFilm(l, film)}'.toUpperCase(), style: T.kicker),
       ),
     );
     final note = Text(picked.kind == PaperKind.mono ? l.papersForMono : l.papersForColour, style: T.small);
-    final button = MainButton(l.choosePaper(picked.name), key: const ValueKey('paper-apply'), onTap: apply);
+    final button = MainButton(l.chooseLike(picked.name), key: const ValueKey('paper-apply'), onTap: apply);
     Widget boxes(double width) => _Boxes(papers, picked: picked, prints: prints, width: width, onPick: (p) => setState(() => _picked = p.key));
 
     return ListenableBuilder(
@@ -232,6 +233,7 @@ class _Name extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SimilarTo(size: 13),
       Text(paper.displayTitle, key: const ValueKey('paper-name'), style: T.h(20)),
       const SizedBox(height: 2),
       Text([paperSays(l, paper), paperSurface(l, paper)].where((s) => s.isNotEmpty).join(' · '),
@@ -346,7 +348,7 @@ class _Boxes extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      label: [p.displayTitle, says, if (p.reference) l.paperStandard].where((s) => s.isNotEmpty).join(', '),
+      label: [l.likeName(p.displayTitle), says, if (p.reference) l.paperStandard].where((s) => s.isNotEmpty).join(', '),
       child: Material(
         color: on ? C.card2 : C.card,
         shape: RoundedRectangleBorder(
@@ -362,7 +364,8 @@ class _Boxes extends StatelessWidget {
                 PaperBox(p,
                     white: _whiteOf(p, prints),
                     picture: img == null ? null : RawImage(image: img, fit: BoxFit.cover, width: double.infinity, height: double.infinity, filterQuality: FilterQuality.medium)),
-                const SizedBox(height: 9),
+                const SizedBox(height: 8),
+                const SimilarTo(size: 11),
                 Text(p.name, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2, color: C.ink)),
                 if (says.isNotEmpty) ...[
                   const SizedBox(height: 3),
@@ -405,6 +408,7 @@ class PaperCard extends StatelessWidget {
     Widget box(double width) => SizedBox(
       width: width,
       child: PaperBox(paper,
+          small: true,
           picture: f == null || !f.usable
               ? null
               : PreviewPicture(frame: f, film: film, ev: c.selection.totalEv(r, f.name), paper: c.otherPaperOf(r)?.key)),
@@ -413,6 +417,7 @@ class PaperCard extends StatelessWidget {
         style: const TextStyle(fontSize: 12, height: 1.3, color: C.accentHi, decoration: TextDecoration.underline, decorationColor: C.accentHi));
     final says = paperSays(l, paper);
     final words = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SimilarTo(size: 11.5),
       Text(paper.name,
           maxLines: upright ? 3 : 2,
           overflow: TextOverflow.ellipsis,
@@ -423,7 +428,7 @@ class PaperCard extends StatelessWidget {
     ]);
     return Semantics(
       button: true,
-      label: '${l.paper}: ${paper.displayTitle}',
+      label: '${l.paper}: ${l.likeName(paper.displayTitle)}',
       child: Material(
         color: upright ? Colors.transparent : C.card2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: C.line2)),

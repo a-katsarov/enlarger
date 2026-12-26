@@ -24,7 +24,7 @@ struct FrameOptions {
   bool half = false, dust = false, border = false, date = false;
   int quality = 95;
   std::string when;            // the date to stamp; empty = the RAW's capture time
-  std::string film_note;       // EXIF description; empty = the film's title (develop.py)
+  std::string film_note;       // EXIF description; empty = "Enlarger, like KODAK Portra 400", and the paper
   std::string frame_name;      // the RAW's own name when raw is a copy named otherwise (grain seed)
   bool has_seed = false;
   uint64_t seed = 0;
