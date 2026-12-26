@@ -37,4 +37,6 @@ sed -i -e 's/THIRD_PARTY says what was changed\./TABLES-NOTICE.txt says what was
     -e 's/rendered and changed by M-Film (SPEKTRAFILM_CHANGELOG.txt)\./rendered and changed by M-Film (TABLES-NOTICE.txt)./' \
     -e "s/^# \"look\": mixed from M-Film's own film model\.\$/# \"look\": mixed from M-Film's own film model, part of M-Film and under the GNU GPL (TABLES-NOTICE.txt)./" \
     "$HERE/data/tables/TABLES.txt"
+# the films whose tones come from the makers' own curves of the film and the paper (print_curves.json)
+PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$HERE/tools/print_table.py" --all
 echo "films and tables of M-Film $VERSION in $HERE/data (both apps)"

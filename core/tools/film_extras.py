@@ -24,6 +24,9 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
+# measured: with M-Film's softness these prints lost detail that the film does not (Kodak's curve for a film of the same
+# kind stays at 100 % to about 25 lines a mm)
+SHARP = {"hp5"}
 
 
 def main():
@@ -44,7 +47,7 @@ def main():
         src = FILMS.get(f["key"])
         if src is None or "soft" not in src:
             missing.append(f["key"])
-        f["soft"] = float(src.get("soft", 0.7)) if src else 0.7
+        f["soft"] = 0.0 if f["key"] in SHARP else float(src.get("soft", 0.7)) if src else 0.7
         f["edge"] = edge_for(f.get("process", ""), f.get("mono", 0))
         for k, v in prev.get(f["key"], {}).items():
             if k.startswith("grain"):

@@ -36,13 +36,15 @@ struct Film {
   // 32/96/160/224, the value distribution (quantiles q[anchor][i] of the grain over its sd at the
   // probabilities p[i], mapped on the grain blurred by lp[anchor]), colour: each colour
   // k * shared + sqrt(1 - k^2) * own noise, times rgb[anchor][c]; the strength per tone is the film's
-  // grain_tone_gain (tone_gain)
+  // grain_tone_gain (tone_gain), or, for a film measured from its black to its white, its grain_tone_curve:
+  // [[tone, strength], ...] of the print, straight lines between them, flat beyond
   struct Fp {
     int nb = 0, nq = 0;
     double sigma[17] = {}, gain[4][16] = {}, p[33] = {}, q[4][33] = {};
     double k[4] = {1, 1, 1, 1}, rgb[4][3] = {{1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {1, 1, 1}};
     double lp[4] = {0, 0, 0, 0};
     double tone_gain[4] = {1, 1, 1, 1};
+    std::vector<double> curve_tone, curve_gain;   // grain_tone_curve; empty: tone_gain
     double size = 1;   // an own profile's grain_size: every band's sigma (and the value map's blur) times this
   };
   bool has_fp = false;

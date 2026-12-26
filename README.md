@@ -186,7 +186,8 @@ GPL; its source files carry no licence notice that limits them to one version of
 - The colour tables in `core/data/tables/` are M-Film's. 62 of the 68 are under CC BY-SA 4.0: 53 adapted from Pat
   David's film emulation tables (through Film-Luts), and 9 derived from spektrafilm by Andrea Volpato. The other 6,
   the "look" tables of CineStill 800T, Superia 400, Velvia 50, HP5 Plus, Tri-X 400 and CineStill 400T, are mixed from
-  M-Film's own film model and are under the GNU GPL like the rest of M-Film. The credits, the changes and the links
+  M-Film's own film model and are under the GNU GPL like the rest of M-Film. HP5 Plus has since had its tones from the
+  film's and the paper's own measured curves (`core/tools/print_table.py`). The credits, the changes and the links
   are in `core/data/tables/TABLES-NOTICE.txt`; `TABLES.txt` marks the source of each table.
 - Third-party code in `core/third_party/` (see `core/third_party/README.md`): LibRaw (LGPL-2.1 or CDDL-1.0, used here under the LGPL-2.1),
   libjpeg-turbo (IJG, BSD-3-Clause and zlib), NumPy (BSD-3-Clause), Pillow (HPND), rawpy (MIT), and PCG64, used under its MIT

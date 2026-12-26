@@ -35,7 +35,7 @@ std::string film_line(const std::string& data, const std::string& key) {
 
 // the entry without its own grain_fp and grain_tone_gain
 std::string without_fp(std::string s) {
-  for (const char* k : {", \"grain_fp\": ", ", \"grain_tone_gain\": "}) {
+  for (const char* k : {", \"grain_fp\": ", ", \"grain_tone_curve\": ", ", \"grain_tone_gain\": "}) {
     size_t a = s.find(k);
     if (a == std::string::npos) continue;
     size_t i = a + std::strlen(k);
@@ -98,7 +98,7 @@ int main(int argc, char** argv) {
   const std::string opts = "{\"seed\": 7}";
   // a fingerprint that is valid: the malformed ones below are this with one part broken
   const std::string fp =
-      ", \"grain_tone_gain\": [1, 1, 1, 1], \"grain_fp\": {\"sigma\": [0.5, 1, 2, 4, 8], "
+      ", \"grain_tone_gain\": [1, 1, 1, 1], \"grain_tone_curve\": [[8, 0], [40, 1], [243, 0]], \"grain_fp\": {\"sigma\": [0.5, 1, 2, 4, 8], "
       "\"gain\": [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]], \"p\": [0.1, 0.5, 0.9], "
       "\"q\": [[-1.3, 0, 1.3], [-1.3, 0, 1.3], [-1.3, 0, 1.3], [-1.3, 0, 1.3]], \"shared\": 0.5, "
       "\"rgb\": [1, 1, 1], \"lp\": 0.5}";
@@ -131,6 +131,13 @@ int main(int argc, char** argv) {
       {"tone gain NaN", "\"grain_tone_gain\": [1, 1, 1, 1]", "\"grain_tone_gain\": [1, nan, 1, 1]"},
       {"tone gain short", "\"grain_tone_gain\": [1, 1, 1, 1]", "\"grain_tone_gain\": [1, 1]"},
       {"tone gain negative", "\"grain_tone_gain\": [1, 1, 1, 1]", "\"grain_tone_gain\": [1, -1, 1, 1]"},
+      {"tone curve NaN", "[40, 1]", "[40, nan]"},
+      {"tone curve negative", "[40, 1]", "[40, -1]"},
+      {"tone curve not rising", "[40, 1]", "[8, 1]"},
+      {"tone curve past white", "[243, 0]", "[256, 0]"},
+      {"tone curve a point short", "[40, 1]", "[40]"},
+      {"tone curve one point", "[[8, 0], [40, 1], [243, 0]]", "[[8, 0]]"},
+      {"tone curve not a list", "[[8, 0], [40, 1], [243, 0]]", "1"},
       {"not an object", "\"grain_fp\": {", "\"grain_fp\": [], \"x\": {"},
   };
   int fails = 0, n = 0;

@@ -35,6 +35,7 @@ FEATS = ("struct", "corner", "lf", "slope", "rowb", "colb", "dust", "clip")
 THRESHOLDS = {"struct": 0.345, "corner": 0.452, "lf": 0.504, "slope": 24.8, "rowb": 1.75, "colb": 1.81,
               "dust": 0.0, "clip": 0.0086}
 STRIDE, REFINE = 25, 25
+SMALL = 200              # the smaller window (2.3 mm of film), for a tone band with too few even places of the full size
 
 
 def maps(a, s):
@@ -141,24 +142,28 @@ def search(film, idx, per_band=3, size=TILE):
     F = reg["films"][film]
     s = next(x for x in F["scans"] if x["idx"] == idx)
     a, meta = load_scan(scan_path(film, s["file"]), s.get("mm") or 36.0)
-    m = maps(a, size)
-    sc, ok = score(m)
     taken = [(w["x"] + w["size"] // 2, w["y"] + w["size"] // 2, w["size"]) for w in F["windows"]
              if w.get("scan") == idx and w.get("x") is not None and w["use"]]
     new = []
-    for band, lo, hi in BANDS:
-        for _ in range(per_band):
-            p = best(sc, ok, m["tone"], lo, hi, taken, size)
-            if not p:
-                break
-            x, y = p[0] - size // 2, p[1] - size // 2
-            name = f"{film}_{idx}_x{x}_y{y}"
-            tile, pos = cut(a, meta, x, y, size)
-            write_scan_tiles(film, name, tile)
-            new.append(dict(name=name, scan=idx, x=int(x), y=int(y), size=size, tone=round(float(m["tone"][p[1], p[0]]), 1),
-                            use=True, why="clean by the window score", origin="free", band=band,
-                            score=round(float(sc[p[1], p[0]]), 3), **pos))
-            taken.append((p[0], p[1], size))
+    for s_ in (size, SMALL):                  # a tone band short of full-size windows is searched with the smaller one
+        short = [(b, lo, hi, per_band - sum(w["band"] == b for w in new)) for b, lo, hi in BANDS]
+        if s_ > size or not any(n > 0 for *_, n in short):
+            break
+        m = maps(a, s_)
+        sc, ok = score(m)
+        for band, lo, hi, n in short:
+            for _ in range(n):
+                p = best(sc, ok, m["tone"], lo, hi, taken, s_)
+                if not p:
+                    break
+                x, y = p[0] - s_ // 2, p[1] - s_ // 2
+                name = f"{film}_{idx}_x{x}_y{y}"
+                tile, pos = cut(a, meta, x, y, s_)
+                write_scan_tiles(film, name, tile)
+                new.append(dict(name=name, scan=idx, x=int(x), y=int(y), size=s_, tone=round(float(m["tone"][p[1], p[0]]), 1),
+                                use=True, why="clean by the window score", origin="free", band=band,
+                                score=round(float(sc[p[1], p[0]]), 3), **pos))
+                taken.append((p[0], p[1], s_))
     return new
 
 

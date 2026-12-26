@@ -1,0 +1,68 @@
+{
+ "_": "Characteristic curves read from the vector drawings of the makers' data sheets by coordinates, not by eye. film: [relative log exposure, density]; paper: [relative log exposure, density above the paper's white]",
+ "films": {
+  "hp5": {
+   "paper": "multigrade-iv-rc-2",
+   "mfilm_table": "0393e4352dc07008ecd6eccf1437cdfa59d3729da4f9abe75b513fe1bb53e8c2",
+   "source": "ILFORD HP5 Plus technical information, characteristic curve: 35 mm film in ILFOTEC HC 1+31, 6 1/2 min at 20 C",
+   "curve": [
+    [-0.003, 0.176],
+    [0.462, 0.176],
+    [0.578, 0.18],
+    [0.685, 0.19],
+    [0.79, 0.205],
+    [0.892, 0.225],
+    [0.985, 0.247],
+    [1.079, 0.274],
+    [1.167, 0.304],
+    [1.329, 0.371],
+    [1.472, 0.444],
+    [1.61, 0.525],
+    [1.786, 0.642],
+    [1.94, 0.751],
+    [2.122, 0.872],
+    [2.692, 1.242],
+    [4.123, 2.156]
+   ]
+  }
+ },
+ "papers": {
+  "multigrade-iv-rc-2": {
+   "source": "ILFORD MULTIGRADE IV RC technical information (April 2002), characteristic curves: glossy, filter 2, MULTIGRADE developer 1+9, 1 min at 20 C. The curve gives an ISO range of R109; the sheet says R110, the same as without a filter",
+   "curve": [
+    [1.501, 0.0],
+    [1.675, 0.0],
+    [1.734, 0.004],
+    [1.81, 0.02],
+    [1.875, 0.047],
+    [1.919, 0.075],
+    [1.962, 0.114],
+    [2.113, 0.277],
+    [2.201, 0.381],
+    [2.239, 0.431],
+    [2.277, 0.486],
+    [2.307, 0.533],
+    [2.347, 0.602],
+    [2.416, 0.723],
+    [2.49, 0.86],
+    [2.641, 1.147],
+    [2.677, 1.225],
+    [2.711, 1.307],
+    [2.742, 1.386],
+    [2.81, 1.573],
+    [2.844, 1.661],
+    [2.883, 1.748],
+    [2.917, 1.819],
+    [2.944, 1.864],
+    [2.972, 1.904],
+    [3.003, 1.938],
+    [3.041, 1.969],
+    [3.084, 1.994],
+    [3.14, 2.013],
+    [3.203, 2.025],
+    [3.275, 2.032],
+    [4.357, 2.034]
+   ]
+  }
+ }
+}

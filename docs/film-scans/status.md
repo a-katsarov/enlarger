@@ -2,7 +2,7 @@
 
 The films are ranked by how much a new good scan would add. The first ones need help most.
 
-**26** films are 🔴 most needed, **16** 🟠 needed and **9** 🟡 helpful.
+**26** films are 🔴 most needed, **15** 🟠 needed and **10** 🟡 helpful.
 See [README.md](README.md) for what makes a scan useful and how to send it.
 
 ## How the ranking works
@@ -64,14 +64,14 @@ scans that passed the quality check count. "Good scans" is how many of them the 
 | 38 | Kodak Portra 400NC | 🟠 needed | 12 | **mid** | dark, light | 1 (1) | 0 (0) | 2 (2) | 2 | 13 % |
 | 39 | Fujifilm X-TRA 800 | 🟠 needed | 12 | **mid** | dark, light | 2 (1) | 0 (0) | 3 (1) | 2 | 7 % |
 | 40 | Fujifilm Superia 1600 | 🟠 needed | 11 | — | dark, mid, light | 1 (1) | 3 (1) | 3 (1) | 1 | 31 % |
-| 41 | Ilford HP5 Plus | 🟠 needed | 11 | **dark** | mid | 0 (0) | 1 (1) | ✅ 4 (2) | 2 | 13 % |
-| 42 | Fujifilm Reala 100 | 🟠 needed | 11 | **mid** | dark | 1 (1) | 0 (0) | ✅ 9 (2) | 2 | 11 % |
-| 43 | Kodak T-MAX P3200 | 🟡 helpful | 10 | **dark** | light | 0 (0) | ✅ 3 (2) | 2 (1) | 2 | 6 % |
-| 44 | Kodak Portra 800 | 🟡 helpful | 9 | **dark** | mid | 0 (0) | 4 (1) | ✅ 11 (3) | 3 | 11 % |
-| 45 | Kodak Elite Chrome 200 | 🟡 helpful | 9 | **dark** | mid | 0 (0) | 6 (1) | ✅ 9 (2) | 2 | 10 % |
-| 46 | Ilford Delta 400 | 🟡 helpful | 9 | **dark** | mid | 0 (0) | 4 (1) | ✅ 9 (2) | 2 | 6 % |
-| 47 | Kodak Portra 400VC | 🟡 helpful | 7 | **dark** | — | 0 (0) | ✅ 9 (2) | ✅ 11 (3) | 3 | 32 % |
-| 48 | Kodak Portra 160 | 🟡 helpful | 7 | — | dark, mid, light | 2 (1) | 6 (1) | 5 (1) | 2 | 10 % |
-| 49 | Fujifilm Superia 800 | 🟡 helpful | 4 | — | dark, light | 3 (1) | ✅ 6 (2) | 3 (1) | 2 | 33 % |
-| 50 | Kodak Portra 400 | 🟡 helpful | 2 | — | dark | 4 (1) | ✅ 5 (2) | ✅ 4 (3) | 4 | 11 % |
-| 51 | Rollei Infrared 400 | 🟡 helpful | 2 | — | light | ✅ 8 (2) | ✅ 9 (3) | 6 (1) | 3 | 9 % |
+| 41 | Fujifilm Reala 100 | 🟠 needed | 11 | **mid** | dark | 1 (1) | 0 (0) | ✅ 9 (2) | 2 | 11 % |
+| 42 | Kodak T-MAX P3200 | 🟡 helpful | 10 | **dark** | light | 0 (0) | ✅ 3 (2) | 2 (1) | 2 | 6 % |
+| 43 | Kodak Portra 800 | 🟡 helpful | 9 | **dark** | mid | 0 (0) | 4 (1) | ✅ 11 (3) | 3 | 11 % |
+| 44 | Kodak Elite Chrome 200 | 🟡 helpful | 9 | **dark** | mid | 0 (0) | 6 (1) | ✅ 9 (2) | 2 | 10 % |
+| 45 | Ilford Delta 400 | 🟡 helpful | 9 | **dark** | mid | 0 (0) | 4 (1) | ✅ 9 (2) | 2 | 6 % |
+| 46 | Kodak Portra 400VC | 🟡 helpful | 7 | **dark** | — | 0 (0) | ✅ 9 (2) | ✅ 11 (3) | 3 | 32 % |
+| 47 | Kodak Portra 160 | 🟡 helpful | 7 | — | dark, mid, light | 2 (1) | 6 (1) | 5 (1) | 2 | 10 % |
+| 48 | Fujifilm Superia 800 | 🟡 helpful | 4 | — | dark, light | 3 (1) | ✅ 6 (2) | 3 (1) | 2 | 33 % |
+| 49 | Kodak Portra 400 | 🟡 helpful | 2 | — | dark | 4 (1) | ✅ 5 (2) | ✅ 4 (3) | 4 | 11 % |
+| 50 | Rollei Infrared 400 | 🟡 helpful | 2 | — | light | ✅ 8 (2) | ✅ 9 (3) | 6 (1) | 3 | 9 % |
+| 51 | Ilford HP5 Plus | 🟡 helpful | 0 | — | — | ✅ 7 (4) | ✅ 7 (6) | ✅ 8 (6) | 8 | 9 % |

@@ -6378,30 +6378,23 @@
    "scans": [
     {
      "idx": 11,
-     "file": "52175017979_7a5c271cb5_o.jpg",
-     "format": "35mm",
-     "mm": 36.0,
-     "px": [
-      5544,
-      3619
-     ],
+     "file": "(other areas of the current scan)",
+     "format": null,
+     "mm": null,
+     "px": null,
      "source": "flickr.com",
-     "page": "https://www.flickr.com/photos/154760147@N03/52175017979/",
+     "page": null,
      "author": "154760147@N03",
      "licence": null,
-     "usable": true,
-     "notes": "current; bright overcast sky (tone 204); fine grain",
+     "usable": false,
+     "notes": "no other flat area: train roofs have rivets and dirt, building is brick",
      "quality": {
       "pass": false,
       "why": [
-       "JPEG blocks in flat areas (x2.24 at the 8 px grid)",
-       "softer (x1.37) and weaker (x0.39) than the film's other scans: noise reduction or a soft scanner"
+       "not film grain by the check of assess.py"
       ],
       "measures": {
-       "px_per_mm": 157.1,
-       "acf_min": -0.09850083291530609,
-       "jpeg_block": 2.2428395748138428,
-       "clipped": 0.008,
+       "original_file": "not on disk: windows only",
        "soft_vs_others": 1.37,
        "strength_vs_others": 0.39,
        "strength_conflict": "x0.39 against the film's other scans"
@@ -6414,7 +6407,7 @@
      "idx": 2,
      "file": "(wikimedia, office with 'Daily Worker' sign)",
      "format": null,
-     "mm": null,
+     "mm": 36,
      "px": null,
      "source": "commons.wikimedia.org",
      "page": "https://commons.wikimedia.org/wiki/File:New_Morning_Star_office_in_Ruskin_House,_2021.jpg",
@@ -6433,34 +6426,273 @@
       },
       "windows": 3
      },
-     "scanner": "not stated"
+     "scanner": "Fuji Frontier SP500"
     },
     {
-     "idx": 11,
-     "file": "(other areas of the current scan)",
-     "format": null,
-     "mm": null,
-     "px": null,
-     "source": "flickr.com",
-     "page": null,
-     "author": "154760147@N03",
+     "idx": 12,
+     "file": "26962236519_f7bbb1c520_o.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "geekinator",
+     "scanner": "",
+     "source": "https://www.flickr.com/photos/geekinator/26962236519/",
+     "page": "https://www.flickr.com/photos/geekinator/26962236519/",
      "licence": null,
-     "usable": false,
-     "notes": "no other flat area: train roofs have rivets and dirt, building is brick",
+     "contributed": true,
+     "usable": true,
+     "notes": "",
      "quality": {
       "pass": true,
+      "why": []
+     }
+    },
+    {
+     "idx": 13,
+     "file": "37850913685_9a606fd305_o.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "geekinator",
+     "scanner": "",
+     "source": "https://www.flickr.com/photos/geekinator/37850913685/",
+     "page": "https://www.flickr.com/photos/geekinator/37850913685/",
+     "licence": null,
+     "contributed": true,
+     "usable": true,
+     "notes": "",
+     "quality": {
+      "pass": true,
+      "why": []
+     }
+    },
+    {
+     "idx": 14,
+     "file": "38021593894_6665ff322f_o.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "geekinator",
+     "scanner": "",
+     "source": "https://www.flickr.com/photos/geekinator/38021593894/",
+     "page": "https://www.flickr.com/photos/geekinator/38021593894/",
+     "licence": null,
+     "contributed": true,
+     "usable": true,
+     "notes": "",
+     "quality": {
+      "pass": true,
+      "why": []
+     }
+    },
+    {
+     "idx": 15,
+     "file": "38707052062_ec3417a6bd_o.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "geekinator",
+     "scanner": "",
+     "source": "https://www.flickr.com/photos/geekinator/38707052062/",
+     "page": "https://www.flickr.com/photos/geekinator/38707052062/",
+     "licence": null,
+     "contributed": true,
+     "usable": true,
+     "notes": "",
+     "quality": {
+      "pass": true,
+      "why": []
+     }
+    },
+    {
+     "idx": 16,
+     "file": "38707065702_0fcc041125_o.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "geekinator",
+     "scanner": "",
+     "source": "https://www.flickr.com/photos/geekinator/38707065702/",
+     "page": "https://www.flickr.com/photos/geekinator/38707065702/",
+     "licence": null,
+     "contributed": true,
+     "usable": true,
+     "notes": "",
+     "quality": {
+      "pass": true,
+      "why": []
+     }
+    },
+    {
+     "idx": 17,
+     "file": "38707095522_60015a8cff_o.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "geekinator",
+     "scanner": "",
+     "source": "https://www.flickr.com/photos/geekinator/38707095522/",
+     "page": "https://www.flickr.com/photos/geekinator/38707095522/",
+     "licence": null,
+     "contributed": true,
+     "usable": true,
+     "notes": "",
+     "quality": {
+      "pass": true,
+      "why": []
+     }
+    },
+    {
+     "idx": 18,
+     "file": "54766553718_de9e6c0608_o.jpg",
+     "format": "6x6",
+     "mm": 56.0,
+     "author": "incidencematrix",
+     "scanner": "Coolscan",
+     "source": "https://www.flickr.com/photos/incidencematrix/54766553718/",
+     "page": "https://www.flickr.com/photos/incidencematrix/54766553718/",
+     "licence": null,
+     "contributed": true,
+     "usable": true,
+     "notes": "",
+     "quality": {
+      "pass": true,
+      "why": []
+     }
+    },
+    {
+     "idx": 19,
+     "file": "52128323593_78d507fbad_5k.jpg",
+     "format": "6x7",
+     "mm": 70.0,
+     "author": "Conspiracy.of.Cartographers",
+     "scanner": "",
+     "source": "https://www.flickr.com/photos/conspiracyofcartographers/52128323593/",
+     "page": "https://www.flickr.com/photos/conspiracyofcartographers/52128323593/",
+     "licence": null,
+     "contributed": true,
+     "usable": false,
+     "notes": "",
+     "quality": {
+      "pass": false,
       "why": [
-       "softer (x1.37) and weaker (x0.39) than the film's other scans: noise reduction or a soft scanner"
-      ],
-      "measures": {
-       "original_file": "not on disk: windows only",
-       "soft_vs_others": 1.37,
-       "strength_vs_others": 0.39,
-       "strength_conflict": "x0.39 against the film's other scans"
-      },
-      "windows": 2
-     },
-     "scanner": "Nikon Coolscan 50"
+       "too small: 70 px/mm, 85 needed"
+      ]
+     }
+    },
+    {
+     "idx": 20,
+     "file": "31701191886_f643db9c92_6k.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "gato-gato-gato",
+     "scanner": "Noritsu",
+     "source": "https://www.flickr.com/photos/gato-gato-gato/31701191886/",
+     "page": "https://www.flickr.com/photos/gato-gato-gato/31701191886/",
+     "licence": null,
+     "contributed": true,
+     "usable": false,
+     "notes": "",
+     "quality": {
+      "pass": false,
+      "why": [
+       "single-pixel noise, not grain (correlation of neighbours -0.01; film 0.2 and more)"
+      ]
+     }
+    },
+    {
+     "idx": 21,
+     "file": "32436787024_59818f5d84_6k.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "gato-gato-gato",
+     "scanner": "Noritsu",
+     "source": "https://www.flickr.com/photos/gato-gato-gato/32436787024/",
+     "page": "https://www.flickr.com/photos/gato-gato-gato/32436787024/",
+     "licence": null,
+     "contributed": true,
+     "usable": false,
+     "notes": "",
+     "quality": {
+      "pass": false,
+      "why": [
+       "single-pixel noise, not grain (correlation of neighbours 0.08; film 0.2 and more)"
+      ]
+     }
+    },
+    {
+     "idx": 22,
+     "file": "54509722557_88dc868926_o.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "incidencematrix",
+     "scanner": "Coolscan",
+     "source": "https://www.flickr.com/photos/incidencematrix/54509722557/",
+     "page": "https://www.flickr.com/photos/incidencematrix/54509722557/",
+     "licence": null,
+     "contributed": true,
+     "usable": false,
+     "notes": "",
+     "quality": {
+      "pass": false,
+      "why": [
+       "smeared in one direction in the original (neighbours 0.62 across, 0.37 down)"
+      ]
+     }
+    },
+    {
+     "idx": 23,
+     "file": "55602876837_81895f2374_4k.jpg",
+     "format": "6x6",
+     "mm": 56.0,
+     "author": "Luuk de Weert",
+     "scanner": "",
+     "source": "https://www.flickr.com/photos/191974230@N06/55602876837/",
+     "page": "https://www.flickr.com/photos/191974230@N06/55602876837/",
+     "licence": null,
+     "contributed": true,
+     "usable": false,
+     "notes": "",
+     "quality": {
+      "pass": false,
+      "why": [
+       "too small: 68 px/mm, 85 needed"
+      ]
+     }
+    },
+    {
+     "idx": 24,
+     "file": "51850802365_b7d953b811_3k.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "Photo Alan",
+     "scanner": "",
+     "source": "https://www.flickr.com/photos/emirato/51850802365/",
+     "page": "https://www.flickr.com/photos/emirato/51850802365/",
+     "licence": null,
+     "contributed": true,
+     "usable": false,
+     "notes": "",
+     "quality": {
+      "pass": false,
+      "why": [
+       "JPEG blocks (x1.31 at the 8 px grid)"
+      ]
+     }
+    },
+    {
+     "idx": 25,
+     "file": "51963916973_8835c562ba_o.jpg",
+     "format": "35mm",
+     "mm": 36.0,
+     "author": "Photo Alan",
+     "scanner": "",
+     "source": "https://www.flickr.com/photos/emirato/51963916973/",
+     "page": "https://www.flickr.com/photos/emirato/51963916973/",
+     "licence": null,
+     "contributed": true,
+     "usable": false,
+     "notes": "",
+     "quality": {
+      "pass": false,
+      "why": [
+       "smeared in one direction (correlation at 2 px: 0.29 across, -0.18 down)"
+      ]
+     }
     }
    ],
    "windows": [
@@ -6504,37 +6736,6 @@
      "ev": null
     },
     {
-     "name": "current",
-     "scan": 11,
-     "tone": 203.6,
-     "use": true,
-     "why": "flat grain",
-     "origin": "review",
-     "x": 617,
-     "y": 50,
-     "size": 300,
-     "located_ncc": 1.0,
-     "ev": 2.5446252037232995
-    },
-    {
-     "name": "hp5_11_x297_y33",
-     "scan": 11,
-     "tone": 202.1,
-     "use": true,
-     "why": "clean at 1:1 (eye)",
-     "origin": "free",
-     "ev": 2.481,
-     "x": 297,
-     "y": 33,
-     "size": 300,
-     "scan_x": 593,
-     "scan_y": 96,
-     "scan_size": 542,
-     "replaces": null,
-     "from_window": null,
-     "score": 0.416
-    },
-    {
      "name": "hp5_2_f1_r",
      "scan": 2,
      "tone": 177.1,
@@ -6569,6 +6770,234 @@
      "replaces": null,
      "from_window": "hp5_2_f2",
      "score": 0.356
+    },
+    {
+     "name": "hp5_12_x1050_y300",
+     "scan": 12,
+     "x": 1050,
+     "y": 300,
+     "size": 200,
+     "tone": 33.1,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_12_x1500_y300",
+     "scan": 12,
+     "x": 1500,
+     "y": 300,
+     "size": 200,
+     "tone": 89.5,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_12_x1700_y200",
+     "scan": 12,
+     "x": 1700,
+     "y": 200,
+     "size": 200,
+     "tone": 98.2,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_12_x500_y500",
+     "scan": 12,
+     "x": 500,
+     "y": 500,
+     "size": 200,
+     "tone": 187.2,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_13_x50_y400",
+     "scan": 13,
+     "x": 50,
+     "y": 400,
+     "size": 200,
+     "tone": 147.6,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_13_x550_y250",
+     "scan": 13,
+     "x": 550,
+     "y": 250,
+     "size": 200,
+     "tone": 193.2,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_14_x500_y2700",
+     "scan": 14,
+     "x": 500,
+     "y": 2700,
+     "size": 200,
+     "tone": 72.6,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_14_x1150_y2600",
+     "scan": 14,
+     "x": 1150,
+     "y": 2600,
+     "size": 200,
+     "tone": 156.2,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_14_x500_y800",
+     "scan": 14,
+     "x": 500,
+     "y": 800,
+     "size": 200,
+     "tone": 194.5,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_15_x1300_y1050",
+     "scan": 15,
+     "x": 1300,
+     "y": 1050,
+     "size": 200,
+     "tone": 113.5,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_15_x850_y1100",
+     "scan": 15,
+     "x": 850,
+     "y": 1100,
+     "size": 200,
+     "tone": 131.0,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_16_x1200_y800",
+     "scan": 16,
+     "x": 1200,
+     "y": 800,
+     "size": 200,
+     "tone": 97.6,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_17_x200_y750",
+     "scan": 17,
+     "x": 200,
+     "y": 750,
+     "size": 200,
+     "tone": 47.5,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_17_x100_y550",
+     "scan": 17,
+     "x": 100,
+     "y": 550,
+     "size": 200,
+     "tone": 46.2,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_17_x400_y800",
+     "scan": 17,
+     "x": 400,
+     "y": 800,
+     "size": 200,
+     "tone": 50.1,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_17_x1000_y550",
+     "scan": 17,
+     "x": 1000,
+     "y": 550,
+     "size": 200,
+     "tone": 231.2,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_17_x150_y50",
+     "scan": 17,
+     "x": 150,
+     "y": 50,
+     "size": 200,
+     "tone": 231.6,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_18_x1050_y4000",
+     "scan": 18,
+     "x": 1050,
+     "y": 4000,
+     "size": 200,
+     "tone": 17.3,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
+    },
+    {
+     "name": "hp5_18_x1550_y750",
+     "scan": 18,
+     "x": 1550,
+     "y": 750,
+     "size": 200,
+     "tone": 172.1,
+     "use": true,
+     "why": "even at every place",
+     "origin": "places",
+     "ev": null
     }
    ]
   },

@@ -12,7 +12,7 @@ LOOK02.LUT  ektar100         spektrafilm                                228d60e9
 LOOK03.LUT  gold200          spektrafilm                                2b36e9ce67640fb23189b522f2a8f85e029f0189cf21ac9b1841c52c270bea7b
 LOOK04.LUT  superia400       look                                       b484d19a641137207f4676f9f0760075fcf8ff1e4ed87aa994993676097314cd
 LOOK05.LUT  velvia50         look                                       7c9ee24dab6441f620ae8f58ecfe28db15e60c7767c0765b8c1757b89d0337d5
-LOOK06.LUT  hp5              look                                       0393e4352dc07008ecd6eccf1437cdfa59d3729da4f9abe75b513fe1bb53e8c2
+LOOK06.LUT  hp5              look                                       c6b3274c819ff55fa891b7a23b80195cd8cbb58691ad0c57e28498cffc5b3f07
 LOOK07.LUT  trix400          look                                       b9c619584e4de01dda5bec2a98dff3a1ee2547e6873e015e15e4c4baca45eaf3
 LOOK08.LUT  cinestill400t    look (its own LUT is not in films/luts/)   707b7a0ee5e5baa4bf42887a0e7f1e5b595db9f446b5bda8ba14c4ebbe8ab48d
 LOOK09.LUT  portra160        spektrafilm                                1f90761ea02e6978c65d61aa55f09f48d457b28dc47ea0f983a472ad83fe196b

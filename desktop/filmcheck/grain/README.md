@@ -20,6 +20,8 @@ tone. It holds:
 - **colour** (colour films only): how much of the grain the three colours share, each colour's share,
   and the blur of the value map, each per tone;
 - **grain_tone_gain:** the strength at each anchor, joined by straight lines and flat beyond the ends.
+- **grain_tone_curve** (in place of grain_tone_gain): `[[tone, strength], ...]` of the print, for a film measured from its
+  black to its white. It is 0 at both ends: in the black no crystal is developed, and the paper's white hides the rest.
 
 The core (`grain_fp` in `core/src/darkroom.cpp`) builds the grain from one noise. It takes the same
 bands, weights them at each pixel's tone and maps the values to the quantiles. A film without
@@ -55,12 +57,16 @@ good scans.
 | | |
 |---|---|
 | `registry.json` | Every scan (source, credit, licence or `null` when none was given, scanner, quality verdict) and every sample window cut from it (scan, exact x/y, size, tone, exposure, used or not and why). Small, kept in Git. |
-| `sample.py` | Clean windows by free coordinates. A square slides over the whole scan (25 px steps, then refined at 1 px). The cleanest same-tone windows are kept, up to 3 per tone band. Cleanliness: edges, defects in a corner, clouds, slopes, banding, dust, clipping. |
+| `from_folder.py` | The whole way for one film from a folder of scans: `look` (are they enough?), `try` (calibrate and compare, films.json untouched), `accept` (write it, after the owner has seen the comparison). |
+| `assess.py` | Before anything is registered: are these files enough for a profile? First, is it film grain at all: a file that is too small, smeared in one direction, full of single-pixel noise or of JPEG blocks is left out. Then every sample is compared with the group, one by one, and what does not match it is left out, not averaged. Then the film's curve from the others, and the verdict per tone band. `zoom.png` shows every file in every tone, enlarged, and `samples.png` every sample with the left out ones in red, for the eye. It writes only into its own output folder. |
+| `places.py` | The measuring behind it: the grain at hundreds of even places of every frame. The tone is counted from the scan's own black to its own white, and the noise the scanner has in the black is taken off, because it is not grain. `film_curve` holds every file against its own mid tones and takes medians, of a photographer's files and then of the photographers, so that no scan sets anything alone. `outliers` finds what does not match that curve; no samples are taken there. |
+| `check.py` | The proof before anybody is asked to look. Our own RAW photos are developed with the profile's grain, and the prints and every scan go through one instrument: strength, skew and the darkest and lightest specks in 16 steps from black to white, and the strength and size in the mid tones. A scan is only measured, never developed or cleaned: noise removal is for RAW files. Then every real scan goes through the same check against the others, and our prints pass only when they are outside the scans no more often and no further than those are outside each other, and never in strength or size. `from_folder.py try` stops when they do not, and `accept` refuses to write. |
+| `sample.py` | Clean windows by free coordinates. A square slides over the whole scan (25 px steps, then refined at 1 px). The cleanest same-tone windows are kept, up to 3 per tone band. A band with too few of them is searched again with 200 px windows. Cleanliness: edges, defects in a corner, clouds, slopes, banding, dust, clipping. |
 | `quality.py` | Is a scan trusted as a reference? It checks for downscaled copies, JPEG blocks, sharpening halos, smoothed grain and noise reduction (much weaker than the film's other scans but not softer). |
 | `measure.py` | The 21 factors, their tolerances and D. |
 | `ours.py` | Our side. It develops the test frame (`filmcheck/frames/DCIM/WALL/_MG_9004.CR2`) as the film at the window's exposure and cuts a tile at the same scale. The crop is developed with the scaling of the whole frame (the `frame` option of `darkroom.develop`). |
 | `fingerprint.py` | 1. Estimates the fingerprint from the good scans. 2. Calibrates it: per-band multipliers per anchor, the strength per tone (a least-squares fit on the log ratio, Huber-weighted), the overall level and the colour. The shape itself is never fitted. 3. Renders tiles and measures the factors for every window. 4. With `--write`: recomputes the floors and writes `grain`, `grain_tone_gain` and `grain_fp` into `core/data/films.json`, but only if the film's median D is not worse than with the committed profile. |
-| `review.py` | The review pages. Each sheet shows the committed profile, the SCAN and the fingerprint, with the scan in the middle and every tile labelled. Writes a page per film, an index (the farthest film first) and one long page with every sheet. |
+| `review.py` | The review pages. Each sheet shows the committed profile, the SCAN and the fingerprint, with the scan in the middle. Our columns are named by the Enlarger versions that have that grain, the scan by its photographer. Writes a page per film, an index (the farthest film first) and one long page with every sheet. |
 | `needs.py` | Ranks the films by how much they need new scans and writes `docs/film-scans/status.md`. |
 | `add_scan.py` | All of it for one new scan. |
 

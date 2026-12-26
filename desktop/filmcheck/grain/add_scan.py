@@ -85,7 +85,7 @@ def main():
     base = FL[a.film]
     for w in new:
         w["ev"] = ev_for(base, w["tone"])
-        img(lum_tile(develop(base, w["ev"]), w["tone"])).save(RUN / a.film / f"{w['name']}_before_lum.jpg", quality=95)
+        img(lum_tile(develop(base, w["ev"])[:w["size"], :w["size"]], w["tone"])).save(RUN / a.film / f"{w['name']}_before_lum.jpg", quality=95)
     reg = json.load(open(REGISTRY))
     reg["films"][a.film]["windows"] += new
     quality.judge(a.film, reg)

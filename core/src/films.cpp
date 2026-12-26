@@ -19,7 +19,7 @@ double edge_for(const std::string& process, int mono) {
   return P::EDGE_OTHER;
 }
 
-// grain_fp (and grain_tone_gain) of a films.json entry, only when every part of it can be used: numbers
+// grain_fp (and grain_tone_gain, grain_tone_curve) of a films.json entry, only when every part of it can be used: numbers
 // that are finite, sigma strictly increasing within (0, FP_SIGMA_MAX], p strictly increasing within (0, 1)
 // with gaps the value map can divide by, every row as long as sigma and p say; otherwise the film keeps its
 // parametric grain
@@ -90,6 +90,17 @@ static bool fp_of(const Json& d, Film::Fp& out) {
     if (!row(tg, 4, F.tone_gain)) return false;
     for (int a = 0; a < 4; a++)
       if (F.tone_gain[a] < 0) return false;
+  }
+  const Json& tc = d["grain_tone_curve"];  // the strength tone by tone, in place of the four anchors
+  if (tc.type != Json::Null) {
+    if (tc.type != Json::Array || tc.arr.size() < 2 || tc.arr.size() > 256) return false;
+    for (const Json& e : tc.arr) {
+      double v[2];
+      if (!row(e, 2, v) || v[0] < 0 || v[0] > 255 || v[1] < 0) return false;
+      if (!F.curve_tone.empty() && v[0] <= F.curve_tone.back()) return false;
+      F.curve_tone.push_back(v[0]);
+      F.curve_gain.push_back(v[1]);
+    }
   }
   out = F;
   return true;

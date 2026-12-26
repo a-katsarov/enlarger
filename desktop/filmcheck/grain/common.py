@@ -35,7 +35,8 @@ REFS = Path(os.environ.get("MF_GRAIN_REFS", REPO / "desktop" / "filmcheck" / "re
 RUN = Path(os.environ.get("MF_GRAIN_RUN", REPO / "desktop" / "filmcheck" / "runs" / "grain"))
 (RUN / "_grain").mkdir(parents=True, exist_ok=True)
 CACHE = Path(os.environ.get("MF_GRAIN_CACHE", Path.home() / ".cache" / "mfilm-scratch" / "grain"))
-REGISTRY = HERE / "registry.json"
+REGISTRY = Path(os.environ.get("MF_GRAIN_REGISTRY", HERE / "registry.json"))     # another file for a trial
+FILMS_JSON = Path(os.environ.get("MF_GRAIN_FILMS", darkroom.DATA / "films.json"))                   # the released one for a trial
 STATUS_MD = REPO / "docs" / "film-scans" / "status.md"
 WALL = REPO / "desktop" / "filmcheck" / "frames" / "DCIM" / "WALL" / "_MG_9004.CR2"
 
@@ -53,12 +54,17 @@ def good_scans(f):
     return {s["idx"] for s in f["scans"] if not s.get("quality") or s["quality"].get("pass")}
 
 
+def source_of(s):
+    """the source a scan belongs to: one photographer's scans of one format are one source, however many they are"""
+    return f"{s['author']}|{s.get('mm') or 36:g}" if s.get("author") else f"#{s['idx']}"
+
+
 def band_of(tone):
     return next(n for n, lo, hi in BANDS if lo <= tone < hi)
 
 
 def films():
-    return {f["key"]: f for f in json.load(open(darkroom.DATA / "films.json"))["films"]}
+    return {f["key"]: f for f in json.load(open(FILMS_JSON))["films"]}
 
 
 def kind(f):

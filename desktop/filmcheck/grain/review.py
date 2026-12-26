@@ -9,18 +9,24 @@ Reads <run>/_grain/<film>_fp_vs_left.json (written by fingerprint.py --render) a
 <run>/<film>/. Writes <run>/fp-<film>/ (sheets and index.html) and <run>/fp/ (index.html, all.html).
 The run folder is common.RUN (MF_GRAIN_RUN).
 
+Our two columns are called by the Enlarger versions that have that grain (the release tags in Git are compared with
+it), and "проба" when no release has it yet; the scan by its photographer.
+
 python3 review.py [film ...]          (no films: every film that has results)
 """
 import html
 import json
+import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import RUN   # noqa: E402
+from common import REGISTRY, REPO, RUN, SIDE, films   # noqa: E402
+from fingerprint import written   # noqa: E402
 
 G = RUN / "_grain"
 def font(name, size):
@@ -37,8 +43,7 @@ def font(name, size):
 
 FONT = font("DejaVuSans-Bold.ttf", 17)
 FS = font("DejaVuSans.ttf", 14)
-LEFT_EN = {"v5": "OURS · V5 clumps only", "cur": "OURS · current profile"}
-LEFT_BG = {"v5": "V5 (бучки)", "cur": "сегашният профил"}
+GRAIN = ("grain", "grain_tone_gain", "grain_fp")
 esc = html.escape
 band = lambda t: "тъмно" if t < 90 else "средно" if t <= 170 else "светло"
 CSS = """body{font:15px/1.45 "DejaVu Sans",system-ui,sans-serif;margin:0;background:#1e1e1e;color:#ddd}.wrap{padding:16px 22px}
@@ -47,6 +52,46 @@ img{display:block;max-width:none}.n{margin:2px 0 8px;color:#bbb}b{color:#ffb070}
 table{border-collapse:collapse;margin:4px 0 10px}td,th{padding:4px 10px;border-bottom:1px solid #333;text-align:right}
 td.l,th.l{text-align:left}a{color:#8ab4ff}section.film{border-top:2px solid #444;padding-top:18px;margin-top:34px}
 nav{columns:4;column-gap:24px;font-size:14px;margin:10px 0 20px}nav a{display:block}"""
+
+
+@lru_cache(None)
+def releases():
+    """[(version, {film: its grain})] of every release tag that has the films' file, the oldest first"""
+    git = lambda *a: subprocess.run(["git", "-C", str(REPO), *a], capture_output=True, text=True).stdout
+    out = []
+    for t in git("tag", "--list", "v*", "--sort=v:refname").split():
+        try:
+            out.append((t[1:], {f["key"]: {x: f.get(x) for x in GRAIN} for f in json.loads(git("show", f"{t}:core/data/films.json"))["films"]}))
+        except json.JSONDecodeError:                # an older tag, with the file elsewhere
+            pass
+    return out
+
+
+def version(k, grain, else_):
+    """"Enlarger 0.3.7", or "Enlarger 0.3.5–0.3.6" when several releases in a row have this grain"""
+    v = [n for n, f in releases() if grain is not None and f.get(k) == grain]
+    return else_ if not v else f"Enlarger {v[0]}" + (f"–{v[-1]}" if len(v) > 1 else "")
+
+
+@lru_cache(None)
+def names(k):
+    """the headings of our two columns"""
+    p, q = G / "fp" / f"{k}.left.json", G / "fp" / f"{k}.cal.json"
+    tag = rows_of(k)[0]["left_tag"]
+    left = version(k, json.load(open(p)) if p.exists() else None, "Enlarger преди пробата") if tag == "cur" else f"проба {tag}"
+    return left, version(k, written(json.load(open(q))["settings"]) if q.exists() else None, "Проба, още не е издадена")
+
+
+@lru_cache(None)
+def scan_name(k, i):
+    """the photographer, or the scan's number when only an account's id is on record"""
+    a = next((s.get("author") or "" for s in json.load(open(REGISTRY))["films"][k]["scans"] if s["idx"] == i), "")
+    return f"Скан: {a}" if len(a) > 1 and "@" not in a else f"Скан № {i}"
+
+
+@lru_cache(None)
+def title(k):
+    return next((f"{f['brand'].capitalize()} {f['name']}" for f in films().values() if f["key"] == k), k)
 
 
 def okc(c):
@@ -69,7 +114,7 @@ def sheets(k):
         nrow = 2 if colour else 1
         im = Image.new("RGB", (3 * (W + 10) + 10, nrow * (W + 50) + 40), (30, 30, 30))
         dr = ImageDraw.Draw(im)
-        dr.text((10, 8), f"{k} · {nm} · tone {r['tone']:.0f} · scan #{r['scan']}{'' if r['ref'] else ' (excluded scan)'}",
+        dr.text((10, 8), f"{title(k)} · тон {r['tone']:.0f}{'' if r['ref'] else ' (изключен скан)'}",
                 font=FONT, fill=(255, 220, 120))
         for row, kd in enumerate(("lum", "col")[:nrow]):
             y = 40 + row * (W + 50)
@@ -79,20 +124,20 @@ def sheets(k):
                     p = RUN / k / (f"{nm}_scan_lum.jpg" if kd == "lum" else f"{nm}_scan_col444.png")
                     if not p.exists():
                         p = RUN / k / f"{nm}_scan_col.jpg"
-                    lab, col, sub = "SCAN (reference)", (120, 170, 255), ""
+                    lab, col, sub = scan_name(k, r["scan"]), (120, 170, 255), "истински филм"
                 else:
                     t = r["left_tag"] if side == "left" else "fp"
                     p = RUN / k / (f"{nm}_{t}_lum.jpg" if kd == "lum" else f"{nm}_{t}_col444.png")
-                    lab = LEFT_EN.get(r["left_tag"], r["left_tag"]) if side == "left" else "OURS · FP fingerprint"
+                    lab = names(k)[side == "fp"]
                     a, n = okc(r[side])
-                    col, sub = (255, 170, 90), f"D {r[side]['D']:.0f} % · {a}/{n} ok · spectrum {r[side]['f']['sshape']['dev']:.2f}"
+                    col, sub = (255, 170, 90), f"отклонение {r[side]['D']:.0f} % · съвпадат {a} от {n}"
                 if p.exists():
                     t_ = Image.open(p).convert("RGB")
                     t_ = t_.crop((0, 0, min(W, t_.width), min(W, t_.height)))
                     o = (W - t_.width) // 2                      # a smaller window sits centred, at 1:1
                     im.paste(t_, (x + o, y + o))
                     if t_.width < W and kd == "lum":
-                        dr.text((x + 4, y + 4), f"{t_.width} px window", font=FS, fill=(200, 200, 200))
+                        dr.text((x + 4, y + 4), f"{t_.width * 36 / SIDE:.1f} mm от филма".replace(".", ","), font=FS, fill=(200, 200, 200))
                 dr.text((x, y + W + 4), lab, font=FS, fill=col)
                 if sub and kd == "lum":
                     dr.text((x, y + W + 22), sub, font=FS, fill=(200, 200, 200))
@@ -102,15 +147,14 @@ def sheets(k):
 
 def blocks(k, prefix=""):
     rows = rows_of(k)
-    left = LEFT_BG.get(rows[0]["left_tag"], rows[0]["left_tag"])
+    left, right = names(k)
 
     def one(r):
         a, b = okc(r["left"]), okc(r["fp"])
-        return (f"<section><h3>Тон {r['tone']:.0f} · {esc(r['name'])} · скан #{r['scan']}</h3>"
-                f"<p class=n>{esc(left)}: D {r['left']['D']:.0f} %, в прага {a[0]}/{a[1]}, форма на спектъра "
-                f"{r['left']['f']['sshape']['dev']:.2f} &nbsp;·&nbsp; <b>FP: D {r['fp']['D']:.0f} %, в прага {b[0]}/{b[1]}, "
-                f"форма на спектъра {r['fp']['f']['sshape']['dev']:.2f}</b></p>"
-                f"<img src='{prefix}{k}_left_scan_fp_{r['name']}.png' loading=lazy alt='{esc(left)} | СКАН | FP, {esc(r['name'])}'></section>")
+        return (f"<section><h3 title='{esc(r['name'])}'>Тон {r['tone']:.0f} · {esc(scan_name(k, r['scan']))}</h3>"
+                f"<p class=n>{esc(left)}: отклонение {r['left']['D']:.0f} %, съвпадат {a[0]} от {a[1]} &nbsp;·&nbsp; "
+                f"<b>{esc(right)}: отклонение {r['fp']['D']:.0f} %, съвпадат {b[0]} от {b[1]}</b></p>"
+                f"<img src='{prefix}{k}_left_scan_fp_{r['name']}.png' loading=lazy alt='{esc(left)} | {esc(scan_name(k, r['scan']))} | {esc(right)}'></section>")
 
     good = sorted([r for r in rows if r["ref"]], key=lambda r: r["tone"])
     bad = sorted([r for r in rows if not r["ref"]], key=lambda r: r["tone"])
@@ -121,11 +165,12 @@ def blocks(k, prefix=""):
 
 def film_page(k):
     left, body = blocks(k)
-    page = (f"<!DOCTYPE html><html lang=bg><head><meta charset=utf-8><title>{esc(k)}: отпечатък на зърното</title><style>{CSS}</style>"
-            f"</head><body><div class=wrap><p><a href='../fp/'>← всички филми</a></p><h1>{esc(k)}: отпечатък на зърното срещу скана</h1>"
-            f"<p class=intro>Всеки ред: <b>НАШЕТО · {esc(left)}</b> | <span style='color:#8ab4ff'>СКАН (еталон)</span> | <b>НАШЕТО · FP</b> "
-            f"(отпечатък: спектърът по ленти и разпределението на стойностите, измерени от годните сканове), 1:1, 11,7 µm на пиксел. "
-            f"D е отклонението по 21 фактора, „в прага“ е колко от тях съвпадат.</p>{body}</div></body></html>")
+    right = names(k)[1]
+    page = (f"<!DOCTYPE html><html lang=bg><head><meta charset=utf-8><title>{esc(title(k))}: зърното срещу скана</title><style>{CSS}</style>"
+            f"</head><body><div class=wrap><p><a href='../fp/'>← всички филми</a></p><h1>{esc(title(k))}: зърното срещу скана</h1>"
+            f"<p class=intro>Отляво надясно: <b>{esc(left)}</b> | <span style='color:#8ab4ff'>скан на истински филм</span> | "
+            f"<b>{esc(right)}</b>. Горе е яркостта, долу е цветът. Всичко е в един мащаб: 85 px на mm от филма, така че 300 px са "
+            f"3,5 mm. Отклонението е по 21 мерки: по-малко значи по-близо до скана.</p>{body}</div></body></html>")
     (RUN / f"fp-{k}" / "index.html").write_text(page)
 
 
@@ -143,8 +188,8 @@ def summary(k):
     return float(np.median([r["fp"]["D"] for r in rows])) if rows else 0.0, rows[0]["left_tag"] if rows else "", "".join(cells)
 
 
-HEAD = ("<tr><th class=l>Филм</th><th class=l>преди</th><th>тъмно D</th><th>в прага</th><th>средно D</th><th>в прага</th>"
-        "<th>светло D</th><th>в прага</th></tr>")
+HEAD = ("<tr><th class=l>Филм</th><th class=l>версии</th><th>тъмно, отклонение</th><th>съвпадат</th><th>средно, отклонение</th><th>съвпадат</th>"
+        "<th>светло, отклонение</th><th>съвпадат</th></tr>")
 
 
 def index_and_all():
@@ -154,12 +199,12 @@ def index_and_all():
         if any(r["ref"] for r in rows_of(k)):
             films.append((k, *summary(k)))
     films.sort(key=lambda x: -x[1])                                     # the farthest from the scans first
-    line = lambda k, lt, cells, href: (f"<tr><td class=l><a href='{href}'>{esc(k)}</a></td><td class=l>{esc(LEFT_BG.get(lt, ''))}</td>"
+    line = lambda k, lt, cells, href: (f"<tr><td class=l><a href='{href}'>{esc(k)}</a></td><td class=l>{esc(' → '.join(names(k)))}</td>"
                                        f"{cells}</tr>")
     (RUN / "fp").mkdir(exist_ok=True)
     (RUN / "fp" / "index.html").write_text(
         f"<!DOCTYPE html><html lang=bg><head><meta charset=utf-8><title>Отпечатък на зърното</title><style>{CSS}</style></head>"
-        f"<body><div class=wrap><h1>Отпечатък на зърното: филмите</h1><p class=intro>Преди → с отпечатъка (FP), медиана по "
+        f"<body><div class=wrap><h1>Отпечатък на зърното: филмите</h1><p class=intro>Предишното зърно → новото, медиана по "
         f"прозорците от годни сканове. Най-отдалечените от скановете са най-горе. <a href='all.html'>Всички листове на една страница</a>.</p>"
         f"<table>{HEAD}{''.join(line(k, lt, c, f'../fp-{k}/') for k, _, lt, c in films)}</table></div></body></html>")
     nav, out = [], []
@@ -170,8 +215,8 @@ def index_and_all():
                    f"<table>{HEAD}{line(k, lt, c, f'../fp-{k}/')}</table>{body.replace('<h2>', '<h3>').replace('</h2>', '</h3>')}</section>")
     (RUN / "fp" / "all.html").write_text(
         f"<!DOCTYPE html><html lang=bg><head><meta charset=utf-8><title>Зърното: всички филми, отпечатък</title><style>{CSS}</style></head>"
-        f"<body><div class=wrap id=top><h1>Всички филми: сегашният профил | СКАН | отпечатък (FP)</h1>"
-        f"<p class=intro>Във всеки лист сканът е в средата, горе е яркостта, долу е цветът. D е отклонението от скана: по-малко "
+        f"<body><div class=wrap id=top><h1>Всички филми: предишното зърно | скан | новото</h1>"
+        f"<p class=intro>Във всеки лист сканът е в средата, горе е яркостта, долу е цветът. Отклонението е от скана: по-малко "
         f"значи по-близо. Филмите са подредени от най-далечния до най-близкия, а пробите от тъмно към светло. Изключените сканове "
         f"са в края на всеки филм.</p><nav>{''.join(nav)}</nav>{''.join(out)}</div></body></html>")
     return len(films)

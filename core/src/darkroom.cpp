@@ -1239,6 +1239,14 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
           }
       fpgain[t] = (float)g;
     }
+    const auto &ct = film.fp.curve_tone, &cg = film.fp.curve_gain;   // or as measured, tone by tone
+    if (!ct.empty())
+      for (int t = 0, i = 0; t < 256; t++) {
+        while (i + 1 < (int)ct.size() && t > ct[i + 1]) i++;
+        double g = t <= ct.front() ? cg.front() : cg.back();
+        if (t > ct.front() && t < ct.back()) g = cg[i] + (t - ct[i]) / (ct[i + 1] - ct[i]) * (cg[i + 1] - cg[i]);
+        fpgain[t] = (float)g;
+      }
   }
   if (dump && dump->plane && !grains.empty())
     for (int c = 0; c < 3; c++) {

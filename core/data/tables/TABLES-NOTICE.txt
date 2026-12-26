@@ -1,7 +1,7 @@
 The film colour tables (LOOKnn.LUT) and their licences
 
 The tables are M-Film's (https://github.com/HNGSeries/mfilm-canon-film-simulation), taken unchanged from its
-build by core/tools/update_from_mfilm.sh; Enlarger changes none of them. TABLES.txt beside this file lists every
+build by core/tools/update_from_mfilm.sh; Enlarger changes one of them, LOOK06 hp5 (see "look"). TABLES.txt beside this file lists every
 table and marks where it comes from: "lut", "spektrafilm" or "look". The three kinds are under different licences.
 The notes below sum up M-Film's own, linked at M-Film 0.2.4: the tables were taken from M-Film's source after
 0.2.3 (the version films.json records), and 0.2.4 is the first release with the same split into 53, 9 and 6.
@@ -34,3 +34,6 @@ kodachrome64): CC BY-SA 4.0
 LOOK08 cinestill400t): GNU GPL
   Mixed from M-Film's own film model, and part of M-Film: under the GNU GPL like the code ported from M-Film, and
   used here, like that code, under GPL-3.0-or-later (Enlarger's LICENSE). They are not under CC BY-SA.
+  Changed by Enlarger: LOOK06 hp5 has the tones of a print of the real film, from the makers' measured curves of ILFORD
+  HP5 Plus and of MULTIGRADE IV RC paper, filter 2 (core/tools/print_table.py, print_curves.json). What it says about
+  colours is still M-Film's. ILFORD, HP5 Plus and MULTIGRADE are trade marks of their owner, which has no part in this.
