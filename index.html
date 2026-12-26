@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enlarger · develop M-Film rolls from the RAW files</title>
+<meta name="description" content="Enlarger develops rolls shot with M-Film on Canon cameras, at the full size of the RAW files, with grain measured from scans of real film.">
+<meta name="theme-color" content="#0A0505">
+<link rel="canonical" href="https://a-katsarov.github.io/enlarger/">
+<link rel="icon" href="img/enlarger.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html"><img class="logo" src="img/enlarger.svg" width="26" height="26" alt=""><span class="word">ENLARGER</span></a>
+<nav class="seg wide" aria-label="Pages"><a href="index.html" aria-current=page>Home</a><a href="films/index.html">Films</a><a href="papers.html">Papers</a><a href="grain.html">Grain</a><a href="science.html">Science</a><a href="help.html">Send scans</a></nav>
+<a class="btn small dl" href="index.html#download">Download</a></header>
+<main>
+<section class="hero wrap">
+  <div class="hero-txt">
+    <p class="kicker">For rolls shot with M-Film</p>
+    <h1>Develop your <span class="nb">M-Film</span> rolls at the full size of the RAW</h1>
+    <p class="lede"><a href="https://github.com/HNGSeries/mfilm-canon-film-simulation">M-Film</a> is a film simulation for Canon EOS cameras running Magic Lantern. Enlarger takes its rolls from the memory card and develops every frame from the RAW file, on the computer or on the phone, to look like the film you chose, down to its grain.</p>
+    <div class="btns"><a class="btn primary" href="#download">Download</a><a class="btn ghost big" href="grain.html">See the grain</a></div>
+    <p class="mono small muted">Free · open source · Linux, Android, Windows, macOS</p>
+  </div>
+  <figure class="shot">
+    <img src="img/desktop-enlarger.webp" width="1920" height="1350" alt="The Enlarger window: three rolls as film boxes on the left, a photograph of a guitar on the easel, the darkroom timer and the paper on the right and the roll's frames below">
+  </figure>
+</section>
+
+<section class="wrap">
+  <div class="cols3">
+    <div class="panel"><h2>The whole frame</h2><p>5184 × 3456 from an 18-megapixel Canon, where the camera itself reaches 2592 × 1728 at most.</p></div>
+    <div class="panel"><h2>The film you loaded</h2><p>A roll is developed like the film it was shot on, read from the roll log the camera writes. Or choose another of the 68 films.</p></div>
+    <div class="panel"><h2>Grain from real scans</h2><p>The grain of 46 of the 68 films is checked against scans of film, in the tones we have scans for. <a href="science.html">The science behind it</a>.</p></div>
+  </div>
+  <p class="muted">Every film and paper in Enlarger is a profile of our own, made to look similar to the product it names. None of them is a copy, and their makers have no part in it. <a href="credits.html">Whose work we rest on</a>.</p>
+</section>
+
+<section class="wrap">
+  <h2 class="sec">It works like a darkroom</h2>
+  <p class="lede">Put the card in, choose the frames, set the timer. A brighter print takes half the time, a darker one twice as long. Then the prints go through the tray and onto the line.</p>
+  <div class="shots">
+    <figure class="shot"><img loading="lazy" src="img/desktop-darkroom.webp" width="1920" height="1230" alt="The darkroom on the computer: a print in the tray, finished prints on the line, the timer and the frames left"><figcaption>The darkroom on the computer</figcaption></figure>
+    <figure class="shot phone"><img loading="lazy" src="img/phone-enlarger.webp" width="585" height="1266" alt="The enlarger on the phone: the film box, the frame on the easel, the timer and the frames"><figcaption>On the phone</figcaption></figure>
+    <figure class="shot phone"><img loading="lazy" src="img/phone-film.webp" width="585" height="1266" alt="Choosing a film on the phone: a search box and the film boxes"><figcaption>Choosing a film</figcaption></figure>
+  </div>
+  <p class="small muted">The pictures are of the app itself. The guitar is a photograph of our own, developed in it; the landscapes on the phone are made up.</p>
+  <ul class="ticks">
+    <li>Rolls come from a card, the photos folder, or a camera on a USB cable, which is only read.</li>
+    <li>RAW files from cameras without M-Film (Canon, Sony, Nikon, Olympus/OM System, Panasonic Lumix, Pentax, Leica, DNG) can be loaded by hand as a roll.</li>
+    <li>Dust and hairs, the film border, the date in the corner and a contact sheet, if you like them.</li>
+    <li>The camera's EXIF is kept, and the description says which film and paper the print is like.</li>
+    <li>In English and Bulgarian.</li>
+  </ul>
+</section>
+
+<section class="wrap">
+  <h2 class="sec">Grain, next to the real thing</h2>
+  <p class="lede">Wherever we have a scan of a film, Enlarger's grain is checked against it. On the left is the real film, on the right Enlarger. Here is Kodak Tri-X 400.</p>
+  <figure class="cmp"><div class="easel"><span class="ruler"></span><div class="prints"><div class="print ref"><span class="im"><img loading="lazy" src="img/tiles/trix400/2-scan.jpg" width="300" height="300" alt="Kodak Tri-X 400, real film scan, light tone"></span><b>Real film scan</b></div><div class="print"><span class="im"><img loading="lazy" src="img/tiles/trix400/2-enlarger.jpg" width="300" height="300" alt="Kodak Tri-X 400, Enlarger, light tone"></span><b>Enlarger</b></div></div></div><figcaption><p class="kicker">Light tones, light grey</p><p class="fig">17 of 18 measures match</p><p><b>Where it is off:</b> the mix of sizes is not the same.</p><label class="check-row"><input type="checkbox" class="zoom"><span class="tick"><i></i></span>Look closer, 3×</label><p class="src">A piece of <a href="https://commons.wikimedia.org/wiki/File:Parque_Ibirapuera_S%C3%A3o_Paulo_MINOLTA_SRT-101_Kodak_TRI-X_2024-000017470002.jpg">Parque Ibirapuera São Paulo MINOLTA SRT-101 Kodak TRI-X 2024-000017470002.jpg</a> by Prburley, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cropped and scaled.</p></figcaption></figure>
+  <div class="btns"><a class="btn ghost big" href="grain.html">What we measure</a><a class="btn ghost big" href="films/index.html">All 68 films</a></div>
+</section>
+
+<section class="wrap">
+  <h2 class="sec">Choose the paper too</h2>
+  <p class="lede">The paper is half of the look. Print a roll on one of 14 papers, each similar to a real one, by the curve its maker published. Drag the cut: on one side is the plain digital picture, on the other the same frame as film on paper.</p>
+  <div class="cols2 wipes"><figure><div class="wipe"><span class="lay of" style="--pw:#fdf2e2"><img loading="lazy" src="img/papers/kodak-ektalure.webp" width="960" height="640" alt="The strings and the knobs of an electric guitar, printed by Enlarger on a paper like Kodak Ektalure"><b>film and paper</b></span><span class="lay ref" style="--pw:#ffffff"><img loading="lazy" src="img/papers/digital-bw.webp" width="960" height="640" alt="The strings and the knobs of an electric guitar, as a plain digital picture"><b>the digital picture</b></span><i class="cut" aria-hidden="true"></i><i class="grip" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></i><input type="range" min="-12" max="112" value="50" aria-label="Where the two pictures meet"></div><figcaption>Like Ilford HP5 Plus, on <a href="papers.html#kodak-ektalure">a paper like Kodak Ektalure</a>. Brownish black on cream. The lightest black of all.</figcaption></figure><figure><div class="wipe"><span class="lay of" style="--pw:#eeeeee"><img loading="lazy" src="img/papers/kodak-endura-premier.webp" width="960" height="640" alt="A red violin in its open case, printed by Enlarger on a paper like Kodak Endura Premier"><b>film and paper</b></span><span class="lay ref" style="--pw:#ffffff"><img loading="lazy" src="img/papers/digital-colour.webp" width="960" height="640" alt="A red violin in its open case, as a plain digital picture"><b>the digital picture</b></span><i class="cut" aria-hidden="true"></i><i class="grip" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></i><input type="range" min="-12" max="112" value="50" aria-label="Where the two pictures meet"></div><figcaption>Like Kodak Portra 400, on <a href="papers.html#kodak-endura-premier">a paper like Kodak Endura Premier</a>. Hard, and the most colourful.</figcaption></figure></div>
+  <figure class="shot"><img loading="lazy" src="img/desktop-papers.webp" width="1844" height="1064" alt="Choosing a paper on the computer: the photograph printed on the chosen paper on the left, and the nine black-and-white papers with the same photograph on each"><figcaption>Your own photograph on every paper, before you choose</figcaption></figure>
+  <div class="btns"><a class="btn ghost big" href="papers.html">All 14 papers</a><a class="btn ghost big" href="science.html">The science behind it</a></div>
+</section>
+
+<section class="wrap" id="download">
+  <h2 class="sec">Download</h2>
+  <p class="lede">All packages are on the latest release page, with no app store in between. Linux and Android are the systems Enlarger is used on now.</p>
+  <div class="srcs">
+    <a class="src-item" href="https://github.com/a-katsarov/enlarger/releases/latest"><span class="src-ic"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><rect x="1" y="2" width="34" height="23" rx="3.5" fill="#e9e2d6"/><rect x="4" y="5" width="28" height="17" rx="1.5" fill="#1a1614"/><rect x="15" y="25" width="6" height="3.5" fill="#e9e2d6"/><rect x="10" y="28" width="16" height="3" rx="1.5" fill="#e9e2d6"/><circle cx="18" cy="13.5" r="5.3" fill="#d63a26"/><polygon points="18,11.1 20.08,12.3 20.08,14.7 18,15.9 15.92,14.7 15.92,12.3" fill="#1a1614"/></svg></span><span class="src-txt"><b>Linux</b><span class="mono">…-x86_64.AppImage</span><span>One file. Ubuntu 24.04, Debian 13, Fedora 40 or newer. Make it executable, then open it.</span></span><span class="pill-on">in use</span></a>
+    <a class="src-item" href="https://github.com/a-katsarov/enlarger/releases/latest"><span class="src-ic"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><rect x="9" y="1" width="18" height="30" rx="3.5" fill="#e9e2d6"/><rect x="11" y="5" width="14" height="21" rx="1.2" fill="#1a1614"/><rect x="15" y="2.4" width="6" height="1.3" rx=".65" fill="#1a1614"/><rect x="15" y="27.6" width="6" height="1.4" rx=".7" fill="#1a1614"/><circle cx="18" cy="15.5" r="5.03" fill="#d63a26"/><polygon points="18,13.22 19.97,14.36 19.97,16.64 18,17.78 16.03,16.64 16.03,14.36" fill="#1a1614"/></svg></span><span class="src-txt"><b>Android</b><span class="mono">…-android.apk</span><span>Android 7 or newer, 64-bit. Android asks once to allow installing from your browser.</span></span><span class="pill-on">in use</span></a>
+    <a class="src-item" href="https://github.com/a-katsarov/enlarger/releases/latest"><span class="src-ic"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><rect x="1" y="2" width="34" height="23" rx="3.5" fill="#e9e2d6"/><rect x="4" y="5" width="28" height="17" rx="1.5" fill="#1a1614"/><rect x="15" y="25" width="6" height="3.5" fill="#e9e2d6"/><rect x="10" y="28" width="16" height="3" rx="1.5" fill="#e9e2d6"/><circle cx="18" cy="13.5" r="5.3" fill="#d63a26"/><polygon points="18,11.1 20.08,12.3 20.08,14.7 18,15.9 15.92,14.7 15.92,12.3" fill="#1a1614"/></svg></span><span class="src-txt"><b>Mac with an M chip</b><span class="mono">…-mac-M-chip-arm64.dmg</span><span>macOS 12 or newer. Tried on a real Mac. Not signed by Apple yet, see below.</span></span><span class="pill-on">tried</span></a>
+    <a class="src-item" href="https://github.com/a-katsarov/enlarger/releases/latest"><span class="src-ic"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><rect x="1" y="2" width="34" height="23" rx="3.5" fill="#e9e2d6"/><rect x="4" y="5" width="28" height="17" rx="1.5" fill="#1a1614"/><rect x="15" y="25" width="6" height="3.5" fill="#e9e2d6"/><rect x="10" y="28" width="16" height="3" rx="1.5" fill="#e9e2d6"/><circle cx="18" cy="13.5" r="5.3" fill="#d63a26"/><polygon points="18,11.1 20.08,12.3 20.08,14.7 18,15.9 15.92,14.7 15.92,12.3" fill="#1a1614"/></svg></span><span class="src-txt"><b>Mac with an Intel processor</b><span class="mono">…-mac-Intel-x64.dmg</span><span>macOS 12 or newer. Built and checked by GitHub's machines, not yet tried on a real Mac.</span></span><span class="pill-on quiet">not tried yet</span></a>
+    <a class="src-item" href="https://github.com/a-katsarov/enlarger/releases/latest"><span class="src-ic"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><rect x="1" y="2" width="34" height="23" rx="3.5" fill="#e9e2d6"/><rect x="4" y="5" width="28" height="17" rx="1.5" fill="#1a1614"/><rect x="15" y="25" width="6" height="3.5" fill="#e9e2d6"/><rect x="10" y="28" width="16" height="3" rx="1.5" fill="#e9e2d6"/><circle cx="18" cy="13.5" r="5.3" fill="#d63a26"/><polygon points="18,11.1 20.08,12.3 20.08,14.7 18,15.9 15.92,14.7 15.92,12.3" fill="#1a1614"/></svg></span><span class="src-txt"><b>Windows 10 and 11</b><span class="mono">Enlarger-Setup-…-x64.exe</span><span>Built and checked by GitHub's machines, not yet tried on a real computer.</span></span><span class="pill-on quiet">not tried yet</span></a>
+  </div>
+  <div class="note"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><div><b>The first start on a Mac or on Windows shows a warning,</b> because Apple and Microsoft have not signed the app. On a Mac, open it once, choose <b>Done</b>, then go to <b>System Settings → Privacy &amp; Security</b> and choose <b>Open Anyway</b>. On Windows, choose <b>More info</b>, then <b>Run anyway</b>. The <a href="https://github.com/a-katsarov/enlarger#install">full instructions</a> also say how to check a download's signature.</div></div>
+  <p class="small muted">There is no version for iPhone and iPad.</p>
+</section>
+
+<section class="wrap">
+  <div class="panel cta"><div><h2>Have good scans of film?</h2><p>Many films were measured from a single scan, and 22 have none we could use. One good scan can make a film's grain better for everyone.</p></div><a class="btn primary" href="help.html">How to send scans</a></div>
+</section>
+
+<script src="papers.js"></script>
+</main>
+<footer><div class="wrap"><p>Enlarger’s films and papers are its own profiles, made to look similar to the products they name. They are not copies of them. The names are trade marks of their owners: Enlarger is not affiliated with Canon, Kodak, Fujifilm, Ilford, CineStill, Agfa, Foma or any other maker of film or paper. It is not part of M-Film either, and was not made by its authors (HNGSeries).</p>
+<p class="foot-l"><a href="https://github.com/a-katsarov/enlarger">Source code</a><a href="https://github.com/a-katsarov/enlarger/blob/master/LICENSE">GPL-3.0-or-later</a><a href="credits.html">Thanks and sources</a><a href="contact.html">Contact</a><span class="lamp-on"><i></i>the red lamp is on</span></p></div></footer>
+</body>
+</html>
