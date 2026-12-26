@@ -1753,5 +1753,75 @@
   "keepRawShort": "Keep RAW",
   "@keepRawShort": {"description": "The tablet's button above the frame: keep the roll's RAW files on the device"},
   "deleteShort": "Delete…",
-  "@deleteShort": {"description": "The tablet's button above the frame: delete the roll from the card"}
+  "@deleteShort": {"description": "The tablet's button above the frame: delete the roll from the card"},
+  "paper": "Paper",
+  "@paper": {
+    "description": "The photographic paper the roll is printed on"
+  },
+  "paperSheetTitle": "On which paper?",
+  "paperStandard": "standard",
+  "@paperStandard": {
+    "description": "Mark on the paper the film is printed on when none is chosen"
+  },
+  "choosePaper": "Choose {name}",
+  "@choosePaper": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filmOnPaper": "{film} on {paper}",
+  "@filmOnPaper": {
+    "description": "A film printed on another paper than the standard one",
+    "placeholders": {
+      "film": {
+        "type": "String"
+      },
+      "paper": {
+        "type": "String"
+      }
+    }
+  },
+  "paperContrast": "Contrast",
+  "paperBlack": "Depth of the black",
+  "paperTone": "Tone",
+  "paperWhite": "The white",
+  "toneNeutral": "neutral",
+  "toneWarm": "warm",
+  "toneCool": "slightly cool",
+  "toneBrown": "brownish",
+  "whitePure": "pure white",
+  "whiteWarm": "warm white",
+  "whiteCream": "cream",
+  "surfaceGloss": "gloss",
+  "surfaceGlossFibre": "gloss · fibre base",
+  "surfaceLustreFibre": "fine lustre · fibre base",
+  "surfaceSupergloss": "super gloss",
+  "paperScaleOf": "{value} of 5",
+  "@paperScaleOf": {
+    "description": "Read aloud for the contrast and the depth of the black",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "paperHint": "By the maker's curves. A real print depends on the developer and the darkroom too.",
+  "papersForMono": "Papers for black-and-white film. Colour negatives have their own.",
+  "papersForColour": "Papers for colour negative film. Black-and-white films have their own.",
+  "saysMultigradeIvRc": "Normal, neutral",
+  "saysMultigradeFbClassic": "Contrasty, with more grain",
+  "saysMultigradeFbWarmtone": "Warm tone, deep black",
+  "saysMultigradeRcCooltone": "Slightly cool tone, more contrast",
+  "saysPolymaxFineArt": "The deepest black",
+  "saysAzo": "Gentle highlights, a lighter black",
+  "saysEktalure": "Cream paper, brownish black",
+  "saysMulticontrastClassic": "The most contrast, deep black",
+  "saysFomabromVariant": "Soft shadows, a lighter black",
+  "saysPortraEndura": "Soft, for portraits",
+  "saysSupraEndura": "A little more saturated",
+  "saysEnduraPremier": "Contrasty, the most saturated",
+  "saysEktacolorEdge": "Saturated, a lighter black",
+  "saysFujiflex": "Contrasty, mirror gloss"
 }

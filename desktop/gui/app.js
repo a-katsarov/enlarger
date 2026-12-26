@@ -34,6 +34,8 @@ const S = {
   ev: {},                    // roll's key -> { frame name -> stops }: each frame's own correction
   rollEv: {},                // roll's key -> stops for the whole roll, added to each frame's
   filmOf: {},                // roll's key -> another film to develop it as
+  papers: [],                // the photographic papers (gui_api.py paper_list)
+  paperOf: {},               // roll's key -> the paper to print it on, in place of the film's usual one
   cur: null,                 // the roll in the enlarger (its key)
   focus: null,               // the frame on the easel, { roll, name }: the timer and the keys act on it
   dev: null,
@@ -202,6 +204,54 @@ function filmBox(f, { on = false, tag = '', still = false } = {}) {
 // a small box lid with the speed, for a roll in a list of a few
 const lidMini = (f) => (f ? `<span class="lid-mini" style="${lookStyle(f)}"><span>${f.iso}</span></span>` : '<span class="lid-mini"><span>?</span></span>');
 
+// ------------------------------------------------------------------ the photographic papers and their boxes
+//
+// A film's usual paper is the one its colours are printed on already (reference): MULTIGRADE IV RC for black and white,
+// PORTRA ENDURA for a colour negative. Another one is printed by its maker's curves (core/src/paper.h). A slide has no
+// paper. Each box stands upright, 8 x 10, laid out in the spirit of its maker's (PAPER_BOX, by box.layout): words and
+// colours only, no logos. In its window is the frame on the easel, printed on that paper.
+
+const paperKind = (f) => (!f || f.slide ? '' : f.mono ? 'bw' : 'colour');
+const papersFor = (f) => S.papers.filter((p) => p.kind === paperKind(f));
+// the paper a roll is printed on: the one chosen for it, if it is for the film's kind, else the film's usual one
+const paperOf = (r) => { const l = papersFor(rollFilm(r)); return l.find((p) => p.key === S.paperOf[rid(r)]) || l.find((p) => p.reference) || null; };
+// its key when it is not the usual one, else '': what the prints' folder, the previews and develop.py are told
+const otherPaper = (p) => (p && !p.reference ? p.key : '');
+const rollPaper = (r) => otherPaper(paperOf(r));
+const paperSays = (p) => { const k = 'photoPaper.says.' + p.key; return t(k) === k ? '' : t(k); };
+const CMY = '<span class="cmy"><b></b><b></b><b></b></span>';
+const PAPER_BOX = {
+  // Ilford: the maker's name across the whole head, a picture in a black frame, a sticker of two colours
+  ilf: (p, im) => `<span class="mk">ILFORD</span><span class="fine"></span>${im}<span class="lab"><span class="lx"><small>${esc(p.box.line1)}</small>${esc(p.box.line2)}</span><span class="ly"></span></span>`,
+  // Kodak's yellow box with its square: the print in the square, the name big below
+  ksq: (p, im) => `<span class="mk">Kodak</span><span class="sq"></span>${im}<span class="in">PAPER</span><span class="nm">${esc(p.box.line1)}</span><span class="kd">${esc(p.box.line2)}</span><span class="lab"><span class="lx">${p.tone === 'neutral' ? 'CONTACT PRINTING' : 'WARM TONE'}</span></span>`,
+  // Polymax and Ektacolor: a dark head with the maker, a line, a sticker at the side
+  kbk: (p, im) => `<span class="hd"></span><span class="mk">Kodak</span><span class="sub">PROFESSIONAL</span><span class="ln"></span>${im}<span class="nm">${esc(p.box.line1)}</span><span class="n2">${esc(p.box.line2)}</span><span class="lab"><span class="lx"></span><span class="ly"></span></span>`,
+  // Agfa: red, a white head, the print thrown on it at an angle
+  agf: (p, im) => `<span class="hd"></span><span class="mk">AGFA</span><span class="nm">${esc(p.box.line1)}</span>${im}<span class="lab"><span class="ly"></span><span class="lx">${esc(p.box.line2)}</span></span>`,
+  // Foma: dark blue, everything on the middle line, two thin lines
+  fom: (p, im) => `<span class="mk">FOMA</span><span class="fine"></span><span class="ln"></span>${im}<span class="lab"><span class="ly"></span><span class="lx">${esc(p.box.line1)}<small>${esc(p.box.line2)}</small></span></span>`,
+  // Kodak Endura: golden, the picture large, a slanted band in the paper's own colour
+  ken: (p, im) => `<span class="mk">Kodak</span><span class="sub">Professional</span>${im}<span class="bd"></span><span class="nm">${esc(p.box.line1)}</span>${CMY}<span class="n2">${esc(p.box.line2)}</span>`,
+  // Fujifilm: white with a green pillar, the maker's name running up it
+  fuj: (p, im) => `<span class="pl"></span><span class="mk">FUJIFILM</span>${im}<span class="nm">${esc(p.box.line1)}</span><span class="n2">${esc(p.box.line2)}</span>${CMY}`,
+};
+// the box of paper p, img the picture in its window; the sticker folds over the box's lower edge
+function paperBox(p, img) {
+  const b = p.box, face = (PAPER_BOX[b.layout] || PAPER_BOX.kbk)(p, `<span class="im">${img}</span>`);
+  const lab = /<span class="lab">.*$/.exec(face);
+  return `<span class="pp-box ${esc(b.layout)}" style="--b0:${esc(b.ground)};--b1:${esc(b.ink)};--ba:${esc(b.a)};--bb:${esc(b.b)};--pw:${esc(p.paperWhite)}" aria-hidden="true"><span class="face">${face}</span><span class="edge">${lab ? lab[0].replace(/>[^<>]+</g, '><') : ''}</span></span>`;
+}
+// the frame shown on the papers: the one on the easel, else the roll's first; its picture on paper p, the thumbnail
+// until the print comes (onPreview)
+const paperFrame = (r) => focusFrame(r) || usable(r)[0] || null;
+function paperPic(r, p) {
+  const fr = paperFrame(r);
+  if (!fr || fr.state !== 'ok') return '';
+  const k = pvKeyOf(r, fr, otherPaper(p)), u = S.pv[k];
+  return `<span class="pp-pic ${u ? '' : 'waiting'}"><img data-pv="${esc(k)}" data-thumb="${esc(fr.cr2)}" src="${u || S.thumbs[fr.cr2] || ''}" alt=""></span>`;
+}
+
 // ------------------------------------------------------------------ own profiles
 //
 // An own profile (main.js profile:save) is a stock film with changes of one's own: a .cube in place of its colours,
@@ -252,19 +302,19 @@ const rollFilmName = (r) => (origFilm(r) ? filmTitle(origFilm(r)) : r.film_title
 // a camera on a cable is only read: nothing is rewound, put back or deleted on it
 const readonly = () => !!(S.data && S.data.readonly) || !!(S.src && S.src.kind === 'camera');
 // what the prints' folder of a film is called by (print_dirs.js), as develop.py is told it (profiles.js filmArgs)
-const filmTag = (f) => (f.custom ? printTag(f.baseKey, f.profile.name) : printTag(f.key));
-// each frame's print as the film the roll is developed as: jpg, developed. With no other film chosen they are the
-// scan's: a roll developed only as another film is developed all the same. mine: developed as this very film, so
-// developing it again asks where to (S.again)
+const filmTag = (f, paper = '') => (f.custom ? printTag(f.baseKey, f.profile.name, paper) : printTag(f.key, '', paper));
+// each frame's print as the film the roll is developed as, on its paper: jpg, developed. With no other film or paper
+// chosen they are the scan's: a roll developed only as another film is developed all the same. mine: developed as this
+// very film on this paper, so developing it again asks where to (S.again)
 function showPrints(r) {
   if (r.rawless || !r.prints) return;
-  const f = rollFilm(r), chosenFilm = !!S.filmOf[rid(r)], tag = f ? filmTag(f) : r.film;
+  const f = rollFilm(r), paper = rollPaper(r), other = !!S.filmOf[rid(r)] || !!paper, tag = f ? filmTag(f, paper) : r.film;
   for (const fr of r.frames) {
     if (!fr.scan) fr.scan = { jpg: fr.jpg, developed: fr.developed };
     const v = printVersion(r.prints, tag, fr.name);
     fr.mine = !!v;
-    fr.developed = chosenFilm ? fr.mine : fr.scan.developed;
-    fr.jpg = chosenFilm && v ? `${v.dir}${v.dir.includes('\\') ? '\\' : '/'}${fr.name}.jpg` : fr.scan.jpg;
+    fr.developed = other ? fr.mine : fr.scan.developed;
+    fr.jpg = other && v ? `${v.dir}${v.dir.includes('\\') ? '\\' : '/'}${fr.name}.jpg` : fr.scan.jpg;
   }
 }
 // a frame with a print as any film, and all the prints of a roll, every version's
@@ -356,12 +406,20 @@ function showPv(r, fr) {
 
 S.pv = {};
 S.pvLast = {};                          // cr2 -> the preview last shown for it, at any exposure
-// a print is kept by the film it was made as (a profile's with its state: pvFilm), the frame and the exposure
+// a print is kept by the film it was made as (a profile's with its state: pvFilm), its paper when that is not the
+// film's usual one, the frame and the exposure
 const pvKey = (cr2, ev, film) => `${film || ''}|${cr2}|${(+ev).toFixed(2)}`;
-const pvKeyOf = (r, fr) => pvKey(fr.cr2, totalEv(r, fr.name), pvFilm(rollFilmKey(r)));
+const pvName = (r, paper = rollPaper(r)) => pvFilm(rollFilmKey(r)) + (paper ? `@${paper}` : '');
+const pvKeyOf = (r, fr, paper = rollPaper(r)) => pvKey(fr.cr2, totalEv(r, fr.name), pvName(r, paper));
+// the film and, after an @, the paper: how a print and a job name what they are made as (profiles.js splitPaper)
+const devKey = (film, paper) => film + (paper ? `@${paper}` : '');
+const pvOnlyShown = new Set();          // prints asked for only to show the other papers (paperPicker)
 window.dr.onPreview((d) => {
   const k = pvKey(d.cr2, d.ev, d.film);
-  if (d.preview) S.pv[k] = S.pvLast[d.cr2] = pic(d.preview);
+  if (d.preview) {
+    S.pv[k] = pic(d.preview);
+    if (!pvOnlyShown.has(k)) S.pvLast[d.cr2] = S.pv[k];
+  }
   // a LUT that went bad since it was added: the preview came in the film's own colours
   if (d.lut_error && !S.lutWarned) { S.lutWarned = true; toast(t('pv.lutInvalid', { why: lutError(d.lut_error) }), 8000); }
   for (const im of $$('img[data-pv]')) {
@@ -378,7 +436,7 @@ function requestPreviews() {
     // the frame on the easel first, then the others of its roll; one run per film and exposure
     const r = curRoll();
     if (!r || !canDevelop(r) || S.screen !== 'enlarger') return;
-    const film = rollFilmKey(r), key = pvFilm(film);
+    const film = devKey(rollFilmKey(r), rollPaper(r)), key = pvName(r);
     const fs = usable(r).filter((f) => showPv(r, f) && !S.pv[pvKeyOf(r, f)]);
     fs.sort((a, b) => isFocus(r, b.name) - isFocus(r, a.name));
     const groups = [];
@@ -518,9 +576,10 @@ function setData(res, fresh) {
     S.filmList = res.films;
     S.films = Object.fromEntries(res.films.map((f) => [f.key, f]));
   }
+  if (res.papers) S.papers = res.papers;
   syncProfiles();
   if (fresh) {
-    S.ev = {}; S.rollEv = {}; S.filmOf = {}; S.focus = null; S.cur = null; S.redo = new Set(); S.again = 'new'; S.where = 'all';
+    S.ev = {}; S.rollEv = {}; S.filmOf = {}; S.paperOf = {}; S.focus = null; S.cur = null; S.redo = new Set(); S.again = 'new'; S.where = 'all';
     rolls().forEach(showPrints);
     // nothing new: every roll rather than an empty list
     S.filter = rolls().some((r) => undeveloped(r).length) ? 'todo' : 'all';
@@ -846,6 +905,7 @@ function rollStatus(r) {
     else if (d) parts.push(tn('st.nDeveloped', d));
   }
   if (S.filmOf[rid(r)] && rollFilm(r)) parts.push(t('st.asFilm', { film: rollFilm(r).name }));
+  if (canDevelop(r) && rollPaper(r)) parts.push(t('st.onPaper', { paper: paperOf(r).name }));
   let html = parts.length ? `<span class="st">${esc(parts.join(' · '))}</span>` : '';
   if (!origFilm(r) && !S.filmOf[rid(r)] && !r.rawless) html += `<span class="st red">${t('st.unknownFilm')}</span>`;
   // still in the camera: one click rewinds it, as the camera would
@@ -917,7 +977,8 @@ function rollHead(r) {
     if (kept || r.on_card) places.push(place(kept >= n ? t('place.raw') : t('place.rawPart', { k: kept, n }), t('place.rawTitle', { k: kept, n, dir: r.dir })));
   }
   if (r.manual) places.push(place(t('place.manual')));
-  const devAs = S.filmOf[rid(r)] && dev ? ` <span class="as">→ ${esc(dev.name)}</span>` : '';
+  const as = [S.filmOf[rid(r)] && dev ? dev.name : '', canDevelop(r) && rollPaper(r) ? t('st.onPaper', { paper: paperOf(r).name }) : ''].filter(Boolean);
+  const devAs = as.length ? ` <span class="as">→ ${esc(as.join(' '))}</span>` : '';
   const btns = [];
   if (keepable(r)) btns.push(`<button class="hbtn" data-act="keep-roll" title="${t('keep.title')}">${t('head.keep')}</button>`);
   if (prints) btns.push(`<button class="hbtn" data-act="open-folder" title="${esc(printsDir(r))}">${t('openFolder')}</button>`);
@@ -1178,6 +1239,7 @@ function drawPaper() {
   const extra = (k, label, title) => `<button class="xbox ${st[k] ? 'on' : ''}" role="checkbox" aria-checked="${!!st[k]}" data-act="extra" data-k="${k}" title="${esc(title)}"><span class="tick ${st[k] ? 'on' : ''}"><i></i></span>${label}</button>`;
   const evBtns = (act) => [-0.5, -1 / 3, 1 / 3, 0.5].map((d) => `<button data-act="${act}" data-d="${d}" ${can ? '' : 'disabled'}>${evText(d)}</button>`).join('');
   el.innerHTML = `<div class="timer" id="timer"></div>
+    <div class="pp-wrap" id="photo-paper"></div>
     <div class="facts">
       <div class="fact"><span>${t('paper.film')}</span>${r && !r.broken && !r.rawless ? `<button class="link" data-act="film">${esc(f ? f.name : r.film)} · ${t('change')}</button>` : '<span class="muted">—</span>'}</div>
       <div class="fact"><span>${t('paper.rollEv')}</span><span><span class="mono">${r ? evText(rollEv(r)) : '—'}</span>${can ? ` · <button class="link" data-act="roll-ev-open" aria-expanded="${!!S.ui.rollEv}">${t('change')}</button>` : ''}</span></div>
@@ -1201,7 +1263,17 @@ function drawPaper() {
   drawExpose();
 }
 
+// the paper the roll is printed on: its box with the frame on the easel; nothing for a slide
+function drawPhotoPaper() {
+  const el = $('#photo-paper');
+  if (!el) return;
+  const r = curRoll(), p = r && canDevelop(r) ? paperOf(r) : null;
+  el.innerHTML = p ? `<button class="pp-card" data-act="photo-paper" title="${esc(t('photoPaper.title'))}">${paperBox(p, paperPic(r, p))}
+    <span><b>${esc(p.name)}</b><small>${esc(paperSays(p))}</small></span><span class="link">${t('change')}</span></button>` : '';
+}
+
 function drawTimer() {
+  drawPhotoPaper();                      // with the frame the timer is for
   const el = $('#timer');
   if (!el) return;
   const r = curRoll(), fr = r && focusFrame(r), can = canDevelop(r);
@@ -1220,7 +1292,7 @@ function againChoice(c) {
   const list = c.rolls.map((r) => [r, toDevelop(r)]).filter(([, frames]) => frames.some((f) => f.mine));
   if (!list.length) { S.again = 'new'; return ''; }
   const [r, frames] = list[0];
-  const dir = base(Object.values(planPrints(base(r.dir), filmTag(rollFilm(r)), r.prints, frames.map((f) => f.name), 'new'))[0]);
+  const dir = base(Object.values(planPrints(base(r.dir), filmTag(rollFilm(r), rollPaper(r)), r.prints, frames.map((f) => f.name), 'new'))[0]);
   const hint = S.again === 'replace' ? t('again.replaceHint') : list.length > 1 ? t('again.newHintMany') : t('again.newHint', { dir });
   return `<fieldset class="again"><legend class="kicker">${t('again.title')}</legend><div class="choice c2">
       ${['new', 'replace'].map((v) => `<button data-act="again" data-v="${v}" class="${S.again === v ? 'on' : ''}" aria-pressed="${S.again === v}">${t('again.' + v)}</button>`).join('')}</div>
@@ -1236,7 +1308,71 @@ function drawExpose() {
     ${c.rolls.length > 1 ? `<small class="expose-sub">${esc(tn('expose.fromRolls', c.rolls.length))}</small>` : ''}`;
 }
 
-// ------------------------------------------------------------------ another film for the roll
+// ------------------------------------------------------------------ another film or paper for the roll
+
+// after another film or paper was chosen for the roll: its prints as that one, and the frames chosen
+function afterDevAs(r) {
+  showPrints(r);
+  // frames chosen to be developed for the first time are done with when this film (on this paper) has them already
+  if (!S.redo.has(rid(r))) S.sel[rid(r)] = new Set([...selOf(r)].filter((n) => undeveloped(r).some((f) => f.name === n)));
+  // with nothing chosen: the frames developed as another film and not as this one; of a roll never developed (one
+  // of an unknown film that gets a film), all of them
+  if (!selOf(r).size && canDevelop(r)) {
+    const left = undeveloped(r), before = left.filter((f) => printed(r, f.name));
+    S.sel[rid(r)] = new Set((printCount(r) ? before : left).map((f) => f.name));
+  }
+  syncRedo(r);
+}
+
+// the papers for the film's kind as their boxes, and the one picked large beside them: the frame printed on it, what
+// it is like and a test strip. The prints are developed as the window opens, the paper in use first
+function paperPicker(r) {
+  const list = papersFor(rollFilm(r)), kind = paperKind(rollFilm(r)), fr = paperFrame(r);
+  let pick = paperOf(r);
+  if (!pick) return;
+  const dots = (n) => `<span class="pp-dots" role="img" aria-label="${n}/5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`;
+  const m = modal(`<div class="dlg-head"><div><div class="kicker">${esc([rollName(r.number), filmTitle(rollFilm(r))].join(' · '))}</div>
+      <h1>${t('photoPaper.title')}</h1></div><button class="x" data-x aria-label="${t('close')}">${ico('x')}</button></div>
+    <div class="pp-cols"><div class="pp-look" id="pp-look"></div>
+      <div class="pp-grid" id="pp-grid">${list.map((p) => `<button class="pp-item" data-paper="${esc(p.key)}">${paperBox(p, paperPic(r, p))}<span class="pn">${esc(p.name)}</span><span class="ps">${esc(paperSays(p))}</span>${p.reference ? `<span class="pt">${t('photoPaper.usual')}</span>` : ''}</button>`).join('')}</div></div>
+    <div class="dlg-foot split"><span class="muted small">${t('photoPaper.for.' + kind)}</span><button class="btn" data-apply></button></div>`, 'pp-dlg');
+  const root = m.root;
+  const draw = () => {
+    const p = pick;
+    for (const b of $$('.pp-item', root)) { const on = b.dataset.paper === p.key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    $('#pp-look', root).innerHTML = `<div class="pp-print" style="--pw:${esc(p.paperWhite)}">${paperPic(r, p)}</div>
+      <div><h2>${esc(`${brandName(p.brand)} ${p.name}`)}</h2><div class="says">${esc([paperSays(p), p.surface ? t('photoPaper.surface.' + p.surface) : ''].filter(Boolean).join(' · '))}</div></div>
+      <div class="pp-meters"><span>${t('photoPaper.contrast')}</span>${dots(p.contrast)}<span>${t('photoPaper.black')}</span>${dots(p.black)}${kind === 'bw' ? `<span>${t('photoPaper.tone')}</span><span><i class="pp-dot" style="background:${esc(p.strip[4])}"></i>${t('photoPaper.tone.' + p.tone)}</span><span>${t('photoPaper.white')}</span><span><i class="pp-dot" style="background:${esc(p.paperWhite)}"></i>${t('photoPaper.white.' + p.white)}</span>` : ''}</div>
+      <div class="pp-strip" style="--pw:${esc(p.paperWhite)}" title="${t('photoPaper.strip')}">${p.strip.map((c) => `<i style="background:${esc(c)}"></i>`).join('')}</div>
+      <p class="hint">${t('photoPaper.hint')}</p>`;
+    $('[data-apply]', root).textContent = t('photoPaper.apply', { paper: p.name });
+  };
+  draw();
+  // these take the place of the previews asked for before: the roll's own are asked for again when the window closes
+  if (fr && fr.state === 'ok') {
+    const ev = totalEv(r, fr.name);
+    const groups = [pick, ...list.filter((p) => p !== pick)].map(otherPaper).filter((p) => !S.pv[pvKeyOf(r, fr, p)])
+      .map((p) => ({ film: devKey(rollFilmKey(r), p), key: pvName(r, p), ev, files: [fr.cr2], filmWb: !!r.manual }));
+    for (const g of groups) if (g.key !== pvName(r)) pvOnlyShown.add(pvKey(fr.cr2, ev, g.key));
+    clearTimeout(pvTimer);
+    if (groups.length) window.dr.preview(groups);
+  }
+  const apply = () => {
+    if (pick.reference) delete S.paperOf[rid(r)]; else S.paperOf[rid(r)] = pick.key;
+    afterDevAs(r);
+    m.close();
+    enlargerScreen();
+  };
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-paper]');
+    if (b) {
+      pick = list.find((p) => p.key === b.dataset.paper);
+      draw();
+      if (e.detail === 2) apply();
+    } else if (e.target.closest('[data-apply]')) apply();
+    else if (e.target === root || e.target.closest('[data-x]')) requestPreviews();
+  });
+}
 
 // the stock films in their tabs, and the profiles of one's own in theirs ("Own"), with "New profile…"; start: the film
 // or profile to have picked (back from the profile editor)
@@ -1288,16 +1424,7 @@ function filmPicker(r, { pick: start = null } = {}) {
   draw();
   const apply = (key) => {
     if (key === orig) delete S.filmOf[rid(r)]; else S.filmOf[rid(r)] = key;
-    showPrints(r);
-    // frames chosen to be developed for the first time are done with when this film has them already
-    if (!S.redo.has(rid(r))) S.sel[rid(r)] = new Set([...selOf(r)].filter((n) => undeveloped(r).some((f) => f.name === n)));
-    // with nothing chosen: the frames developed as another film and not as this one; of a roll never developed (one
-    // of an unknown film that gets a film), all of them
-    if (!selOf(r).size && canDevelop(r)) {
-      const left = undeveloped(r), before = left.filter((f) => printed(r, f.name));
-      S.sel[rid(r)] = new Set((printCount(r) ? before : left).map((f) => f.name));
-    }
-    syncRedo(r);
+    afterDevAs(r);
     m.close();
     enlargerScreen();
   };
@@ -2022,7 +2149,10 @@ function startDeveloping() {
     // roll: the number develop.py takes; id: the roll's key here; dir: its folder, which picks it out from another
     // roll of the same number (develop.py --roll-dir)
     const j = { roll: r.number, id: rid(r), frameEv: frameEvs, only: [...selOf(r)], dir: r.dir, force: S.redo.has(rid(r)), replace: S.again === 'replace', src: r.src, expect: toDevelop(r) };
-    if (S.filmOf[rid(r)]) j.film = S.filmOf[rid(r)];
+    // film: what develop.py is told, only when it is not the roll's own film on its usual paper; as, paper: the page's
+    j.as = rollFilmKey(r);
+    j.paper = rollPaper(r);
+    if (S.filmOf[rid(r)] || j.paper) j.film = devKey(S.filmOf[rid(r)] || '', j.paper);
     if (newApi && rev) j.ev = round2(rev);
     return j;
   }).filter((j) => j.expect.length);
@@ -2154,6 +2284,9 @@ function drawStop() {
   if (h) h.textContent = stopPhase(D);
 }
 
+// " on Ektalure" after the film of a job printed on another paper than the usual one
+const jobPaper = (j) => { const p = j.paper && S.papers.find((x) => x.key === j.paper); return p ? ' ' + t('st.onPaper', { paper: p.name }) : ''; };
+
 function pending() {
   const D = S.dev;
   const doneSet = new Set(D.done.map((d) => d.cr2));
@@ -2165,11 +2298,11 @@ function updateDarkroom() {
   const D = S.dev;
   const j = D.jobs[D.k];
   const r = rollById(j.id);
-  const f = S.films[j.film || (r && r.film)];
+  const f = S.films[j.as || (r && r.film)];
   const doneHere = D.done.filter((d) => d.id === j.id).length;
   const inRoll = (D.runs[D.k] || j.expect).length;
   $('#d-roll').textContent = [rollName(j.roll), r ? day(r.loaded) : ''].filter(Boolean).join(' · ');
-  $('#d-film').textContent = filmTitle(f);
+  $('#d-film').textContent = filmTitle(f) + jobPaper(j);
   $('#d-sub').textContent = D.jobs.length > 1 ? t('dev.subRolls', { a: Math.min(doneHere + 1, inRoll), b: inRoll, c: D.k + 1, d: D.jobs.length }) : t('dev.sub', { a: Math.min(doneHere + 1, inRoll), b: inRoll });
   $('#d-done').textContent = `${D.done.length}/${D.total}`;
   $('#d-jobs').textContent = D.jobsN;
@@ -2314,8 +2447,8 @@ function litScreen() {
   const next = rolls().find((r) => !doneRolls.has(rid(r)) && canDevelop(r) && untouched(r) && undeveloped(r).length);
   function draw() {
     const b = byRoll[cur];
-    const r = b && rollById(b.j.id), f = b && S.films[b.j.film || (r && r.film)];
-    const main = b ? `<div class="kicker">${esc([rollName(b.j.roll), f ? filmTitle(f) : ''].filter(Boolean).join(' · '))}</div>
+    const r = b && rollById(b.j.id), f = b && S.films[b.j.as || (r && r.film)];
+    const main = b ? `<div class="kicker">${esc([rollName(b.j.roll), f ? filmTitle(f) + jobPaper(b.j) : ''].filter(Boolean).join(' · '))}</div>
         <h1>${esc(tn('lit.title', b.prints.length, { time: duration(secs) }))}</h1>
         ${byRoll.length > 1 ? `<div class="tabs">${byRoll.map((x, i) => `<button data-tab="${i}" class="${i === cur ? 'on' : ''}">${esc(rollName(x.j.roll))}</button>`).join('')}</div>` : ''}
         <div class="lit-line"><div class="lit-rope"></div><div class="lit-prints">${b.prints.map((d, i) => `<figure class="lprint" style="--r:${[-2, 1.5, -1, 2, -1.5][i % 5]}deg" data-jpg="${esc(d.jpg)}" title="${t('lit.openPrint')}">
@@ -2326,7 +2459,7 @@ function litScreen() {
     const stopNote = D.stopped && b && D.total > D.done.length ? `<div class="lit-fail soft">${ico('info')}<span>${esc(tn(D.stopped === 'finish' ? 'lit.finishedNote' : 'lit.stoppedNote', D.total - D.done.length))}</span></div>` : '';
     const sheetPath = b && D.sheets[b.j.id];
     const aside = b ? `<div class="contact">
-        <div class="contact-hdr">${esc(t('lit.sheet', { nn: nn3(b.j.roll), film: (f ? f.name : '').toUpperCase(), k: b.prints.length, m: r ? r.exposures : '?', date: r ? day(r.loaded, { year: true }) : '' }))}</div>
+        <div class="contact-hdr">${esc(t('lit.sheet', { nn: nn3(b.j.roll), film: (f ? f.name + jobPaper(b.j) : '').toUpperCase(), k: b.prints.length, m: r ? r.exposures : '?', date: r ? day(r.loaded, { year: true }) : '' }))}</div>
         <div class="contact-grid">${b.prints.map((d) => `<img src="${S.thumbs[d.jpg] || ''}" data-thumb="${esc(d.jpg)}" data-jpg="${esc(d.jpg)}" alt="" title="${esc(base(d.jpg))}">`).join('')}</div>
         <div class="small muted">${sheetPath ? t('lit.sheetSaved') : D.contactAsked ? (D.sheetErrors.length ? t('lit.sheetFailed') : D.stopped ? t('lit.sheetLater') : t('lit.sheetNotSaved')) : t('lit.sheetOff')}</div></div>
       <div class="lit-where">${t('lit.where')}<br><span class="mono">${esc(tilde(where(b)))}</span></div>
@@ -2478,6 +2611,7 @@ function bindCommon() {
         break;
       }
       case 'film': if (r) filmPicker(r); break;
+      case 'photo-paper': if (r) paperPicker(r); break;
       case 'pick-out': pickOut(); break;
       case 'half': S.settings.half = b.dataset.v === '1'; saveSettings(); drawPaper(); drawEaselCap(); break;
       case 'speed': S.settings.speed = b.dataset.v; saveSettings(); drawPaper(); break;
@@ -2506,7 +2640,7 @@ function bindCommon() {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if ($('#ctx')) { closeMenu(); return; }
-    if ($('#modal-root').innerHTML) { $('#modal-root').innerHTML = ''; return; }
+    if ($('#modal-root').innerHTML) { $('#modal-root').innerHTML = ''; requestPreviews(); return; }
     if (S.screen === 'source') { leaveSource(); return; }
   }
   if ($('#ctx')) {

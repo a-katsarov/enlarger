@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
 // What a roll can do (B8, the ⋯ beside its box): keep its RAW files on the phone, open its folder, develop
-// again, another film, rewind, delete from the phone, delete from the card. What it cannot do now stays in
+// again, another film, another paper, rewind, delete from the phone, delete from the card. What it cannot do now stays in
 // the list, pale, with why. The confirmations are those of the desktop window (actions.dart).
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +13,7 @@ import '../rolls/actions.dart';
 import '../theme.dart';
 import '../ui_state.dart';
 import 'film_sheet.dart';
+import 'paper_sheet.dart';
 import 'sheet.dart';
 
 Future<void> openRollSheet(BuildContext context, Roll r) => showSheet<void>(context, (context) => RollSheet(r.key), width: 560);
@@ -75,6 +76,7 @@ class RollSheet extends StatelessWidget {
               : l.filmOwn(own?.displayTitle ?? r.film),
           () => run(() => openFilmSheet(a.context, r)),
         ),
+      if (paperOffered(u, r)) _Item(l.paperSheetTitle, c.paperOf(r)!.displayTitle, () => run(() => openPaperSheet(a.context, r))),
       if (r.onCard && !r.broken && !r.manual)
         _Item(
           l.rewindRoll,

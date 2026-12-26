@@ -301,6 +301,7 @@ def same_dir(a, b):
 #     001-2026-12-05/001-2026-12-05-portra400/     the first time
 #     001-2026-12-05/001-2026-12-05-portra400-2/   the same film again: a new version
 #     001-2026-12-05/001-2026-12-05-hp5/           another film
+#     001-2026-12-05/001-2026-12-05-hp5_on_kodak_ektalure/   that film on another paper
 #
 # The whole name again, not the film alone: a phone's gallery shows a folder by its last name only. Prints right in
 # the roll's folder are from the versions of Enlarger before this: they are read as the first version of the film
@@ -310,15 +311,17 @@ def same_dir(a, b):
 PRINT_TAG_MAX = 40
 
 
-def print_tag(film, profile="", lut=None):
+def print_tag(film, profile="", lut=None, paper=""):
     """What a print folder's name says after the roll's: the film's key; for an own profile (or an own LUT without
     one) its name too, in lower case with _ for all but letters and digits: portra400_my_warm. Never a "-", which
-    only comes before the version's number."""
+    only comes before the version's number. paper: a key of papers.json, for a print on another paper than the
+    film's own table is made on: hp5_on_kodak_ektalure."""
+    on = "_on_" + paper.replace("-", "_") if paper else ""
     name = profile or (Path(lut).stem if lut else "")
     if not name:
-        return film
+        return film + on
     slug = re.sub(r"[\W_]+", "_", name.lower()).strip("_")[:PRINT_TAG_MAX].strip("_")
-    return f"{film}_{slug or 'own'}"
+    return f"{film}_{slug or 'own'}{on}"
 
 
 def print_dir_name(roll_name, tag, k):
@@ -638,7 +641,15 @@ def add_profile_args(ap):
     ap.add_argument("--no-grain", action="store_true", help="no grain at all")
     ap.add_argument("--film-wb", action="store_true",
                     help="the film's white balance in place of the camera's (a roll loaded by hand always has it)")
+    ap.add_argument("--paper", metavar="KEY", help="print on this photographic paper (a key of core/data/papers.json, of "
+                    "the film's kind) in place of the usual one; the prints get a folder of their own")
     ap.add_argument("--profile-name", metavar="NAME", help="the own profile's name, for the prints' folder and the contact sheet")
+
+
+def load_papers():
+    """The photographic papers (papers.json): {key: entry}. The one with "reference" is the paper the tables of its
+    kind of film are printed on already: developing on it is developing without a paper."""
+    return {p["key"]: p for p in darkroom.papers()}
 
 
 def profile_adjust(a, ap=None):
@@ -649,6 +660,12 @@ def profile_adjust(a, ap=None):
         adj["no_grain"] = True
     if getattr(a, "film_wb", False):
         adj["film_wb"] = True
+    if getattr(a, "paper", None):
+        paper = load_papers().get(a.paper)
+        if paper is None:
+            (ap.error if ap else sys.exit)(f"no paper {a.paper}: " + ", ".join(load_papers()))
+        if not paper.get("reference"):
+            adj["paper"] = a.paper
     if getattr(a, "lut", None) and not getattr(a, "lut_input", None):
         (ap.error if ap else sys.exit)("--lut needs --lut-input")
     if adj:
@@ -914,6 +931,7 @@ def main(argv=None):
         except ValueError:
             ap.error(f"--frame-ev {x}: give NAME=EV, e.g. IMG_8893=0.3")
     adjust = profile_adjust(a, ap)
+    paper = load_papers()[adjust["paper"]] if "paper" in adjust else None
 
     data, films = load_films()
     if a.list and not a.card and not find_cards():
@@ -959,6 +977,9 @@ def main(argv=None):
         if not film:
             say(f"  film stock {key} is not in this darkroom's films: skipped (try --film)")
             continue
+        if paper and paper["kind"] != darkroom.paper_kind(film):
+            say(f"  {paper['brand']} {paper['name']} is not a paper for {film['brand']} {film['name']}: skipped")
+            continue
         roll_film[k] = (film, r.by_hand)
         d.mkdir(parents=True, exist_ok=True)
         able = []
@@ -973,10 +994,10 @@ def main(argv=None):
                 continue
             able.append((fr, local))
         # each frame's folder (plan_prints). With no --film a roll developed as another film before is developed
-        tag = print_tag(key, a.profile_name, a.lut)
+        tag = print_tag(key, a.profile_name, a.lut, adjust.get("paper", ""))
         had = print_dirs(d, data["films"], r.film)
         where = plan_prints(d, tag, had, [fr.path.stem for fr, _ in able],
-                            "replace" if a.replace else "new" if a.force else "skip", any_film=not a.film)
+                            "replace" if a.replace else "new" if a.force else "skip", any_film=not a.film and not a.paper)
         for fr, local in able:
             if fr.path.stem not in where:
                 continue
@@ -993,6 +1014,8 @@ def main(argv=None):
                 name = f"{a.profile_name} ({name})"
             elif a.lut:
                 name += f"  ·  LUT {Path(a.lut).stem}"
+            if paper:
+                name += f"  ·  {paper['brand']} {paper['name']}"
             caption = f"{d.name[:3]}  ·  {name}  ·  {d.name[4:14]}"      # the day, without a -2
             # one for each folder the prints go to; with nothing to develop, the main version's again
             into = sorted(set(where.values())) or [v.path for v in [main_version(had, tag)] if v]
@@ -1042,7 +1065,7 @@ def main(argv=None):
         frames=[{"roll": rn, "no": no, "cr2": str(cr2), "jpg": str(jpg), "ev_offset": ev,
                  **({"lut": str(a.lut)} if a.lut else {})}
                 for rn, no, cr2, jpg, _, _, _, ev, _ in work],
-        **({"profile": a.profile_name} if a.profile_name else {}))
+        **({"profile": a.profile_name} if a.profile_name else {}), **({"paper": paper["key"]} if paper else {}))
     t0 = time.time()
     failed = i = 0
     queue = list(work)                          # the frames not in the tray yet

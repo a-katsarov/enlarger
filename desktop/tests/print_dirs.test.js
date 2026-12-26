@@ -13,7 +13,7 @@ const CASES = require('./print_dirs.json');
 const ROLL = '001-2026-12-05';
 
 test('the tag of a film and of an own profile', () => {
-  for (const c of CASES.tags) assert.strictEqual(printTag(c.film, c.profile), c.tag);
+  for (const c of CASES.tags) assert.strictEqual(printTag(c.film, c.profile, c.paper), c.tag);
 });
 
 test("the names of the prints' folders", () => {

@@ -24,6 +24,7 @@ import 'develop_queue.dart';
 import 'films.dart';
 import 'manual_rolls.dart';
 import 'models.dart';
+import 'papers.dart';
 import 'print_dirs.dart';
 import 'print_format.dart';
 import 'profiles.dart';
@@ -454,20 +455,22 @@ class EnlargerController extends ChangeNotifier {
     }
   }
 
-  /// Each roll's prints as the film chosen for it now ([Roll.shownAs]).
+  /// Each roll's prints as the film and paper chosen for it now ([Roll.shownAs]).
   void _showPrints() {
     final s = _scan;
     if (s == null) return;
     _scan = s.withRolls([
       for (final r in s.rolls)
-        if (_tagOf(selection.film[r.key]) case final tag when tag != r.shownTag) r.shownAs(tag) else r,
+        if (_tagOf(r) case final tag when tag != r.shownTag) r.shownAs(tag) else r,
     ]);
   }
 
-  /// A film's key -> what its prints' folders are named after (null: none).
-  String? _tagOf(String? film) {
-    final p = film == null ? null : profile(film);
-    return p == null ? film : printTag(p.base, p.name);
+  /// What the folders of [r]'s prints are named after, with the film and the paper chosen for it (null: none chosen).
+  String? _tagOf(Roll r) {
+    final film = selection.film[r.key], paper = otherPaperOf(r)?.key;
+    if (film == null && paper == null) return null;
+    final p = profile(film ?? r.film);
+    return printTag(p?.base ?? film ?? r.film, p?.name ?? '', paper ?? '');
   }
 
   /// Develops [r] as another [film] (null: its own again): its prints as that film are shown.
@@ -477,6 +480,11 @@ class EnlargerController extends ChangeNotifier {
     } else {
       selection.film[r.key] = film;
     }
+    _dropPapers();
+    _choiceChanged(r);
+  }
+
+  void _choiceChanged(Roll r) {
     _showPrints();
     final now = roll(r.key);
     if (now != null) {
@@ -484,6 +492,46 @@ class EnlargerController extends ChangeNotifier {
       selection.filmChanged(now);
     }
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- papers
+
+  /// The film [r] is developed as: its own, or the one chosen.
+  Film? _filmOf(Roll r) => films[selection.filmOf(r)];
+
+  /// The papers [r] can be printed on, the usual one first; none for a slide or a film not known.
+  List<Paper> papersOf(Roll r) => films.papers.forFilm(_filmOf(r));
+
+  /// The paper [r] is printed on: the one chosen, else the usual one of its film's kind; null when it has none.
+  Paper? paperOf(Roll r) => films.papers.of(_filmOf(r), selection.paper[r.key]);
+
+  /// The paper chosen for [r], when it is another than the usual one.
+  Paper? otherPaperOf(Roll r) => films.papers.other(_filmOf(r), selection.paper[r.key]);
+
+  /// Prints [r] on another [paper] (a key of papers.json; null or the usual one: the usual one again): its prints
+  /// on that paper are shown, as with another film ([setFilm]).
+  void setPaper(Roll r, String? paper) {
+    final p = films.papers.other(_filmOf(r), paper);
+    if (p == null) {
+      selection.paper.remove(r.key);
+    } else {
+      selection.paper[r.key] = p.key;
+    }
+    _choiceChanged(r);
+  }
+
+  /// The papers chosen for a film of the other kind are no longer: their rolls' films were changed.
+  void _dropPapers() => selection.paper.removeWhere((key, paper) {
+        final r = roll(key);
+        return r != null && films.papers.other(_filmOf(r), paper) == null;
+      });
+
+  /// How a finished print as [film] on its usual paper looks on every paper of its kind (their keys): for the choice
+  /// of paper. Empty for a slide, or with a core that knows no papers.
+  Future<Map<String, PaperTones>> paperTones(String film) async {
+    final own = resolveFilm(film);
+    final m = await engine.paperTones(own?.base ?? film, options: own?.options ?? const {});
+    return {for (final e in m.entries) e.key: ?PaperTones.fromJson(e.value)};
   }
 
   // ---------------------------------------------------------------- own profiles
@@ -542,6 +590,7 @@ class EnlargerController extends ChangeNotifier {
     final at = _profiles.indexWhere((x) => x.id == q.id);
     list.insert(at < 0 ? list.length : at, q);
     _setProfiles(list);
+    _dropPapers();                      // its base may be of another kind now
     _showPrints();                      // renamed, its prints are in the folders of the new name
     await profileStore.save(_profiles);
     notifyListeners();
@@ -553,6 +602,7 @@ class EnlargerController extends ChangeNotifier {
     _setProfiles([for (final x in _profiles) if (x.id != p.id) x]);
     final set = [for (final e in selection.film.entries) if (e.value == p.key) e.key];
     selection.film.removeWhere((_, k) => k == p.key);
+    _dropPapers();
     _showPrints();
     for (final r in _scan?.rolls ?? const <Roll>[]) {
       if (set.contains(r.key)) selection.filmChanged(r);
@@ -841,13 +891,15 @@ class EnlargerController extends ChangeNotifier {
   /// The exposure preview's size: a quarter of the RAW's width, as gui_api.preview (PREVIEW_W).
   static const previewLongEdge = 1296;
 
-  /// The print a frame will make, small (the exposure preview), as [film] and [ev] stops; JPEG bytes.
+  /// The print a frame will make, small (the exposure preview), as [film] and [ev] stops, on [paper] (the key of
+  /// another paper than the usual one; null: that one); JPEG bytes.
   /// A RAW on the card is staged on the phone first (and then developed from there).
   ///
   /// Waits while a develop runs: the two would share the CPU and the memory (the desktop has them in
   /// separate processes), and the develop comes first.
-  Future<Uint8List> preview(Frame f, {required String film, double ev = 0, int longEdge = previewLongEdge}) async {
-    final (:base, :options) = _previewFilm(f, film);
+  Future<Uint8List> preview(Frame f, {required String film, double ev = 0, String? paper, int longEdge = previewLongEdge}) async {
+    final (:base, options: filmOptions) = _previewFilm(f, film);
+    final options = {...filmOptions, 'paper': ?paper};
     film = base;
     for (var run = _run; run != null; run = _run) {
       await _developIdle.future;

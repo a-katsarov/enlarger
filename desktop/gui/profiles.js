@@ -12,6 +12,9 @@
 // Kept in settings.profiles by main alone (profile:save, profile:remove), each .cube copied into the app's data as
 // <lut.id>.cube. The page names a profile 'custom:<id>' wherever it names a film; develop.py and gui_api.py preview
 // get its base as --film and the rest as their options (profileArgs, develop.add_profile_args).
+//
+// A print on another paper than the film's usual one (core/data/papers.json) is named after the film with an @:
+// 'hp5@kodak-ektalure', 'custom:<id>@kodak-ektalure', and '@kodak-ektalure' for the roll's own film (onPaper, splitPaper).
 'use strict';
 
 const LUT_INPUTS = ['logc3', 'slog3', 'slog3sg3', 'cineon', 'rec709', 'srgb', 'linear'];   // darkroom.LUT_INPUTS
@@ -51,7 +54,16 @@ function validProfiles(list) {
     && (!p.lut || (HEX16.test(p.lut.id) && LUT_INPUTS.includes(p.lut.input))));
 }
 
-const profileOf = (key, list) => (String(key || '').startsWith(CUSTOM) ? list.find((p) => p.id === key.slice(CUSTOM.length)) || null : null);
+// what a roll is developed as: { film: a stock film's key, 'custom:<id>' or '', paper: a key of papers.json or '' }
+function splitPaper(key) {
+  const s = String(key || ''), i = s.indexOf('@');
+  return i < 0 ? { film: s, paper: '' } : { film: s.slice(0, i), paper: s.slice(i + 1) };
+}
+
+function profileOf(key, list) {
+  const { film } = splitPaper(key);
+  return film.startsWith(CUSTOM) ? list.find((p) => p.id === film.slice(CUSTOM.length)) || null : null;
+}
 
 // develop.py's and gui_api.py preview's options for a profile beyond --film: the .cube (lutFile, read as the
 // profile's input) and the base's changes; nothing for what stays the base's
@@ -65,13 +77,17 @@ function profileArgs(p, lutFile) {
 }
 
 // --film and the rest for a film key: a stock film's key as it is, a profile's base and options (name: and its
-// name, for the contact sheet); [] for none (the roll's own film); null for a profile no longer kept
+// name, for the contact sheet), and the paper after an @; [] for none (the roll's own film); null for a profile no
+// longer kept or a paper's key that cannot be one
 function filmArgs(key, list, lutPath, { name = true } = {}) {
-  if (!key) return [];
-  if (!String(key).startsWith(CUSTOM)) return ['--film', String(key)];
-  const p = profileOf(key, list);
+  const { film, paper } = splitPaper(key);
+  if (paper && !/^[a-z0-9-]{1,60}$/.test(paper)) return null;
+  const on = paper ? ['--paper', paper] : [];
+  if (!film) return on;
+  if (!film.startsWith(CUSTOM)) return ['--film', film, ...on];
+  const p = profileOf(film, list);
   if (!p) return null;
-  return ['--film', p.base, ...profileArgs(p, p.lut && lutPath(p.lut.id)), ...(name ? [`--profile-name=${p.name}`] : [])];
+  return ['--film', p.base, ...profileArgs(p, p.lut && lutPath(p.lut.id)), ...on, ...(name ? [`--profile-name=${p.name}`] : [])];
 }
 
 // gui_api.py preview's --film and options for a group of the page's: its film or profile, or a profile being made or
@@ -104,4 +120,4 @@ function lutsToProfiles(luts, have, exists, now = Date.now()) {
       grainSize: 1, grainAmount: 1, halation: 1, softness: 1, kelvin: null, noGrain: false, updated: now }));
 }
 
-module.exports = { LUT_INPUTS, CUSTOM, HEX16, PROFILE_SCALES, KELVIN, cleanProfile, validProfiles, profileOf, profileArgs, filmArgs, previewArgs, lutsToProfiles };
+module.exports = { LUT_INPUTS, CUSTOM, HEX16, PROFILE_SCALES, KELVIN, cleanProfile, validProfiles, splitPaper, profileOf, profileArgs, filmArgs, previewArgs, lutsToProfiles };

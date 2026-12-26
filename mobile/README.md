@@ -46,6 +46,13 @@ through the core's profile keys (`core/include/mfdev.h`). A LUT's memory (`mfdev
 against the phone's free memory: a warning when it is close, a refusal with the reason when it does not fit, and
 `lut_max_size` passed to the core by what is free.
 
+Papers (`lib/domain/papers.dart`, `lib/ui/phone/paper_sheet.dart`, `lib/ui/widgets/paper_box.dart`): the photographic
+paper a roll is printed on, of `../core/data/papers.json`: beside the timer, “On which paper?”. Black-and-white films
+and colour negatives have papers of their own, a slide has none. It is chosen for a roll as another film is, goes to the
+core as the option `paper` (nothing is sent for the usual paper, so its prints are the same as before), and its prints
+have a folder of their own, `NNN-YYYY-MM-DD-hp5_on_kodak_ektalure`. In the choice the frame is developed once and put on
+every paper by the core's tones (`mfdev_papers`).
+
 Other makes' cameras (`lib/domain/manual_rolls.dart`): RAW photos on a card that no roll's log names are listed
 with the rolls and can be loaded by hand as a roll (a film and up to 36 photos, in the order they were shot). The
 roll is kept in the app's files (`manual_rolls.json`; nothing on the card changes), gets the next free number and a

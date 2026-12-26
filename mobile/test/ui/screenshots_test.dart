@@ -70,6 +70,7 @@ Future<void> _phoneScenes(WidgetTester tester) async {
   await sheet(const ValueKey('roll-more'), 'phone_B8_roll');
   await sheet(const ValueKey('source-button'), 'phone_B2_source');
   await sheet(const ValueKey('print-settings'), 'phone_print');
+  await sheet(const ValueKey('paper-card'), 'phone_paper');
   await sheet(const ValueKey('roll-ev'), 'phone_roll_ev');
   // the film: from the roll's ⋯
   await tester.tap(find.byKey(const ValueKey('roll-more')));
@@ -121,6 +122,7 @@ Future<void> _tabletScenes(WidgetTester tester, String p) async {
 
   await sheet(const ValueKey('roll-more'), '${p}_roll');
   await sheet(const ValueKey('tablet-film'), '${p}_film');
+  await sheet(const ValueKey('paper-card'), '${p}_paper');
   await sheet(const ValueKey('source-button'), '${p}_source');
   h.engine.delay = const Duration(seconds: 4);
   h.engine.failing.add('010-'); // the error list in the darkroom and with the lights on

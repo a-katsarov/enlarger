@@ -3232,6 +3232,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete…'**
   String get deleteShort;
+
+  /// The photographic paper the roll is printed on
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get paper;
+
+  /// No description provided for @paperSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On which paper?'**
+  String get paperSheetTitle;
+
+  /// Mark on the paper the film is printed on when none is chosen
+  ///
+  /// In en, this message translates to:
+  /// **'standard'**
+  String get paperStandard;
+
+  /// No description provided for @choosePaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {name}'**
+  String choosePaper(String name);
+
+  /// A film printed on another paper than the standard one
+  ///
+  /// In en, this message translates to:
+  /// **'{film} on {paper}'**
+  String filmOnPaper(String film, String paper);
+
+  /// No description provided for @paperContrast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrast'**
+  String get paperContrast;
+
+  /// No description provided for @paperBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Depth of the black'**
+  String get paperBlack;
+
+  /// No description provided for @paperTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tone'**
+  String get paperTone;
+
+  /// No description provided for @paperWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'The white'**
+  String get paperWhite;
+
+  /// No description provided for @toneNeutral.
+  ///
+  /// In en, this message translates to:
+  /// **'neutral'**
+  String get toneNeutral;
+
+  /// No description provided for @toneWarm.
+  ///
+  /// In en, this message translates to:
+  /// **'warm'**
+  String get toneWarm;
+
+  /// No description provided for @toneCool.
+  ///
+  /// In en, this message translates to:
+  /// **'slightly cool'**
+  String get toneCool;
+
+  /// No description provided for @toneBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'brownish'**
+  String get toneBrown;
+
+  /// No description provided for @whitePure.
+  ///
+  /// In en, this message translates to:
+  /// **'pure white'**
+  String get whitePure;
+
+  /// No description provided for @whiteWarm.
+  ///
+  /// In en, this message translates to:
+  /// **'warm white'**
+  String get whiteWarm;
+
+  /// No description provided for @whiteCream.
+  ///
+  /// In en, this message translates to:
+  /// **'cream'**
+  String get whiteCream;
+
+  /// No description provided for @surfaceGloss.
+  ///
+  /// In en, this message translates to:
+  /// **'gloss'**
+  String get surfaceGloss;
+
+  /// No description provided for @surfaceGlossFibre.
+  ///
+  /// In en, this message translates to:
+  /// **'gloss · fibre base'**
+  String get surfaceGlossFibre;
+
+  /// No description provided for @surfaceLustreFibre.
+  ///
+  /// In en, this message translates to:
+  /// **'fine lustre · fibre base'**
+  String get surfaceLustreFibre;
+
+  /// No description provided for @surfaceSupergloss.
+  ///
+  /// In en, this message translates to:
+  /// **'super gloss'**
+  String get surfaceSupergloss;
+
+  /// Read aloud for the contrast and the depth of the black
+  ///
+  /// In en, this message translates to:
+  /// **'{value} of 5'**
+  String paperScaleOf(int value);
+
+  /// No description provided for @paperHint.
+  ///
+  /// In en, this message translates to:
+  /// **'By the maker\'s curves. A real print depends on the developer and the darkroom too.'**
+  String get paperHint;
+
+  /// No description provided for @papersForMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Papers for black-and-white film. Colour negatives have their own.'**
+  String get papersForMono;
+
+  /// No description provided for @papersForColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Papers for colour negative film. Black-and-white films have their own.'**
+  String get papersForColour;
+
+  /// No description provided for @saysMultigradeIvRc.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal, neutral'**
+  String get saysMultigradeIvRc;
+
+  /// No description provided for @saysMultigradeFbClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrasty, with more grain'**
+  String get saysMultigradeFbClassic;
+
+  /// No description provided for @saysMultigradeFbWarmtone.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm tone, deep black'**
+  String get saysMultigradeFbWarmtone;
+
+  /// No description provided for @saysMultigradeRcCooltone.
+  ///
+  /// In en, this message translates to:
+  /// **'Slightly cool tone, more contrast'**
+  String get saysMultigradeRcCooltone;
+
+  /// No description provided for @saysPolymaxFineArt.
+  ///
+  /// In en, this message translates to:
+  /// **'The deepest black'**
+  String get saysPolymaxFineArt;
+
+  /// No description provided for @saysAzo.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle highlights, a lighter black'**
+  String get saysAzo;
+
+  /// No description provided for @saysEktalure.
+  ///
+  /// In en, this message translates to:
+  /// **'Cream paper, brownish black'**
+  String get saysEktalure;
+
+  /// No description provided for @saysMulticontrastClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'The most contrast, deep black'**
+  String get saysMulticontrastClassic;
+
+  /// No description provided for @saysFomabromVariant.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft shadows, a lighter black'**
+  String get saysFomabromVariant;
+
+  /// No description provided for @saysPortraEndura.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft, for portraits'**
+  String get saysPortraEndura;
+
+  /// No description provided for @saysSupraEndura.
+  ///
+  /// In en, this message translates to:
+  /// **'A little more saturated'**
+  String get saysSupraEndura;
+
+  /// No description provided for @saysEnduraPremier.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrasty, the most saturated'**
+  String get saysEnduraPremier;
+
+  /// No description provided for @saysEktacolorEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturated, a lighter black'**
+  String get saysEktacolorEdge;
+
+  /// No description provided for @saysFujiflex.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrasty, mirror gloss'**
+  String get saysFujiflex;
 }
 
 class _AppLocalizationsDelegate

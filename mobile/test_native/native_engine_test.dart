@@ -13,6 +13,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfilm_enlarger/engine/engine.dart';
+import 'package:mfilm_enlarger/domain/papers.dart';
 import 'package:mfilm_enlarger/domain/print_format.dart';
 import 'package:mfilm_enlarger/engine/native_engine.dart';
 
@@ -97,6 +98,20 @@ void main() {
     final pv2 = await engine.preview(raw, 'trix400', 0.5, longEdge: 1296);
     expect(pv2.sublist(0, 2), [0xff, 0xd8]);
     expect(pv2, isNot(want));
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('another paper gives the mfdev bytes; the usual one, asked for by its key, the same print as none', () async {
+    final want = await cliOut(['preview', raw, '${tmp.path}/pp.jpg', '--film', 'hp5', '--long-edge', '700', '--paper', 'kodak-ektalure'], '${tmp.path}/pp.jpg');
+    final plain = await engine.preview(raw, 'hp5', 0, longEdge: 700);
+    expect(await engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'paper': 'kodak-ektalure'}), want);
+    expect(want, isNot(plain));
+    expect(await engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'paper': 'ilford-multigrade-iv-rc'}), plain);
+    final t = await engine.paperTones('hp5');
+    expect(t.length, 9);
+    expect(PaperTones.fromJson(t['ilford-multigrade-iv-rc'])!.r, [for (var i = 0; i < 256; i++) i]);
+    expect(PaperTones.fromJson(t['kodak-ektalure'])!.r.first, greaterThan(20), reason: 'a lighter black');
+    expect(await engine.paperTones('velvia50'), isEmpty, reason: 'a slide');
+    await expectLater(engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'paper': 'kodak-endura-premier'}), throwsException);
   }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
 
   test('a frame read ahead: kept for its preview, the same print; cancelled, not kept', () async {

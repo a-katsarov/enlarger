@@ -91,6 +91,16 @@ class FakeEngine implements DarkroomEngine {
   /// What lutCheck answers (tests set it).
   Map<String, dynamic> lutInfo = {'ok': true, 'kind': '3d', 'size': 33, 'bytes': 1000000};
 
+  /// What paperTones answers for a film (tests set it), and each film asked for with its options.
+  Map<String, dynamic> Function(String filmKey) tonesOf = (_) => const {};
+  final List<(String film, Map<String, Object?> options)> tonesAsked = [];
+
+  @override
+  Future<Map<String, dynamic>> paperTones(String filmKey, {Map<String, Object?> options = const {}}) async {
+    tonesAsked.add((filmKey, options));
+    return tonesOf(filmKey);
+  }
+
   @override
   Future<Map<String, dynamic>> lutCheck(String cubePath, String input) async => lutInfo;
 

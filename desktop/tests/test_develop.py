@@ -89,6 +89,46 @@ def test_unknown_film_stops(core, card, tmp_path, capsys):
     assert core.calls == []
 
 
+# ------------------------------------------------------------------ the photographic paper
+
+@pytest.mark.skipif(real_darkroom() is None, reason="the core is not built")
+def test_another_paper(core, card, tmp_path, capsys):
+    out = tmp_path / "out"
+    assert run(capsys, "--card", card, "--out", out, "--only", "IMG_0001")[0] == 0
+    core.calls.clear()
+    # developed as the film already: on another paper it is developed all the same, into a folder of its own
+    code, ev = run(capsys, "--card", card, "--out", out, "--only", "IMG_0001", "--paper", "kodak-endura-premier", "--contact-sheet")
+    assert code == 0 and [c["raw"] for c in core.calls] == ["IMG_0001.CR2"]
+    assert core.calls[0]["lut"].options() == {"paper": "kodak-endura-premier"}
+    assert Path(core.calls[0]["jpg"]).parent.name == "001-2026-12-05-portra400_on_kodak_endura_premier"
+    assert of(ev, "start")[0]["paper"] == "kodak-endura-premier" and len(of(ev, "contact")) == 1
+    # and not again
+    core.calls.clear()
+    run(capsys, "--card", card, "--out", out, "--only", "IMG_0001", "--paper", "kodak-endura-premier")
+    assert core.calls == []
+
+
+@pytest.mark.skipif(real_darkroom() is None, reason="the core is not built")
+def test_the_usual_paper_is_no_paper(core, card, tmp_path, capsys):
+    assert run(capsys, "--card", card, "--out", tmp_path / "out", "--paper", "kodak-portra-endura")[0] == 0
+    assert all("lut" not in c for c in core.calls) and len(core.calls) == 4
+    assert {Path(c["jpg"]).parent.name for c in core.calls} == {"001-2026-12-05-portra400"}
+
+
+@pytest.mark.skipif(real_darkroom() is None, reason="the core is not built")
+@pytest.mark.parametrize("film, paper", [("portra400", "kodak-azo"), ("hp5", "kodak-endura-premier"), ("velvia50", "kodak-azo")])
+def test_a_paper_not_for_the_film(core, card, tmp_path, capsys, film, paper):
+    code, ev = run(capsys, "--card", card, "--out", tmp_path / "out", "--film", film, "--paper", paper)
+    assert code == 0 and core.calls == [] and any("is not a paper for" in e["text"] for e in ev)
+
+
+@pytest.mark.skipif(real_darkroom() is None, reason="the core is not built")
+def test_an_unknown_paper_stops(core, card, tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        run(capsys, "--card", card, "--out", tmp_path / "out", "--paper", "no-such-paper")
+    assert core.calls == []
+
+
 # ------------------------------------------------------------------ the contact sheet
 
 def test_contact_sheet(core, card, tmp_path, capsys):

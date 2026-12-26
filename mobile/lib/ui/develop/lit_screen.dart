@@ -6,7 +6,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/develop_queue.dart';
+import '../../domain/films.dart';
 import '../../domain/models.dart';
+import '../../domain/papers.dart';
 import '../format.dart';
 import '../l10n.dart';
 import '../theme.dart';
@@ -72,7 +74,7 @@ class _LitScreenState extends State<LitScreen> {
         }
         for (final dir in dirs.keys.toList()..sort((a, b) => dirs[a]!.compareTo(dirs[b]!))) {
           try {
-            final p = await makeContactSheet(u.c, r, dir, l, filmTitle: film?.displayTitle, made: made);
+            final p = await makeContactSheet(u.c, r, dir, l, filmTitle: _title(l, film, u.c.otherPaperOf(r)), made: made);
             if (p != null) _sheets[n] = p;
           } catch (e) {
             debugPrint('contact sheet: $e');
@@ -191,7 +193,7 @@ class _LitScreenState extends State<LitScreen> {
             if (first != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: _PhoneSheet(roll: first.$1, prints: first.$2, film: film?.displayTitle),
+                child: _PhoneSheet(roll: first.$1, prints: first.$2, film: _title(l, film, r == null ? null : u.c.otherPaperOf(r))),
               ),
             if (byRoll.length > 1)
               Padding(
@@ -322,6 +324,10 @@ class _LitScreenState extends State<LitScreen> {
     ]);
   }
 }
+
+/// What a roll was developed as, for its contact sheet: the film, and the paper when it is another than the usual one.
+String? _title(AppLocalizations l, Film? film, Paper? paper) =>
+    film == null || paper == null ? film?.displayTitle : l.filmOnPaper(film.displayTitle, paper.displayTitle);
 
 /// A film's name without its speed, as on the next roll's button ('T-MAX 400' -> 'T-MAX').
 String boxNameOf(String name) {

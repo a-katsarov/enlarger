@@ -167,6 +167,23 @@ def main(tmp):
     check(darkroom.Profile(table, film_wb=True).kelvin(d) == 5500 and darkroom.Profile(table, kelvin=3200).kelvin(d) == 3200
           and darkroom.Profile(table).kelvin(d) is None, "kelvin")
     check(darkroom.PROFILE_LIMITS["kelvin"] == [2000, 12000], f"limits {darkroom.PROFILE_LIMITS}")
+    # another photographic paper: the reference changes nothing, another one does; the tones for the apps' choice
+    ref = {p["kind"]: p["key"] for p in darkroom.papers() if p.get("reference")}
+    check(ref == {"bw": "ilford-multigrade-iv-rc", "colour": "kodak-portra-endura"}, f"references {ref}")
+    on, _ = darkroom.develop("frame", film, darkroom.Profile(table, paper=ref["colour"]), seed=4, linear_image=(lin, info))
+    check(np.array_equal(on, a), "the film's own paper is the film")
+    on, _ = darkroom.develop("frame", film, darkroom.Profile(table, paper="kodak-endura-premier"), seed=4, linear_image=(lin, info))
+    tones = np.array(darkroom.paper_tones(d)["kodak-endura-premier"])
+    shown = np.stack([tones[c][a[..., c]] for c in range(3)], -1)
+    check(np.abs(on - a.astype(float)).mean() > 2 and np.abs(on - shown).mean() < 1.5,
+          f"another paper: {np.abs(on - a.astype(float)).mean():.2f} from the film's own, {np.abs(on - shown).mean():.2f} from its tones")
+    on, _ = darkroom.develop("frame", film, darkroom.Profile(own, paper="kodak-supra-endura"), seed=4, linear_image=(lin, info))
+    check(not np.array_equal(on, b), "a paper on an own LUT")
+    try:
+        darkroom.develop("frame", film, darkroom.Profile(table, paper="kodak-azo"), seed=4, linear_image=(lin, info))
+        check(False, "a black-and-white paper for a colour film")
+    except RuntimeError as e:
+        check("not for this kind of film" in str(e), str(e))
     print(f"test_lut.py: {passed} passed, {failed} failed")
     return 1 if failed else 0
 

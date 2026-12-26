@@ -18,6 +18,7 @@ import '../format.dart';
 import '../l10n.dart';
 import '../phone/enlarger_screen.dart';
 import '../phone/film_sheet.dart';
+import '../phone/paper_sheet.dart';
 import '../phone/roll_sheet.dart';
 import '../phone/sheet.dart';
 import '../theme.dart';
@@ -165,6 +166,7 @@ class _RollCard extends StatelessWidget {
       if (r.manual) l.manualShort,
       if (film == null && !r.broken) l.unknownFilm,
       if (s.film.containsKey(r.key) && film != null) l.asFilm(film.displayTitle),
+      ?c.otherPaperOf(r)?.name,
       if (s.rollEvOf(r) != 0) l.rollStops(stops(s.rollEvOf(r))),
     ];
     return Semantics(
@@ -368,7 +370,12 @@ class _Side extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = this.r;
     final body = [
-      if (r != null && !r.broken) ...[_Timer(r, f), const SizedBox(height: 14), _RollFacts(r)],
+      if (r != null && !r.broken) ...[
+        _Timer(r, f),
+        const SizedBox(height: 14),
+        if (paperOffered(Ui.of(context), r)) ...[PaperCard(r, f), const SizedBox(height: 8)],
+        _RollFacts(r),
+      ],
       const _Paper(),
     ];
     if (inline) {

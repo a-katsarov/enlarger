@@ -36,7 +36,7 @@ const roll = '001-2026-12-05';
 void main() {
   group('the rules, on the desktop\'s cases', () {
     for (final c in (cases['tags'] as List).cast<Map<String, dynamic>>()) {
-      test('tag ${c['tag']}', () => expect(printTag(c['film'] as String, c['profile'] as String), c['tag']));
+      test('tag ${c['tag']}', () => expect(printTag(c['film'] as String, c['profile'] as String, c['paper'] as String? ?? ''), c['tag']));
     }
     for (final c in (cases['names'] as List).cast<Map<String, dynamic>>()) {
       test('name ${c['name']}', () {

@@ -9,8 +9,9 @@
 //                 [--seed N] [--threads N] [--dump DIR] [--rgb OUT.npy]
 //                 [--lut FILE.cube --lut-input logc3|slog3|slog3sg3|cineon|rec709|srgb|linear]
 //                 [--profile '{"grain_size": 1.2, "film_wb": true, ...}']  (core/src/profile.h)
+//                 [--paper KEY]  (data/papers.json, core/src/paper.h; after --profile)
 //   mfdev preview RAW OUT.jpg --data DIR --film KEY [--ev E] [--long-edge N] [--rgb OUT.npy]
-//                 [--lut FILE.cube --lut-input ...] [--profile JSON]
+//                 [--lut FILE.cube --lut-input ...] [--profile JSON] [--paper KEY]
 //   mfdev embedded RAW OUT.jpg
 //
 // --dump writes each step's result as .npy (linear, exposed, sensor, chroma, soften, edge, glow,
@@ -84,6 +85,7 @@ int main(int argc, char** argv) {
     else if (a == "--lut") o.lut = next();
     else if (a == "--lut-input") o.lut_input = next();
     else if (a == "--profile") o.profile = profile_from_json(Json::parse(next()));
+    else if (a == "--paper") o.profile.paper = next();
     else throw std::runtime_error("unknown option " + a);
   }
   auto t0 = std::chrono::steady_clock::now();

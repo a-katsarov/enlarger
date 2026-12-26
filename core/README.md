@@ -8,10 +8,11 @@ phone comes out of the same code, and a change to the filters is made and tested
 | | |
 |---|---|
 | `src/` | the steps: `raw.cpp` (RAW to linear sRGB), `darkroom.cpp` (exposure, noise, softness, halation, grain, table), `lut.cpp` (own LUTs: a .cube in place of a film's table), `engine.cpp` (a whole frame to JPEG with EXIF, the preview and the C interface) |
+| `src/paper.h` | the print on another photographic paper (`data/papers.json`) |
 | `src/params.h` | the darkroom's constants in one place |
 | `include/mfdev.h` | the C interface used by both apps |
 | `python/darkroom.py` | the Python binding: `linear()`, `preview_linear()`, `develop()`, `develop_frame()`, `lut_check()`, `load_lut()` and the parts that `filmcheck` measures |
-| `data/` | `films.json` and the colour tables (`tables/`), shared by both apps; the mobile app takes them through the link `mobile/assets/data` |
+| `data/` | `films.json`, the colour tables (`tables/`) and the photographic papers (`papers.json`), shared by both apps; the mobile app takes them through the link `mobile/assets/data` |
 | `cli/` | the build for the computer: `libmfdev.so`, the `mfdev` tool and `mfdev_stress` |
 | `tools/` | building, stress tests, updating the films from M-Film |
 | `third_party/` | LibRaw 0.22.2 and libjpeg-turbo, unchanged |
@@ -92,6 +93,26 @@ The desktop app keeps its profiles in its settings (with a copy of each .cube in
 --lut-input FORMAT --grain-size X --grain-amount X --halation X --softness X --kelvin K --no-grain --film-wb`.
 A roll loaded by hand (another make, no roll log) is developed with `film_wb`, an M-Film roll without it (the
 camera already shot at the film's white balance); a profile's own `kelvin` wins over both.
+
+## Photographic papers
+
+A film's table is the finished print on one paper: ILFORD MULTIGRADE IV RC (filter 2) for black and white, KODAK PORTRA
+ENDURA for a colour negative. The option `"paper"` (a key of `data/papers.json`) prints it on another one, as a second
+step after the table (`src/paper.h`): each tone goes back through the usual paper's characteristic curve to the light
+the paper got, and through the other's, both put together at the grey of 18 %. So the contrast is the paper's, its
+black is as deep as its density says, the grain goes through its slope, and a warm or a cool paper has its tint. With
+no paper, or with the usual one, the print is the same bit for bit. A slide has no paper, and a paper is only for its
+kind of film (`"bw"`, `"colour"`); every black-and-white film takes the first kind, whatever its process.
+
+The curves are read from the drawings of the makers' data sheets by coordinates; `papers.json` says which sheet and
+page each is from. They are averages of new material under the sheet's conditions, and nothing here was compared with a
+print from a real darkroom. The tints are our own rounded estimates after the makers' words. Only the table of HP5 Plus
+is made from the makers' curves; for the other films, and for own LUTs, the paper is a change against the present
+picture, taken as a print on the usual paper.
+
+`mfdev_papers` gives the apps the tones of every paper of a film's kind, so a finished picture on the usual paper can be
+shown on the others without developing it again; in Python `darkroom.papers()`, `paper_tones()` and `Profile(base,
+paper=KEY)`; on the command line `mfdev develop ... --paper KEY`.
 
 ## Other makes
 

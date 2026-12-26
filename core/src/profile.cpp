@@ -33,6 +33,7 @@ Profile profile_from_json(const Json& j) {
   p.kelvin = checked(j, PROFILE_LIMITS[4], 0);
   p.no_grain = j.boolean("no_grain", false);
   p.film_wb = j.boolean("film_wb", false);
+  p.paper = j.string("paper", "");
   return p;
 }
 

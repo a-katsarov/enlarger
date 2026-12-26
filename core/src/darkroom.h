@@ -11,6 +11,7 @@
 
 #include "common.h"
 #include "films.h"
+#include "paper.h"
 #include "params.h"
 #include "raw.h"
 
@@ -34,6 +35,7 @@ struct DevelopParams {
   bool has_seed = false;
   uint64_t seed = 0;
   Knobs knobs;
+  const PaperTones* paper = nullptr;  // the print on another paper (paper.h); none: the paper of the film's table
   // for measuring only (filmcheck): the image is a crop at (crop_x, crop_y) of a frame_w x frame_h
   // frame, and the grain, its size, the softening and the vignette are made as for the whole frame.
   // 0 = the image is the whole frame (the apps never set these).

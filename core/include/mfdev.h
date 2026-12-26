@@ -170,9 +170,11 @@ MFDEV_API int32_t mfdev_preview_lut(mfdev_job* job, const char* raw_path, const 
  *   "film_wb"      true: the base film's white balance (its "kelvin") in place of the camera's,
  *                  for other makes' RAWs (an M-Film CR2 was shot at it already)
  *   "kelvin"       the white balance in K, 2000 .. 12000, in place of the camera's
+ *   "paper"        the print on another photographic paper than the film's table is made on: a key of
+ *                  papers.json of the film's kind (below); absent, or that paper itself: no change
  * A value out of its range fails the call ("profile: KEY must be a number from LO to HI").
  * mfdev_develop_linear cannot change the white balance (the picture is read already): read it
- * with mfdev_linear_kelvin. ---- */
+ * with mfdev_linear_kelvin. It finds papers.json in the option "data_dir", else mfdev_init's. ---- */
 
 /* the ranges above as JSON: {"grain_size": [0.25, 4], "grain_amount": [0, 4], ...} */
 MFDEV_API const char* mfdev_profile_limits(void);
@@ -182,6 +184,14 @@ MFDEV_API const char* mfdev_profile_limits(void);
  *    "data_dir": null, + the profile keys above}
  * The JPEG is in mfdev_job_result, the print's pixels (h x w x 3 uint8) in mfdev_job_pixels. */
 MFDEV_API int32_t mfdev_preview_opts(mfdev_job* job, const char* raw_path, const char* options_json);
+
+/* the papers a film can be printed on (data_dir's papers.json, core/src/paper.h), for the apps' choice of
+ * one: a finished picture on the film's own paper is shown on another by these tones, colour by colour.
+ *   {"film": "hp5" (or "film_def": {...}), "lut": "", "lut_input": "", "lut_max_size": 256, "data_dir": null}
+ * mfdev_job_info: {"kind": "bw" | "colour" | "" (a slide, no papers), "papers": {KEY: [R, G, B]}}, each of
+ * R, G, B 256 numbers 0..255: the tone on that paper of the tone 0..255. The paper of the film's own
+ * table is there too, unchanged. */
+MFDEV_API int32_t mfdev_papers(mfdev_job* job, const char* options_json);
 
 /* the frame read small as mfdev_preview_opts with these options reads it ("film", "long_edge",
  * "data_dir" and the profile keys: what its white balance is; "ev" and the LUT do not matter), kept

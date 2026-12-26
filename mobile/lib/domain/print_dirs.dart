@@ -9,6 +9,7 @@
 //     001-2026-12-05/001-2026-12-05-portra400/     the first time
 //     001-2026-12-05/001-2026-12-05-portra400-2/   the same film again: a new version
 //     001-2026-12-05/001-2026-12-05-hp5/           another film
+//     001-2026-12-05/001-2026-12-05-hp5_on_kodak_ektalure/   that film on another paper
 //
 // The whole name again, not the film alone: the gallery shows a folder by its last name only. The RAW copies stay
 // in 001-2026-12-05/RAW/, once for all of them. Prints right in the roll's folder are from the versions of Enlarger
@@ -37,12 +38,14 @@ final _edges = RegExp(r'^_+|_+$');
 
 /// What a print folder's name says after the roll's: the film's key; for an own [profile] its name too, in lower
 /// case with _ for all but letters and digits: portra400_my_warm. Never a "-", which only comes before the
-/// version's number.
-String printTag(String film, [String profile = '']) {
-  if (profile.isEmpty) return film;
+/// version's number. [paper]: a key of papers.json, for a print on another paper than the film's own table is made
+/// on: hp5_on_kodak_ektalure.
+String printTag(String film, [String profile = '', String paper = '']) {
+  final on = paper.isEmpty ? '' : '_on_${paper.replaceAll('-', '_')}';
+  if (profile.isEmpty) return '$film$on';
   final slug = profile.toLowerCase().replaceAll(_notInTag, '_').replaceAll(_edges, '');
   final short = String.fromCharCodes(slug.runes.take(_tagMax)).replaceAll(_edges, '');
-  return '${film}_${short.isEmpty ? 'own' : short}';
+  return '${film}_${short.isEmpty ? 'own' : short}$on';
 }
 
 /// The folder of version [k] of a roll's prints, inside the roll's folder [roll].

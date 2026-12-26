@@ -43,7 +43,7 @@ def fake_darkroom():
     real = real_darkroom()
     if real is not None:
         for name in ("LUT_INPUTS", "LutError", "Lut", "lut_check", "load_lut", "Table", "load_table", "table_path",
-                     "Film", "Profile", "PROFILE_LIMITS"):
+                     "Film", "Profile", "PROFILE_LIMITS", "papers", "paper_kind"):
             setattr(m, name, getattr(real, name))
     return m
 

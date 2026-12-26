@@ -169,6 +169,7 @@ class _RollItem extends StatelessWidget {
       if (r.manual) l.manualShort,
       if (film == null) l.unknownFilm,
       if (s.film.containsKey(r.key) && film != null) l.asFilm(film.displayTitle),
+      ?c.otherPaperOf(r)?.name,
       if (s.rollEvOf(r) != 0) l.rollStops(stops(s.rollEvOf(r))),
     ].join(' · ');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -5,6 +5,8 @@
 // table comes from), as gui_api.scan hands them to the window.
 import 'dart:convert';
 
+import 'papers.dart';
+
 /// B&W, a slide cross-processed (X-PRO), a slide, or a colour negative.
 enum FilmKind { mono, cross, slide, negative }
 
@@ -76,7 +78,10 @@ class FilmCatalog {
   final List<Film> films;
   final Map<String, Film> byKey;
 
-  FilmCatalog(this.mfilmVersion, this.films) : byKey = {for (final f in films) f.key: f};
+  /// The papers they can be printed on (papers.json).
+  final PaperCatalog papers;
+
+  FilmCatalog(this.mfilmVersion, this.films, {this.papers = PaperCatalog.empty}) : byKey = {for (final f in films) f.key: f};
 
   /// Own profiles as films (key 'profile:…'), beside the stock films; [films] stays the stock list.
   final Map<String, Film> own = {};
@@ -87,16 +92,21 @@ class FilmCatalog {
   Film? operator [](String key) => byKey[key] ?? own[key];
 
   /// The stock film whose [Film.exifTitle] is [title] (a print's EXIF description), or null (develop.film_by_title).
+  /// A print on another paper than the usual one names it too: "ILFORD HP5 Plus on KODAK Ektalure".
   Film? byTitle(String title) {
     String norm(String s) => s.trim().split(RegExp(r'\s+')).join(' ').toLowerCase();
-    final t = norm(title);
+    var t = norm(title);
+    for (final p in papers.papers) {
+      final on = norm(' on ${p.brand} ${p.name}');
+      if (t.endsWith(' $on')) t = t.substring(0, t.length - on.length - 1);
+    }
     return t.isEmpty ? null : films.where((f) => norm(f.exifTitle) == t).firstOrNull;
   }
 
   bool knows(String key) => byKey.containsKey(key) || own.containsKey(key);
 
-  /// From films.json's text, and TABLES.txt's if there is one (gui_api.tables_source).
-  factory FilmCatalog.parse(String filmsJson, {String? tablesTxt}) {
+  /// From films.json's text, and those of TABLES.txt (gui_api.tables_source) and papers.json if there are such.
+  factory FilmCatalog.parse(String filmsJson, {String? tablesTxt, String? papersJson}) {
     final src = <String, String>{};
     if (tablesTxt != null) {
       for (final line in const LineSplitter().convert(tablesTxt)) {
@@ -110,6 +120,6 @@ class FilmCatalog {
       for (final f in (data['films'] as List? ?? const []))
         Film.fromJson(f as Map<String, dynamic>, table: src['${(f)['key']}'] ?? ''),
     ];
-    return FilmCatalog('${data['mfilm_version'] ?? '?'}', films);
+    return FilmCatalog('${data['mfilm_version'] ?? '?'}', films, papers: papersJson == null ? PaperCatalog.empty : PaperCatalog.parse(papersJson));
   }
 }

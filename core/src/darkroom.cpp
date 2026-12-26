@@ -1017,7 +1017,7 @@ static pil::L8 dust_mask(int h, int w, NpRng& rng, double scale) {
 
 int border_width(double scale) { return (int)pyround(P::BORDER_W * scale); }
 
-static RGB8 add_border(const RGB8& img, double scale, NpRng& rng) {
+static RGB8 add_border(const RGB8& img, double scale, NpRng& rng, const PaperTones* paper) {
   int H = img.h, W = img.w;
   int b = border_width(scale);
   int OH = H + 2 * b, OW = W + 2 * b;
@@ -1037,7 +1037,8 @@ static RGB8 add_border(const RGB8& img, double scale, NpRng& rng) {
   std::vector<float> top = wobble(OW), bottom = wobble(OW), left = wobble(OH), right = wobble(OH);
   const float rc = (float)(P::BORDER_CORNER * scale);
   const float div = (float)std::max(1.0, scale);
-  const float black = (float)P::BORDER_BLACK;
+  float black[3];                          // the film's bare edge, as black as the paper prints it
+  for (int c = 0; c < 3; c++) black[c] = paper ? paper->at(c, (float)P::BORDER_BLACK) : (float)P::BORDER_BLACK;
   RGB8 out(OW, OH);
   parallel_for(OH, [&](int y0, int y1) {
     for (int y = y0; y < y1; y++) {
@@ -1053,8 +1054,8 @@ static RGB8 add_border(const RGB8& img, double scale, NpRng& rng) {
         float a = std::min(std::max(inside / div + 0.5f, 0.0f), 1.0f);
         bool in = y >= b && y < b + H && x >= b && x < b + W;
         for (int c = 0; c < 3; c++) {
-          float v = in ? (float)img.row(y - b)[(x - b) * 3 + c] : black;
-          o[x * 3 + c] = (uint8_t)(v * a + black * (1.0f - a));
+          float v = in ? (float)img.row(y - b)[(x - b) * 3 + c] : black[c];
+          o[x * 3 + c] = (uint8_t)(v * a + black[c] * (1.0f - a));
         }
       }
     }
@@ -1273,6 +1274,7 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
   RGB8 out(W, H);
   const float* L = lut.v.data();
   const float pmax = (float)(P::GRID - 1);
+  const PaperTones* paper = opt.paper;
   parallel_for(H, [&](int y0, int y1) {
     for (int y = y0; y < y1; y++) {
       const float* src = lin.row(y);
@@ -1302,8 +1304,14 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
         for (int c = 0; c < 3; c++) pos[c] = std::min(std::max(pos[c], 0.0f), pmax);
         float rgb[3];
         lut_apply1(L, pos, rgb);
+        double post[3] = {gs_post, gs_post, gs_post};
+        if (paper)                                               // step 9: another paper, and its slope for the grain still to come
+          for (int c = 0; c < 3; c++) {
+            post[c] *= paper->slope_at(c, rgb[c]);
+            rgb[c] = paper->at(c, rgb[c]);
+          }
         if (gs_post > 0 && !grains.empty())
-          for (int c = 0; c < 3; c++) rgb[c] = (float)((double)rgb[c] + gv[c] * gs_post);
+          for (int c = 0; c < 3; c++) rgb[c] = (float)((double)rgb[c] + gv[c] * post[c]);
         for (int c = 0; c < 3; c++) {
           float v = std::floor(rgb[c] + 0.5f);
           o[x * 3 + c] = (uint8_t)std::min(std::max(v, 0.0f), 255.0f);
@@ -1316,7 +1324,7 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
   if (!opt.when.empty()) add_stamp(out, opt.when);
   if (opt.border) {
     NpRng brng(rng.integers_2_32());
-    out = add_border(out, scale, brng);
+    out = add_border(out, scale, brng, opt.paper);
   }
   return out;
 }

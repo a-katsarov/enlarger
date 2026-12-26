@@ -20,6 +20,7 @@ the RAW files** (5184 × 3456 on an 18 MP Canon). The camera reaches 2592 × 172
 ./develop.sh --contact-sheet    # and one JPEG with every print of the roll
 ./develop.sh --film portra400 --lut my.cube --lut-input logc3  # an own LUT in place of the film's colours
 ./develop.sh --film portra400 --grain-size 1.5 --halation 0.5  # an own profile: the film's grain and halation changed
+./develop.sh --paper kodak-ektalure  # on another photographic paper than the usual one (core/data/papers.json)
 ./develop.sh --help             # all the options
 ```
 
@@ -33,6 +34,7 @@ the RAW files** (5184 × 3456 on an 18 MP Canon). The camera reaches 2592 × 172
       001-2026-12-05-portra400/     the first time
       001-2026-12-05-portra400-2/   the same film again (--force)
       001-2026-12-05-hp5/           another film
+      001-2026-12-05-hp5_on_kodak_ektalure/   that film on another paper
   ```
 
   An own profile's folder has its film and its name (`001-2026-12-05-portra400_my_warm`). Frames of a stopped run, or
@@ -103,6 +105,13 @@ the next time it is finished).
 is a new one to develop, and its prints go to that film's folder. When frames that this film already has are ticked, a
 choice comes above the button: *New version* (`--force`), which keeps the old photos and is there again after each run,
 or *Replace the old* (`--replace`).
+
+**The photographic paper.** Under the timer is the paper the roll is printed on, as its box with the frame on the easel
+in its window. A click opens *On which paper?*: the papers for the film's kind (nine for black and white, five for
+colour negatives), each box with the frame printed on that paper, and the one picked large, with its contrast, the depth
+of its black, its tone and a test strip. The choice is the roll's, as the film's is, and holds while the source is open;
+on another paper than the usual one the roll is a new one to develop, into a folder of its own. A slide has no paper.
+How a paper is simulated is in [core/README.md](../core/README.md#photographic-papers).
 
 **Own profiles.** The stock films never change. A profile of one's own is a stock film as its base with one's
 changes: a name (it may be a film's), optionally a `.cube` file (Adobe Cube LUT 1.0, as DaVinci Resolve writes it:
@@ -250,6 +259,8 @@ numpy and Pillow (`python3-numpy`, `python3-pil`) and builds the core for this c
 `core/third_party/`. After a change in `core/` the core is built again with the same script.
 
 ## The films and the tables
+
+`core/data/papers.json` holds the photographic papers. It is Enlarger's own, and the update below does not touch it.
 
 `core/data/films.json` and `core/data/tables/` are taken from the M-Film source code (the version is recorded in
 `films.json`) and are shared by both apps. They are updated from a new version of M-Film like this

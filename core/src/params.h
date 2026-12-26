@@ -103,6 +103,11 @@ constexpr double FP_SIDE = 3068.0;
 constexpr double FP_SIGMA_MAX = 64.0;
 constexpr double FP_P_GAP = 1e-6;
 
+// ---- another photographic paper (paper.h) ----------------------------------------------
+constexpr double PAPER_GREY_D = 0.745;      // the density of the 18 % grey, the same on every paper
+constexpr double PAPER_VEIL_D = 0.15;       // colour papers: below this density the white is brought to the paper's own
+constexpr double PAPER_SLOPE_MAX = 2.5;     // levels a level at most (the ends of the reference's curve are flat)
+
 // ---- extras: dust_mask() -------------------------------------------------------------
 // Sizes across (hair widths, the blur) are 3x the 5184-wide pixels below,
 // so the hairs are about as coarse as the grain (a clump is a 720th of the frame); lengths stay as given.

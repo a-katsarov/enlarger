@@ -63,6 +63,10 @@ says how to send them, and [docs/film-scans/status.md](docs/film-scans/status.md
 - 68 films: colour negative, slide, black and white, and cinema film.
 - The frame on the easel shows its print as the film will make it. The timer works as in a darkroom: a brighter
   print (+) takes half the time, a darker one (−) twice as long, and *Whole roll* sets an EV for all of the roll.
+- 14 photographic papers. A roll can be printed on another paper than its film's usual one: nine for black and white
+  (ILFORD MULTIGRADE, KODAK, AGFA, FOMA) and five for colour negatives (KODAK, FUJIFILM), each by its maker's published
+  curves: its contrast, the depth of its black and, in black and white, its tone. A real print also depends on the
+  developer and the darkroom, so this is an approximation.
 - A roll can be developed as another film. Own profiles are a stock film with one's changes: the grain, the
   halation, the softness, the white balance, or a `.cube` LUT in place of the film's colours.
 - Extras: dust and hairs, the film border, the date in the corner, a contact sheet of the roll, and a copy of the

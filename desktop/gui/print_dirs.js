@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
 // The folders of a roll's prints, as develop.py makes them (develop.print_tag, plan_prints): one for each time the
-// roll was developed, named after the roll and the film, NNN-YYYY-MM-DD-portra400, then -2 and on, so neither another
-// film nor the same one again writes over the prints already there. develop.py decides where a print goes; the page
+// roll was developed, named after the roll and the film, NNN-YYYY-MM-DD-portra400 (on another paper
+// than the film's usual one: -portra400_on_kodak_endura_premier), then -2 and on, so neither another film or paper nor the same one again writes over the prints already there. develop.py decides where a print goes; the page
 // needs the same rules to show which frames are developed as the film chosen and where the next ones will go. Loaded
 // before app.js (index.html), used by roll_dirs.js too; tested in tests/print_dirs.test.js on the cases of
 // tests/print_dirs.json, which develop.py's and the phone's tests share.
@@ -12,10 +12,12 @@
 
 const PRINT_TAG_MAX = 40;
 
-function printTag(film, profile = '') {
-  if (!profile) return film;
+// paper: the paper chosen (a key of papers.json), '' for the one the film's own table is printed on
+function printTag(film, profile = '', paper = '') {
+  const on = paper ? `_on_${paper.replace(/-/g, '_')}` : '';
+  if (!profile) return film + on;
   const slug = profile.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
-  return `${film}_${Array.from(slug).slice(0, PRINT_TAG_MAX).join('').replace(/_+$/, '') || 'own'}`;
+  return `${film}_${Array.from(slug).slice(0, PRINT_TAG_MAX).join('').replace(/_+$/, '') || 'own'}${on}`;
 }
 
 const printDirName = (rollName, tag, k) => (k <= 1 ? `${rollName}-${tag}` : `${rollName}-${tag}-${k}`);

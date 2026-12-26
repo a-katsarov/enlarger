@@ -187,7 +187,7 @@ class Roll {
   /// The versions of its prints, as every film it was developed as, the oldest first (none for a [rawless] one).
   final List<PrintDir> prints;
 
-  /// The film chosen for it, as its prints' folders name it ([printTag]); null: none chosen, its own.
+  /// The film (and paper) chosen for it, as its prints' folders name it ([printTag]); null: none chosen, its own.
   final String? shownTag;
 
   /// Loaded by hand (another make's photos, no roll log): kept in the app's files, developed with the film's
@@ -218,7 +218,7 @@ class Roll {
     this.manual = false,
   });
 
-  /// The roll with its frames' prints as the film chosen for it, [tag] ([printTag]). With none chosen (null): each
+  /// The roll with its frames' prints as the film and paper chosen for it, [tag] ([printTag]). With none chosen (null): each
   /// frame's newest print as the roll's own film, else the one made last as any film (gui_api.scan, app.js).
   Roll shownAs(String? tag) => rawless
       ? this

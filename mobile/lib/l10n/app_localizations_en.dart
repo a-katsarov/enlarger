@@ -2138,4 +2138,127 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteShort => 'Delete…';
+
+  @override
+  String get paper => 'Paper';
+
+  @override
+  String get paperSheetTitle => 'On which paper?';
+
+  @override
+  String get paperStandard => 'standard';
+
+  @override
+  String choosePaper(String name) {
+    return 'Choose $name';
+  }
+
+  @override
+  String filmOnPaper(String film, String paper) {
+    return '$film on $paper';
+  }
+
+  @override
+  String get paperContrast => 'Contrast';
+
+  @override
+  String get paperBlack => 'Depth of the black';
+
+  @override
+  String get paperTone => 'Tone';
+
+  @override
+  String get paperWhite => 'The white';
+
+  @override
+  String get toneNeutral => 'neutral';
+
+  @override
+  String get toneWarm => 'warm';
+
+  @override
+  String get toneCool => 'slightly cool';
+
+  @override
+  String get toneBrown => 'brownish';
+
+  @override
+  String get whitePure => 'pure white';
+
+  @override
+  String get whiteWarm => 'warm white';
+
+  @override
+  String get whiteCream => 'cream';
+
+  @override
+  String get surfaceGloss => 'gloss';
+
+  @override
+  String get surfaceGlossFibre => 'gloss · fibre base';
+
+  @override
+  String get surfaceLustreFibre => 'fine lustre · fibre base';
+
+  @override
+  String get surfaceSupergloss => 'super gloss';
+
+  @override
+  String paperScaleOf(int value) {
+    return '$value of 5';
+  }
+
+  @override
+  String get paperHint =>
+      'By the maker\'s curves. A real print depends on the developer and the darkroom too.';
+
+  @override
+  String get papersForMono =>
+      'Papers for black-and-white film. Colour negatives have their own.';
+
+  @override
+  String get papersForColour =>
+      'Papers for colour negative film. Black-and-white films have their own.';
+
+  @override
+  String get saysMultigradeIvRc => 'Normal, neutral';
+
+  @override
+  String get saysMultigradeFbClassic => 'Contrasty, with more grain';
+
+  @override
+  String get saysMultigradeFbWarmtone => 'Warm tone, deep black';
+
+  @override
+  String get saysMultigradeRcCooltone => 'Slightly cool tone, more contrast';
+
+  @override
+  String get saysPolymaxFineArt => 'The deepest black';
+
+  @override
+  String get saysAzo => 'Gentle highlights, a lighter black';
+
+  @override
+  String get saysEktalure => 'Cream paper, brownish black';
+
+  @override
+  String get saysMulticontrastClassic => 'The most contrast, deep black';
+
+  @override
+  String get saysFomabromVariant => 'Soft shadows, a lighter black';
+
+  @override
+  String get saysPortraEndura => 'Soft, for portraits';
+
+  @override
+  String get saysSupraEndura => 'A little more saturated';
+
+  @override
+  String get saysEnduraPremier => 'Contrasty, the most saturated';
+
+  @override
+  String get saysEktacolorEdge => 'Saturated, a lighter black';
+
+  @override
+  String get saysFujiflex => 'Contrasty, mirror gloss';
 }

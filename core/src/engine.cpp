@@ -20,6 +20,7 @@
 #include "jpeg.h"
 #include "libraw/libraw.h"
 #include "lut.h"
+#include "paper.h"
 #include "params.h"
 #include "pil.h"
 
@@ -96,6 +97,9 @@ std::string develop_frame(const std::string& raw, const std::string& out_jpg, co
   Table lut = film_or_lut_table(table_path(o.data_dir, film), o.lut, o.lut_input, o.lut_max_size);
   const double kelvin = profile_kelvin(o.profile, film);
   apply_profile(film, o.profile);
+  PaperTones paper;
+  std::string paper_title;
+  const bool other_paper = paper_for(o.data_dir, o.profile.paper, film, lut, paper, &paper_title);
   LinearInfo li;
   auto sub = [&](double a, double b) -> Progress {
     return [&progress, a, b](double f, const char* st) { return !progress || progress(a + (b - a) * f, st); };
@@ -107,6 +111,7 @@ std::string develop_frame(const std::string& raw, const std::string& out_jpg, co
   dp.ev_offset = o.ev;
   dp.dust = o.dust;
   dp.border = o.border;
+  if (other_paper) dp.paper = &paper;
   if (o.date) {
     dp.when = o.when;
     if (dp.when.empty()) dp.when = capture_time(tags);
@@ -124,6 +129,7 @@ std::string develop_frame(const std::string& raw, const std::string& out_jpg, co
   if (o.half) rgb = pil::reduce2(rgb);  // each 2 x 2 block into one pixel, as the camera bins
   if (progress && !progress(0.92, "jpeg")) throw Cancelled();
   std::string desc = o.film_note.empty() ? film.title() : o.film_note;
+  if (other_paper) desc += " on " + paper_title;
   std::vector<uint8_t> exif = make_exif(tags, desc, P::SOFTWARE, file_mtime_local(raw), rgb.w, rgb.h);
   std::vector<uint8_t> jpg = encode_jpeg(rgb, o.quality, exif, true, true);
   if (!out_jpg.empty()) write_file_atomic(out_jpg, jpg);
@@ -227,11 +233,14 @@ std::vector<uint8_t> preview_jpeg(const std::string& raw, const std::string& fil
   Table lut = film_or_lut_table(table_path(data_dir, film), lut_file, lut_input, lut_max_size);
   const double kelvin = profile_kelvin(profile, film);
   apply_profile(film, profile);
+  PaperTones paper;
+  const bool other_paper = paper_for(data_dir, profile.paper, film, lut, paper);
   RGBf lin;
   LinearInfo info;
   pv_small(raw, long_edge, kelvin, &lin, info, [&](double f) { return !progress || progress(0.6 * f, "raw"); });
   DevelopParams dp;
   dp.ev_offset = ev;
+  if (other_paper) dp.paper = &paper;
   DevelopResult res;
   RGB8 rgb = develop(raw, lin, info, film, lut, dp, res, [&](double f, const char* st) {
     return !progress || progress(0.6 + 0.35 * f, st);
@@ -411,10 +420,13 @@ int32_t mfdev_develop_linear(mfdev_job* job, const char* frame, const float* lin
     li.white = ij.number("white", 0);
     mf::Film film = mf::Film::of(mf::Json::parse(film_json ? film_json : "{}"));
     mf::Json o = mf::Json::parse(options && *options ? options : "{}");
-    mf::apply_profile(film, mf::profile_from_json(o));
+    const mf::Profile profile = mf::profile_from_json(o);
+    mf::apply_profile(film, profile);
     mf::Table lut = mf::film_or_lut_table(table ? table : "", o.string("lut", ""), o.string("lut_input", ""),
                                           (int)o.number("lut_max_size", mf::CUBE_MAX_3D));
+    mf::PaperTones paper;
     mf::DevelopParams dp;
+    if (mf::paper_for(o.string("data_dir", data_dir()), profile.paper, film, lut, paper)) dp.paper = &paper;
     dp.ev_offset = o.number("ev", 0);
     dp.dust = o.boolean("dust", false);
     dp.border = o.boolean("border", false);
@@ -570,6 +582,20 @@ int32_t mfdev_preview_lut(mfdev_job* job, const char* raw, const char* film, dou
 const char* mfdev_profile_limits(void) {
   static const std::string s = mf::profile_limits_json();
   return s.c_str();
+}
+
+// ---- photographic papers (paper.h) ----
+
+int32_t mfdev_papers(mfdev_job* job, const char* options) {
+  return run(job, [&] {
+    mf::Json o = mf::Json::parse(options && *options ? options : "{}");
+    const std::string dir = o.string("data_dir", data_dir());
+    const mf::Film film = o["film_def"].type == mf::Json::Object ? mf::Film::of(o["film_def"])
+                                                                 : mf::load_film(dir, o.string("film", ""));
+    const mf::Table lut = mf::film_or_lut_table(mf::table_path(dir, film), o.string("lut", ""), o.string("lut_input", ""),
+                                                (int)o.number("lut_max_size", mf::CUBE_MAX_3D));
+    job->info = mf::papers_json(dir, film, lut);
+  });
 }
 
 int32_t mfdev_preview_prefetch(mfdev_job* job, const char* raw, const char* options) {

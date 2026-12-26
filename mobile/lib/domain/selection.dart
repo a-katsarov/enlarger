@@ -35,11 +35,15 @@ class Selection {
   /// of the old prints. For the next run only: after it, a new version again.
   PrintMode again = PrintMode.newVersion;
 
-  /// Roll's key -> the frames [filmChanged] chose by itself, dropped when the film is changed once more.
+  /// Roll's key -> the frames [filmChanged] chose by itself, dropped when the film or the paper is changed once more.
   final Map<String, Set<String>> _byFilm = {};
 
   /// Roll's key -> another film to develop it as (develop.py --film); the roll's own film if absent.
   final Map<String, String> film = {};
+
+  /// Roll's key -> another paper to print it on (a key of papers.json); the usual one of its film's kind if absent.
+  /// Only a paper of the film it is developed as: the controller drops it when the film changes to another kind.
+  final Map<String, String> paper = {};
 
   RollFilter filter = RollFilter.todo;
   RollPlace place = RollPlace.all;
@@ -63,6 +67,7 @@ class Selection {
     rollEv.clear();
     redo.clear();
     film.clear();
+    paper.clear();
     again = PrintMode.newVersion;
     _byFilm.clear();
     chooseOnly(onEnlarger(rolls));
@@ -125,7 +130,7 @@ class Selection {
     }
   }
 
-  /// [r]'s frames are shown as another film's now: a developed one chosen is developed again. With nothing chosen,
+  /// [r]'s frames are shown as another film's, or on another paper, now: a developed one chosen is developed again. With nothing chosen,
   /// the frames developed before but not as this film are; on a roll never developed, all of them.
   void filmChanged(Roll r) {
     final s = of(r), auto = _byFilm.remove(r.key);
@@ -282,6 +287,7 @@ class Selection {
           roll: r,
           only: only,
           film: film[r.key],
+          paper: paper[r.key],
           frameEv: {for (final n in only) if (totalEv(r, n) != 0) n: totalEv(r, n)},
           mode: redo.contains(r.key) ? again : PrintMode.skip));
     }

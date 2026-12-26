@@ -24,7 +24,8 @@ class DevelopOptions {
   final String? lut;         // an own LUT (.cube, a local file) in place of the film's colour table
   final String? lutInput;    // its input: logc3, slog3, slog3sg3, cineon, rec709, srgb, linear (mfdev_lut_inputs)
   /// More keys for the core's JSON: an own profile's (grain_size, grain_amount, halation, softness,
-  /// no_grain, kelvin), film_wb for other makes' RAWs, lut_max_size (core/include/mfdev.h).
+  /// no_grain, kelvin), film_wb for other makes' RAWs, paper (a key of papers.json: another paper than the
+  /// film's usual one), lut_max_size (core/include/mfdev.h).
   final Map<String, Object?> extra;
   const DevelopOptions({
     required this.filmKey, this.ev = 0, this.half = false, this.quality = 95,
@@ -92,6 +93,11 @@ abstract class DarkroomEngine {
   /// The print [rawPath] gives, from its tags (mfdev_frame_size: the RAW is not unpacked, and one just read for its
   /// preview is not opened again); null when it cannot be told.
   Future<FrameSize?> frameSize(String rawPath);
+
+  /// How a finished print on the paper of [filmKey]'s own table looks on every paper of its kind (mfdev_papers):
+  /// paper's key -> [R, G, B], each 256 tones; {} for a slide, or with a core that knows no papers. [options]: an own
+  /// profile's (its LUT).
+  Future<Map<String, dynamic>> paperTones(String filmKey, {Map<String, Object?> options = const {}});
 
   /// Checks an own LUT (.cube) for [input]: {"ok": true, "size", "bytes", "kind", ...} or {"ok": false,
   /// "error": CODE, "line": N, "detail": the core's words}.

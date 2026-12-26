@@ -51,6 +51,7 @@ Developing itself is develop.py --json. Only delete, rewind and reopen write to 
 """
 
 import argparse
+import functools
 import time
 import hashlib
 import io
@@ -176,7 +177,7 @@ def scan(card, out, cache=None):
     film_list = [{**f, "table": src.get(f["key"], "")} for f in data["films"]]
     cards = [str(c) for c in develop.find_cards()]
     res = {"mfilm_version": data.get("mfilm_version", "?"), "films": film_list, "cards": cards,
-           "out": str(out), "free": free_bytes(out), "card": None, "rolls": []}
+           "out": str(out), "free": free_bytes(out), "card": None, "rolls": [], "papers": paper_list()}
     if not card:
         if len(cards) != 1:
             return res
@@ -231,6 +232,23 @@ def scan(card, out, cache=None):
     for fr in frames:
         fr["shutter"], fr["iso"] = ex.get(fr["cr2"], ["", None])
     return res
+
+
+@functools.lru_cache(maxsize=1)
+def paper_list():
+    """The photographic papers for the window's choice (papers.json without its curves), each with strip, a test strip
+    on it as the core prints it (ten greys, or black, eight colours and white), and white, its bare paper."""
+    _, films = develop.load_films()
+    greys = [(g, g, g) for g in (8, 13, 28, 55, 85, 119, 157, 190, 230, 243)]
+    colours = [(16, 15, 17), (178, 44, 52), (222, 120, 48), (232, 186, 62), (96, 140, 62), (38, 134, 150), (44, 84, 160),
+               (150, 70, 130), (214, 172, 144), (236, 236, 236)]
+    tones = {**darkroom.paper_tones(films["hp5"]), **darkroom.paper_tones(films["portra400"])}
+
+    def on(key, rgb):
+        return "#" + "".join(f"{min(max(round(tones[key][c][v]), 0), 255):02x}" for c, v in enumerate(rgb))
+    return [{**{k: v for k, v in p.items() if k not in ("curves", "source", "tint")},
+             "strip": [on(p["key"], v) for v in (greys if p["kind"] == "bw" else colours)],
+             "paperWhite": on(p["key"], (243,) * 3 if p["kind"] == "bw" else (238,) * 3)} for p in darkroom.papers()]
 
 
 # ------------------------------------------------------------------ thumbnails
@@ -1289,7 +1307,7 @@ def scan_camera(cam_id, out, cache=None, rolls=None, camera_cache=None, progress
     cam, err, detail = sources.open_camera(cam_id, camera_cache, progress)
     if err or cam is None or not cam.mounted:
         data, film_list = _film_list()
-        return {"mfilm_version": data.get("mfilm_version", "?"), "films": film_list, "out": str(out),
+        return {"mfilm_version": data.get("mfilm_version", "?"), "films": film_list, "papers": paper_list(), "out": str(out),
                 "free": free_bytes(out), "card": None, "rolls": [], "unrolled": [], "source": "camera",
                 "readonly": True, "camera": cam.face() if cam else None, "error": err or "not_open", "detail": detail}
     res = scan_source(cam.root, out, cache, rolls)

@@ -5,7 +5,7 @@
 // roll can do), the frame as it will come out on paper (the print preview with the film and the
 // correction; a swipe goes to the next frame), the spring timer (the frame's correction as seconds of
 // exposure; the roll's own time under it) with −½ −⅓ +⅓ +½ under it, as on the desktop and the tablet,
-// the roll's frames with their ticks and states, and at the bottom the paper and extras and “Expose N frames”.
+// the paper the roll is printed on beside it (none for a slide), the roll's frames with their ticks and states, and at the bottom the paper and extras and “Expose N frames”.
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +26,7 @@ import '../ui_state.dart';
 import '../widgets/common.dart' show CheckState;
 import '../widgets/film_box.dart';
 import '../widgets/icons.dart';
+import 'paper_sheet.dart';
 import 'print_sheet.dart';
 import 'roll_sheet.dart';
 import 'rolls_sheet.dart';
@@ -227,6 +228,7 @@ class EnlargerFrame extends StatelessWidget {
           frame: f,
           film: v.film!.key,
           ev: u.c.selection.totalEv(r, f.name),
+          paper: u.c.otherPaperOf(r)?.key,
           size: EnlargerController.previewLongEdge,
           first: true,
           spinner: false);
@@ -371,25 +373,31 @@ class _Timer extends StatelessWidget {
       u.ui.touch();
     }
 
+    final dial = Semantics(
+      label: l.timerLabel(decimal(l, secs), stops(total)),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: math.min(secs, 59.9)),
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOutCubic,
+        builder: (context, v, _) => SizedBox(
+          width: 104,
+          height: 104,
+          child: CustomPaint(key: const ValueKey('timer'), painter: DialPainter(remaining: v, run: 0, seconds: l.seconds)),
+        ),
+      ),
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(color: C.deep, border: Border.all(color: const Color(0xFF3A211E)), borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Center(
-          child: Semantics(
-            label: l.timerLabel(decimal(l, secs), stops(total)),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: math.min(secs, 59.9)),
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.easeInOutCubic,
-              builder: (context, v, _) => SizedBox(
-                width: 104,
-                height: 104,
-                child: CustomPaint(key: const ValueKey('timer'), painter: DialPainter(remaining: v, run: 0, seconds: l.seconds)),
-              ),
-            ),
-          ),
-        ),
+        if (paperOffered(u, r))
+          Row(children: [
+            dial,
+            const SizedBox(width: 12),
+            Expanded(child: PaperCard(r, f, upright: true)),
+          ])
+        else
+          Center(child: dial),
         const SizedBox(height: 4),
         Center(child: RollEvLink(r, f, fontSize: 11.5)),
         const SizedBox(height: 8),

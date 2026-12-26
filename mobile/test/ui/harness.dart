@@ -70,9 +70,10 @@ class Harness {
 /// [setDeviceLocales] says otherwise).
   /// [legacy]: roll folders of prints in an older place (Pictures/M-Film), to be moved.
   /// [cfg]: the camera's settings file on the card (ML/SETTINGS/FILMOS.CFG).
+  /// [using]: another engine than the one whose pictures are the JPEG inside each RAW.
   /// [unrolled]: that many RAW photos of another make (DCIM/100NIKON/DSC_000N.NEF) that no roll's log names.
   static Future<Harness> create(
-      {bool card = true, EnlargerSettings? settings, List<String> legacy = const [], String? cfg, int unrolled = 0}) async {
+      {bool card = true, EnlargerSettings? settings, List<String> legacy = const [], String? cfg, int unrolled = 0, FakeEngine? using}) async {
     final root = await Directory.systemTemp.createTemp('mfilm_ui_');
     await buildManifest(syntheticManifest(), root);
     await Directory('${root.path}/card').rename('${root.path}/EOS_DIGITAL');
@@ -112,9 +113,10 @@ class Harness {
     final settingsFile = File('${root.path}/settings.json');
     if (settings != null) await SettingsStore(settingsFile).save(settings);
     final films = FilmCatalog.parse(File('test/fixtures/films.json').readAsStringSync(),
-        tablesTxt: File('test/fixtures/TABLES.txt').existsSync() ? File('test/fixtures/TABLES.txt').readAsStringSync() : null);
+        tablesTxt: File('test/fixtures/TABLES.txt').existsSync() ? File('test/fixtures/TABLES.txt').readAsStringSync() : null,
+        papersJson: File('assets/data/papers.json').readAsStringSync());
     final access = FolderCardAccess(card ? ['${root.path}/EOS_DIGITAL'] : []);
-    final engine = _PictureEngine();
+    final engine = using ?? _PictureEngine();
     final c = EnlargerController(
       engine: engine,
       access: access,

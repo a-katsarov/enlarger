@@ -86,6 +86,7 @@ def _load():
         "mfdev_lut_check": (i32, [ctypes.c_void_p, ch, ch]),
         "mfdev_linear_kelvin": (i32, [ctypes.c_void_p, ch, ch, ctypes.c_double]),
         "mfdev_profile_limits": (ch, []),
+        "mfdev_papers": (i32, [ctypes.c_void_p, ch]),
         "mfdev_job_cancel": (None, [ctypes.c_void_p]),
         "mfdev_job_result": (ctypes.c_void_p, [ctypes.c_void_p]),
         "mfdev_job_result_size": (ctypes.c_int64, [ctypes.c_void_p]),
@@ -361,7 +362,7 @@ def develop(path, film, lut, demosaic="AHD", seed=None, rows=256, ev_offset=0.0,
     lin = _f32(lin, 3)
     info = dict(info)
     opts = {"ev": float(ev_offset), "dust": bool(dust), "border": bool(border), "when": when or "",
-            "knobs": knobs(), **(lut.options() if hasattr(lut, "options") else {})}
+            "knobs": knobs(), "data_dir": str(DATA), **(lut.options() if hasattr(lut, "options") else {})}
     if seed is not None:
         opts["seed"] = int(seed)
     if frame_name:
@@ -458,6 +459,31 @@ def load_lut(path, input, max_size=None):
     return Lut(path, str(input).lower(), max_size)
 
 
+# ------------------------------------------------------------------ photographic papers
+
+def papers():
+    """The papers of data/papers.json (core/src/paper.h), as they stand in it: {"key", "kind": "bw" | "colour",
+    "brand", "name", "reference": True for the paper the film tables are printed on, "curves", ...}."""
+    return json.loads((DATA / "papers.json").read_text(encoding="utf-8"))["papers"]
+
+
+def paper_kind(film):
+    """The papers a film can be printed on: "bw", "colour", or "" for a slide (the film is the picture)."""
+    d = film.d if isinstance(film, Film) else film
+    return "" if d.get("slide") else "bw" if d.get("mono") else "colour"
+
+
+def paper_tones(film, lut=None):
+    """How a finished print on the film's own paper looks on every paper of its kind, colour by colour:
+    {KEY: [R, G, B]}, each 256 numbers 0..255. film: a films.json entry (dict or Film); lut: an own LUT
+    (load_lut) in place of the film's table."""
+    d = film.d if isinstance(film, Film) else film
+    opts = {"film_def": d, "data_dir": str(DATA), **(lut.options() if hasattr(lut, "options") else {})}
+    with _Job() as j:
+        j.check(_lib.mfdev_papers(j.p, _b(json.dumps(opts))), "papers")
+        return j.info()["papers"]
+
+
 # ------------------------------------------------------------------ own profiles
 
 # the ranges of the profile's numbers (core/src/profile.h): {"grain_size": [0.25, 4], ...}
@@ -471,6 +497,7 @@ class Profile(Table):
         no_grain=True                                  no grain at all
         film_wb=True                                   the base film's white balance ("kelvin")
         kelvin=K                                       the white balance in K (PROFILE_LIMITS)
+        paper=KEY                                      the print on another photographic paper (papers())
     develop() and develop_frame() take it where they take a table. Nothing given: the base film
     exactly. develop(..., linear_image=...) cannot change the white balance: read the frame with
     linear(path, demosaic, kelvin=profile.kelvin(film))."""
@@ -482,6 +509,9 @@ class Profile(Table):
         super().__init__(base.path)
         self.base = base
         for k, v in adjust.items():
+            if k == "paper":
+                adjust[k] = str(v or "")
+                continue
             if k in Profile.FLAGS:
                 adjust[k] = bool(v)
                 continue

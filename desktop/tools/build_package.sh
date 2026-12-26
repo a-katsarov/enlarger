@@ -96,6 +96,7 @@ SEP=":"; [ "$OS" = win ] && SEP=";"
     --hidden-import darkroom \
     --add-binary "$(nat "$LIB")${SEP}." \
     --add-data "$(nat "$CORE/data/films.json")${SEP}data" \
+    --add-data "$(nat "$CORE/data/papers.json")${SEP}data" \
     --add-data "$(nat "$CORE/data/tables")${SEP}data/tables" \
     --exclude-module tkinter \
     "$(nat "$HERE/tools/enlarger_backend.py")"

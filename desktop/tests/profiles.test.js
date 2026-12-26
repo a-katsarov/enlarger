@@ -53,6 +53,15 @@ test('develop.py gets the base and what the profile changes', () => {
   assert.deepStrictEqual(prof.filmArgs('custom:' + ID, [KEPT], lutPath), ['--film', 'portra400', '--lut', lutPath(LUT), '--lut-input',
     'slog3sg3', '--grain-size', '1.5', '--halation', '0.5', '--profile-name=Warm Portra']);
   assert.strictEqual(prof.filmArgs('custom:' + 'f'.repeat(16), [KEPT], lutPath), null);
+  // on another paper: after an @, with the film or without one
+  assert.deepStrictEqual(prof.filmArgs('hp5@kodak-ektalure', [KEPT], lutPath), ['--film', 'hp5', '--paper', 'kodak-ektalure']);
+  assert.deepStrictEqual(prof.filmArgs('@kodak-ektalure', [KEPT], lutPath), ['--paper', 'kodak-ektalure']);
+  const onPaper = prof.filmArgs('custom:' + ID + '@kodak-endura-premier', [KEPT], lutPath);
+  assert.deepStrictEqual(onPaper.filter((a) => a !== '--paper' && a !== 'kodak-endura-premier'), prof.filmArgs('custom:' + ID, [KEPT], lutPath));
+  assert.strictEqual(onPaper[onPaper.indexOf('--paper') + 1], 'kodak-endura-premier');
+  assert.strictEqual(prof.filmArgs('custom:' + 'f'.repeat(16) + '@kodak-ektalure', [KEPT], lutPath), null);
+  assert.strictEqual(prof.filmArgs('hp5@--out=/x', [KEPT], lutPath), null);
+  assert.strictEqual(prof.profileOf('custom:' + ID + '@kodak-ektalure', [KEPT]), KEPT);
   const bare = { ...KEPT, lut: null, grainSize: 1, halation: 1, kelvin: 3200, noGrain: true, name: '-x' };
   assert.deepStrictEqual(prof.filmArgs('custom:' + ID, [bare], lutPath), ['--film', 'portra400', '--kelvin', '3200', '--no-grain', '--profile-name=-x']);
 });
@@ -60,6 +69,7 @@ test('develop.py gets the base and what the profile changes', () => {
 test('the preview: a film, a profile kept, one being made, a roll loaded by hand', () => {
   assert.deepStrictEqual(prof.previewArgs({ film: 'hp5' }, [KEPT], lutPath), ['--film', 'hp5']);
   assert.deepStrictEqual(prof.previewArgs({ film: 'hp5', filmWb: true }, [KEPT], lutPath), ['--film', 'hp5', '--film-wb']);
+  assert.deepStrictEqual(prof.previewArgs({ film: 'hp5@kodak-azo' }, [KEPT], lutPath), ['--film', 'hp5', '--paper', 'kodak-azo']);
   assert.deepStrictEqual(prof.previewArgs({ film: 'custom:' + ID }, [KEPT], lutPath).slice(0, 6),
     ['--film', 'portra400', '--lut', lutPath(LUT), '--lut-input', 'slog3sg3']);
   assert.ok(!prof.previewArgs({ film: 'custom:' + ID }, [KEPT], lutPath).some((a) => a.startsWith('--profile-name')));

@@ -20,7 +20,13 @@ Future<FilmCatalog> loadFilms({AssetBundle? bundle}) async {
     } catch (_) {
       tables = null;
     }
-    return FilmCatalog.parse(films, tablesTxt: tables);
+    String? papers;
+    try {
+      papers = await b.loadString('assets/data/papers.json');
+    } catch (_) {
+      papers = null;
+    }
+    return FilmCatalog.parse(films, tablesTxt: tables, papersJson: papers);
   } catch (_) {
     // no data bundled: every roll's film shows as unknown
     return FilmCatalog.empty;

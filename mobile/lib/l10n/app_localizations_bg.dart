@@ -2128,4 +2128,127 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get deleteShort => 'Изтрий…';
+
+  @override
+  String get paper => 'Хартия';
+
+  @override
+  String get paperSheetTitle => 'На каква хартия?';
+
+  @override
+  String get paperStandard => 'стандартната';
+
+  @override
+  String choosePaper(String name) {
+    return 'Избери $name';
+  }
+
+  @override
+  String filmOnPaper(String film, String paper) {
+    return '$film на $paper';
+  }
+
+  @override
+  String get paperContrast => 'Контраст';
+
+  @override
+  String get paperBlack => 'Дълбочина на черното';
+
+  @override
+  String get paperTone => 'Тон';
+
+  @override
+  String get paperWhite => 'Бялото';
+
+  @override
+  String get toneNeutral => 'неутрален';
+
+  @override
+  String get toneWarm => 'топъл';
+
+  @override
+  String get toneCool => 'леко студен';
+
+  @override
+  String get toneBrown => 'кафеникав';
+
+  @override
+  String get whitePure => 'чисто бяло';
+
+  @override
+  String get whiteWarm => 'топло бяло';
+
+  @override
+  String get whiteCream => 'кремаво';
+
+  @override
+  String get surfaceGloss => 'гланц';
+
+  @override
+  String get surfaceGlossFibre => 'гланц · баритна';
+
+  @override
+  String get surfaceLustreFibre => 'фин релеф · баритна';
+
+  @override
+  String get surfaceSupergloss => 'супер гланц';
+
+  @override
+  String paperScaleOf(int value) {
+    return '$value от 5';
+  }
+
+  @override
+  String get paperHint =>
+      'По кривите на производителя. Истинският отпечатък зависи и от проявителя, и от тъмната стаичка.';
+
+  @override
+  String get papersForMono =>
+      'Хартии за черно-бял филм. Цветните негативи имат свои.';
+
+  @override
+  String get papersForColour =>
+      'Хартии за цветен негатив. Черно-белите филми имат свои.';
+
+  @override
+  String get saysMultigradeIvRc => 'Нормална, неутрална';
+
+  @override
+  String get saysMultigradeFbClassic => 'Твърда, с повече зърно';
+
+  @override
+  String get saysMultigradeFbWarmtone => 'Топъл тон, дълбоко черно';
+
+  @override
+  String get saysMultigradeRcCooltone => 'Леко студен тон, по-твърда';
+
+  @override
+  String get saysPolymaxFineArt => 'Най-дълбоко черно';
+
+  @override
+  String get saysAzo => 'Нежни светлини, по-светло черно';
+
+  @override
+  String get saysEktalure => 'Кремава хартия, кафеникаво черно';
+
+  @override
+  String get saysMulticontrastClassic => 'Най-твърда, дълбоко черно';
+
+  @override
+  String get saysFomabromVariant => 'Меки сенки, по-светло черно';
+
+  @override
+  String get saysPortraEndura => 'Мека, за портрети';
+
+  @override
+  String get saysSupraEndura => 'Малко по-наситена';
+
+  @override
+  String get saysEnduraPremier => 'Контрастна, най-наситена';
+
+  @override
+  String get saysEktacolorEdge => 'Наситена, по-светло черно';
+
+  @override
+  String get saysFujiflex => 'Контрастна, огледален гланц';
 }

@@ -31,6 +31,7 @@
 #include "lut.h"
 #include "mfdev.h"
 #include "nprandom.h"
+#include "paper.h"
 #include "profile.h"
 #include "raw.h"
 
@@ -619,6 +620,111 @@ static void test_profile(const std::string& data) {
   CHECK(std::string(mfdev_profile_limits()) == profile_limits_json(), "C");
 }
 
+// ------------------------------------------------------------------ the photographic papers
+
+static void test_papers(const std::string& data) {
+  const std::vector<Paper> all = load_papers(data);
+  int refs[2] = {0, 0}, n[2] = {0, 0};
+  for (const Paper& p : all) n[p.kind == "colour"]++, refs[p.kind == "colour"] += p.reference;
+  CHECK(n[0] == 9 && n[1] == 5 && refs[0] == 1 && refs[1] == 1, "%d and %d papers, %d and %d references", n[0], n[1], refs[0], refs[1]);
+  const Film hp5 = load_film(data, "hp5"), portra = load_film(data, "portra400"), slide = load_film(data, "velvia50"),
+             xp2 = load_film(data, "xp2");
+  CHECK(paper_kind(hp5) == "bw" && paper_kind(xp2) == "bw" && paper_kind(portra) == "colour" && paper_kind(slide).empty(), "the kinds");
+  const Table bw = load_table(table_path(data, hp5)), col = load_table(table_path(data, portra));
+  PaperTones t;
+  // no paper, or the one the table is printed on already: no step at all
+  CHECK(!paper_for(data, "", hp5, bw, t) && !paper_for(data, "ilford-multigrade-iv-rc", hp5, bw, t) &&
+            !paper_for(data, "kodak-portra-endura", portra, col, t) && !paper_for(data, "", slide, bw, t),
+        "the film's own paper");
+  auto err = [&](const char* key, const Film& f) -> std::string {
+    try {
+      paper_for(data, key, f, bw, t);
+    } catch (const std::exception& e) {
+      return e.what();
+    }
+    return "";
+  };
+  CHECK(err("no-such-paper", hp5) == "no paper no-such-paper", "%s", err("no-such-paper", hp5).c_str());
+  CHECK(err("kodak-endura-premier", hp5) != "" && err("kodak-azo", portra) != "" && err("kodak-azo", slide) != "", "not for the film");
+  std::string title;
+  CHECK(paper_for(data, "kodak-ektalure", hp5, bw, t, &title) && title == "KODAK Ektalure", "%s", title.c_str());
+  // every paper: a tone never gets darker as the reference's gets lighter, never steeper than PAPER_SLOPE_MAX (a tint
+  // adds a little), the mid grey stays where it was and the white is white
+  double ektalure = 0, polymax = 255;
+  for (const Paper& p : all) {
+    if (p.reference) continue;
+    const bool c3 = p.kind == "colour";
+    const Table& tab = c3 ? col : bw;
+    CHECK(paper_for(data, p.key, c3 ? portra : hp5, tab, t), "%s", p.key.c_str());
+    for (int c = 0; c < 3; c++) {
+      double steepest = 0;
+      bool up = true;
+      for (int i = 1; i < 256; i++) {
+        const double d = t.at(c, (float)i) - t.at(c, (float)(i - 1));
+        up = up && d >= -1e-3;
+        steepest = std::max(steepest, d);
+      }
+      CHECK(up && steepest < P::PAPER_SLOPE_MAX * 1.06, "%s, colour %d: steepest %g", p.key.c_str(), c, steepest);
+      CHECK(c != 1 || std::fabs(t.at(c, 118) - 118) < 6, "%s: mid grey %g", p.key.c_str(), t.at(c, 118));
+      CHECK(c3 || p.tint_white[1] != 0 || std::fabs(t.at(c, 243) - 243) < 1.5, "%s: white %g", p.key.c_str(), t.at(c, 243));
+    }
+    if (p.key == "kodak-ektalure") {
+      ektalure = t.at(1, 8);
+      CHECK(t.at(0, 200) > t.at(1, 200) + 2 && t.at(1, 200) > t.at(2, 200) + 4, "a warm paper");
+    }
+    if (p.key == "ilford-multigrade-rc-cooltone") CHECK(t.at(2, 120) > t.at(0, 120) + 1, "a cool paper");
+    if (p.key == "kodak-polymax-fine-art") {
+      polymax = t.at(1, 8);
+      CHECK(t.at(0, 120) == t.at(1, 120) && t.at(1, 120) == t.at(2, 120), "a neutral paper");
+    }
+  }
+  CHECK(ektalure > 30 && polymax < 7, "the shallow black %g, the deep one %g", ektalure, polymax);
+  // in the darkroom: without grain the print is the reference's print through the tones; with it, the grain goes
+  // through the paper's slope
+  const int W = 240, H = 160;
+  RGBf img(W, H);
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++)
+      for (int c = 0; c < 3; c++) img.d[(size_t)(y * W + x) * 3 + c] = (float)std::pow(2.0, -9 + 10.0 * x / (W - 1));
+  LinearInfo li;
+  DevelopResult r;
+  auto print = [&](bool grain, const PaperTones* paper, bool border) {
+    Film f = hp5;
+    if (!grain) f.grain = 0;
+    DevelopParams o;
+    o.has_seed = true, o.seed = 5, o.paper = paper, o.border = border;
+    RGBf a = img;
+    return develop("frame", a, li, f, bw, o, r);
+  };
+  paper_for(data, "ilford-multigrade-fb-classic", hp5, bw, t);
+  const RGB8 plain = print(false, nullptr, false), on = print(false, &t, false);
+  double worst = 0;
+  for (size_t i = 0; i < plain.d.size(); i++) {
+    // the reference's print is rounded: its tone is known to half a level
+    const double lo = t.at((int)(i % 3), plain.d[i] - 0.5f), hi = t.at((int)(i % 3), plain.d[i] + 0.5f);
+    worst = std::max(worst, std::max(lo - 0.51 - on.d[i], on.d[i] - hi - 0.51));
+  }
+  CHECK(worst <= 0, "off by %g", worst);
+  // the spread of the grain where FB Classic is steep, the reference's tones 70 to 90, against the reference's
+  const RGB8 ga = print(true, nullptr, false), gb = print(true, &t, false);
+  double sa = 0, sb = 0;
+  for (size_t i = 1; i < plain.d.size(); i += 3)
+    if (plain.d[i] >= 70 && plain.d[i] <= 90) sa += std::pow(ga.d[i] - plain.d[i], 2), sb += std::pow(gb.d[i] - on.d[i], 2);
+  CHECK(sa > 0 && std::sqrt(sb / sa) > 1.3 && std::sqrt(sb / sa) < 2.2, "the grain there x%g", std::sqrt(sb / sa));
+  // the film's border is as black as the paper
+  paper_for(data, "kodak-ektalure", hp5, bw, t);
+  const RGB8 e = print(false, &t, true);
+  CHECK(e.d[1] == (uint8_t)t.at(1, P::BORDER_BLACK) && e.d[0] > e.d[2], "the border %d", e.d[1]);
+  // the options of the C interface, and the tones for the apps' choice
+  CHECK(profile_from_json(Json::parse("{\"paper\": \"kodak-azo\"}")).paper == "kodak-azo", "the option");
+  const Json j = Json::parse(papers_json(data, hp5, bw));
+  CHECK(j.string("kind", "") == "bw" && j["papers"].obj.size() == 9, "%zu papers", j["papers"].obj.size());
+  const Json &ref = j["papers"]["ilford-multigrade-iv-rc"], &ek = j["papers"]["kodak-ektalure"];
+  CHECK(ref.arr.size() == 3 && ref.arr[0].arr.size() == 256 && ref.arr[0].arr[77].num == 77, "the reference as it is");
+  CHECK(near(ek.arr[1].arr[120].num, t.at(1, 120), 0.006), "%g", ek.arr[1].arr[120].num);
+  CHECK(papers_json(data, slide, bw) == "{\"kind\": \"\", \"papers\": {}}", "a slide");
+}
+
 // ------------------------------------------------------------------ the preview's half-size read
 
 // A small DNG as a camera writes one: uncompressed 16-bit photosites behind an RGGB colour filter
@@ -964,6 +1070,7 @@ int main(int argc, char** argv) {
   test_jpegs();
   test_film_wb();
   test_profile(data);
+  test_papers(data);
   test_prefetch(data, tmp);
   test_half_read(tmp);
   std::printf("mfdev_test: %d passed, %d failed\n", g_pass, g_fail);

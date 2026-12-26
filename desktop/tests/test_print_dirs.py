@@ -45,7 +45,16 @@ def tree(d):
 
 @pytest.mark.parametrize("c", CASES["tags"], ids=lambda c: c["tag"])
 def test_tag(c):
-    assert develop.print_tag(c["film"], c["profile"]) == c["tag"]
+    assert develop.print_tag(c["film"], c["profile"], paper=c.get("paper", "")) == c["tag"]
+
+
+def test_the_window_gets_the_papers():
+    import gui_api
+    papers = gui_api.paper_list()
+    assert [p["key"] for p in papers if p.get("reference")] == ["ilford-multigrade-iv-rc", "kodak-portra-endura"]
+    for p in papers:
+        assert len(p["strip"]) == 10 and all(len(c) == 7 and c[0] == "#" for c in [*p["strip"], p["paperWhite"]])
+        assert p["box"]["layout"] in ("ilf", "ksq", "kbk", "agf", "fom", "ken", "fuj") and "curves" not in p
 
 
 def test_tag_of_a_lut_without_a_profile():

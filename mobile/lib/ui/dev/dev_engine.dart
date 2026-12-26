@@ -64,6 +64,10 @@ class DevEngine implements DarkroomEngine {
   @override
   Future<FrameSize?> frameSize(String rawPath) async => null;
 
+  /// No core here: no papers' tones.
+  @override
+  Future<Map<String, dynamic>> paperTones(String filmKey, {Map<String, Object?> options = const {}}) async => const {};
+
   @override
   Future<Map<String, dynamic>> lutCheck(String cubePath, String input) async => {'ok': true, 'size': 33, 'bytes': 0, 'kind': '3d'};
 }

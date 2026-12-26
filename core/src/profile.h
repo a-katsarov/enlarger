@@ -14,6 +14,8 @@
 //   no_grain      true: no grain at all        true / false  false
 //   film_wb       true: the base film's kelvin true / false  false (the camera's balance)
 //   kelvin        white balance, K             2000 .. 12000 none (film_wb or the camera's)
+//   paper         key of data/papers.json      of the film's none (the paper of the film's
+//                 (paper.h): the print on it   kind          table: paper.h's reference)
 //
 // With none of them the base film develops exactly as itself.
 #pragma once
@@ -36,6 +38,7 @@ struct Profile {
   bool no_grain = false;
   bool film_wb = false;
   double kelvin = 0;  // 0: none given
+  std::string paper;  // empty: none given
 };
 
 // the profile keys of an options object; throws std::runtime_error naming a key out of its range

@@ -47,6 +47,7 @@ fi
     --hidden-import develop --hidden-import gui_api --hidden-import sources --hidden-import darkroom \
     --add-binary "$CORE/build/host/libmfdev.so:." \
     --add-data "$CORE/data/films.json:data" \
+    --add-data "$CORE/data/papers.json:data" \
     --add-data "$CORE/data/tables:data/tables" \
     --exclude-module tkinter \
     "$HERE/tools/enlarger_backend.py"
