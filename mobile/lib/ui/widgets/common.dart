@@ -78,7 +78,8 @@ class LinkBtn extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
-  const LinkBtn(this.label, {super.key, this.onPressed, this.icon});
+  final EdgeInsets padding;
+  const LinkBtn(this.label, {super.key, this.onPressed, this.icon, this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 7)});
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +87,7 @@ class LinkBtn extends StatelessWidget {
       onTap: onPressed,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        padding: padding,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 17, color: C.muted), const SizedBox(width: 6)],
           Text(label, style: const TextStyle(fontFamily: F.sans, fontWeight: FontWeight.w600, fontSize: 14.5, color: C.muted)),

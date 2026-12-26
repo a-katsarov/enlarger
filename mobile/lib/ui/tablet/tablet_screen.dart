@@ -74,18 +74,26 @@ class _RollsColumn extends StatelessWidget {
     return Panel(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: Text('${l.rolls} · ${scan.rolls.length}'.toUpperCase(), style: T.kicker)),
-          LinkBtn(l.selectAll, onPressed: () {
-            s.selectAll(scan.rolls);
-            u.ui.touch();
-          }),
-          const SizedBox(width: 12),
-          LinkBtn(l.selectNone, onPressed: () {
-            s.clear();
-            u.ui.touch();
-          }),
-        ]),
+        // side by side where there is room; the two links alone nearly fill the column, so they go under the count
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          runSpacing: 2,
+          children: [
+            Text('${l.rolls} · ${scan.rolls.length}'.toUpperCase(), key: const ValueKey('rolls-count'), style: T.kicker),
+            Wrap(children: [
+              LinkBtn(l.selectAll, padding: const EdgeInsets.fromLTRB(0, 7, 11, 7), onPressed: () {
+                s.selectAll(scan.rolls);
+                u.ui.touch();
+              }),
+              LinkBtn(l.selectNone, padding: const EdgeInsets.fromLTRB(11, 7, 0, 7), onPressed: () {
+                s.clear();
+                u.ui.touch();
+              }),
+            ]),
+          ],
+        ),
         const SizedBox(height: 10),
         if (scan.hasBothPlaces) ...[
           FittedBox(

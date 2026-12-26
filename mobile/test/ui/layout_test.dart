@@ -405,6 +405,20 @@ void _tests(String lang) {
     await _end(tester);
   });
 
+  for (final (w, ht) in const [(1280.0, 800.0), (800.0, 1280.0), (1000.0, 625.0)]) {
+    testWidgets('[$lang] tablet ${w.round()} × ${ht.round()}: the count of the rolls stays on one line', (tester) async {
+      setScreen(tester, w, ht);
+      await _start(tester, lang);
+      final count = find.byKey(const ValueKey('rolls-count'));
+      expect(count, findsOneWidget);
+      expect(tester.getSize(count).height, lessThan(20), reason: 'not broken over lines');
+      for (final link in [l.selectAll, l.selectNone]) {
+        expect(tester.getRect(find.widgetWithText(LinkBtn, link)).overlaps(tester.getRect(count)), isFalse, reason: link);
+      }
+      await _end(tester);
+    });
+  }
+
   testWidgets('[$lang] tablet: the desktop window\'s arrangement, the roll\'s ⋯ as a sheet', (tester) async {
     setScreen(tester, 1280, 800);
     final h = await _start(tester, lang);
