@@ -10,3 +10,4 @@ CLAUDE.local.md
 
 # The built website: made by site/src/build.py, kept in the "site" branch
 /site/public/
+.vscode/
