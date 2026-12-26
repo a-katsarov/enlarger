@@ -40,6 +40,11 @@ def run(capsys, *args):
     return code, events
 
 
+def roll_of(jpg):
+    """The roll's folder of a print developed (the film's folder is in it)."""
+    return Path(jpg).parent.parent
+
+
 def of(events, kind):
     return [e for e in events if e.get("event") == kind]
 
@@ -91,8 +96,8 @@ def test_contact_sheet(core, card, tmp_path, capsys):
     core.portrait.add("IMG_0002.CR2")
     code, ev = run(capsys, "--card", card, "--out", out, "--contact-sheet")
     assert code == 0
-    roll = out / "001-2026-12-05"
-    sheet = roll / "001-2026-12-05-contact.jpg"
+    roll = out / "001-2026-12-05" / "001-2026-12-05-portra400"
+    sheet = roll / "001-2026-12-05-portra400-contact.jpg"
     assert sheet.exists() and develop.is_contact_sheet(sheet.name)
     assert of(ev, "contact") == [{"event": "contact", "roll": 1, "ok": True, "path": str(sheet),
                                   "text": f"roll 001 contact sheet: {sheet}"}]
@@ -120,14 +125,15 @@ def test_contact_sheet_when_nothing_is_left_to_develop(core, card, tmp_path, cap
     core.calls.clear()
     code, ev = run(capsys, "--card", card, "--out", out, "--only", "IMG_0001", "--contact-sheet")
     assert code == 0 and core.calls == []
-    assert of(ev, "done")[0]["contact_sheets"] == [str(out / "001-2026-12-05" / "001-2026-12-05-contact.jpg")]
+    assert of(ev, "done")[0]["contact_sheets"] == [
+        str(out / "001-2026-12-05" / "001-2026-12-05-portra400" / "001-2026-12-05-portra400-contact.jpg")]
 
 
 def test_no_contact_sheet_unless_asked(core, card, tmp_path, capsys):
     out = tmp_path / "out"
     code, ev = run(capsys, "--card", card, "--out", out)
     assert code == 0 and of(ev, "contact") == [] and "contact_sheets" not in of(ev, "done")[0]
-    assert not list(out.glob("*/*-contact.jpg"))
+    assert not list(out.rglob("*-contact.jpg"))
 
 
 def test_contact_sheet_is_not_a_frame():
@@ -285,10 +291,12 @@ def test_lut_reaches_the_core(core, card, tmp_path, capsys):
 
 def test_lut_not_checked_when_nothing_is_developed(core, card, tmp_path, capsys):
     out = tmp_path / "out"
-    run(capsys, "--card", card, "--out", out)
-    code, ev = run(capsys, "--card", card, "--out", out, "--lut", cube(tmp_path / "a.cube"), "--lut-input", "srgb",
-                   "--contact-sheet")
-    assert code == 0 and of(ev, "error") == [] and of(ev, "contact")[0]["ok"]
+    c = cube(tmp_path / "a.cube")
+    run(capsys, "--card", card, "--out", out, "--lut", c, "--lut-input", "srgb")
+    core.calls.clear()
+    Path(c).write_text("no longer a LUT")
+    code, ev = run(capsys, "--card", card, "--out", out, "--lut", c, "--lut-input", "srgb", "--contact-sheet")
+    assert code == 0 and core.calls == [] and of(ev, "error") == [] and of(ev, "contact")[0]["ok"]
 
 
 @needs_core
@@ -518,7 +526,7 @@ def test_two_rolls_two_sheets(core, tmp_path, capsys):
     code, ev = run(capsys, "--card", card, "--out", tmp_path / "out", "--contact-sheet")
     assert code == 0
     assert [Path(p).name for p in of(ev, "done")[0]["contact_sheets"]] == [
-        "001-2026-12-05-contact.jpg", "002-2026-12-06-contact.jpg"]
+        "001-2026-12-05-portra400-contact.jpg", "002-2026-12-06-hp5-contact.jpg"]
 
 
 @needs_core
@@ -578,14 +586,14 @@ def test_two_rolls_of_one_number_stay_apart(core, tmp_path, capsys):
     # one of them, by its folder: only its frames, as its film, into its folder
     code, ev = run(capsys, "--card", out, "--out", out, "--roll", 1, "--roll-dir", new)
     assert code == 0
-    assert sorted((c["film"], Path(c["jpg"]).parent) for c in core.calls) == [("hp5", new)] * 3
+    assert sorted((c["film"], roll_of(c["jpg"])) for c in core.calls) == [("hp5", new)] * 3
     # both: neither writes into the other's folder
     core.calls.clear()
     code, ev = run(capsys, "--card", out, "--out", out, "--force", "--contact-sheet")
     assert code == 0
-    assert sorted((c["film"], Path(c["jpg"]).parent.name) for c in core.calls) == \
+    assert sorted((c["film"], roll_of(c["jpg"]).name) for c in core.calls) == \
         [("hp5", new.name)] * 3 + [("portra400", old.name)] * 2
-    assert sorted(Path(p).parent for p in of(ev, "done")[0]["contact_sheets"]) == [old, new]
+    assert sorted(roll_of(p) for p in of(ev, "done")[0]["contact_sheets"]) == [old, new]
 
 
 def test_a_cards_roll_and_a_kept_roll_of_one_number(core, tmp_path, capsys):
@@ -595,8 +603,8 @@ def test_a_cards_roll_and_a_kept_roll_of_one_number(core, tmp_path, capsys):
     card = make_card(tmp_path / "card", roll=1, film="hp5", frames=3, loaded="2026-02-10 11:00:00")
     code, _ = run(capsys, "--card", card, "--out", out, "--roll", 1, "--roll-dir", out / "001-2026-02-10")
     assert code == 0
-    assert {Path(c["jpg"]).parent.name for c in core.calls} == {"001-2026-02-10"}
-    assert not any(old.glob("*.jpg"))
+    assert {roll_of(c["jpg"]).name for c in core.calls} == {"001-2026-02-10"}
+    assert not any(old.rglob("*.jpg"))
 
 
 # ------------------------------------------------------------------ two rolls of one number and day: -2 and on
@@ -616,8 +624,9 @@ def shot_card(core, root, loaded, film, times):
     return card
 
 
-def prints_in(d):
-    return sorted(p.name for p in Path(d).glob("*.jpg"))
+def prints_in(d, film):
+    """The names in the film's folder of the roll's folder d."""
+    return sorted(p.name for p in (Path(d) / f"{Path(d).name}-{film}").glob("*.jpg"))
 
 
 def test_two_rolls_of_one_number_and_day_get_two_folders(core, tmp_path, capsys):
@@ -627,14 +636,15 @@ def test_two_rolls_of_one_number_and_day_get_two_folders(core, tmp_path, capsys)
     a = shot_card(core, tmp_path / "A", "2026-02-10 09:00:00", "portra400", ["09:01:00", "09:02:00"])
     b = shot_card(core, tmp_path / "B", "2026-02-10 15:00:00", "hp5", ["15:01:00", "15:02:00", "15:03:00"])
     assert run(capsys, "--card", a, "--out", out)[0] == 0
-    first = (out / "001-2026-02-10" / "IMG_0001.jpg").read_bytes()
+    print1 = out / "001-2026-02-10" / "001-2026-02-10-portra400" / "IMG_0001.jpg"
+    first = print1.read_bytes()
     core.calls.clear()
     code, ev = run(capsys, "--card", b, "--out", out, "--contact-sheet")
     assert code == 0
-    assert {Path(c["jpg"]).parent.name for c in core.calls} == {"001-2026-02-10-2"}
-    assert prints_in(out / "001-2026-02-10") == ["IMG_0001.jpg", "IMG_0002.jpg"]
-    assert (out / "001-2026-02-10" / "IMG_0001.jpg").read_bytes() == first
-    assert prints_in(out / "001-2026-02-10-2") == ["001-2026-02-10-2-contact.jpg", "IMG_0001.jpg", "IMG_0002.jpg", "IMG_0003.jpg"]
+    assert {roll_of(c["jpg"]).name for c in core.calls} == {"001-2026-02-10-2"}
+    assert prints_in(out / "001-2026-02-10", "portra400") == ["IMG_0001.jpg", "IMG_0002.jpg"]
+    assert print1.read_bytes() == first
+    assert prints_in(out / "001-2026-02-10-2", "hp5") == ["001-2026-02-10-2-hp5-contact.jpg", "IMG_0001.jpg", "IMG_0002.jpg", "IMG_0003.jpg"]
     assert develop.is_contact_sheet("001-2026-02-10-2-contact.jpg")
     # each card's roll is found in its own folder again: nothing to develop for either
     for card in (a, b):
@@ -645,7 +655,7 @@ def test_two_rolls_of_one_number_and_day_get_two_folders(core, tmp_path, capsys)
     c = shot_card(core, tmp_path / "C", "2026-02-10 20:00:00", "portra400", ["20:01:00"])
     core.calls.clear()
     assert run(capsys, "--card", c, "--out", out, "--roll", 1, "--roll-dir", out / "001-2026-02-10-3")[0] == 0
-    assert {Path(x["jpg"]).parent.name for x in core.calls} == {"001-2026-02-10-3"}
+    assert {roll_of(x["jpg"]).name for x in core.calls} == {"001-2026-02-10-3"}
 
 
 def test_the_same_roll_again_stays_in_its_folder(core, tmp_path, capsys):
@@ -656,14 +666,14 @@ def test_the_same_roll_again_stays_in_its_folder(core, tmp_path, capsys):
     assert run(capsys, "--card", a, "--out", out)[0] == 0
     core.calls.clear()
     assert run(capsys, "--card", a, "--out", out, "--force")[0] == 0
-    assert {Path(c["jpg"]).parent.name for c in core.calls} == {"001-2026-02-10"}
+    assert {roll_of(c["jpg"]).name for c in core.calls} == {"001-2026-02-10"}
     # with its RAWs kept: told by its log, even with no print left
     k = shot_card(core, tmp_path / "K", "2026-03-01 09:00:00", "hp5", ["09:01:00"])
     assert run(capsys, "--card", k, "--out", out, "--keep-raw")[0] == 0
-    (out / "001-2026-03-01" / "IMG_0001.jpg").unlink()
+    (out / "001-2026-03-01" / "001-2026-03-01-hp5" / "IMG_0001.jpg").unlink()
     core.calls.clear()
     assert run(capsys, "--card", k, "--out", out)[0] == 0
-    assert {Path(c["jpg"]).parent.name for c in core.calls} == {"001-2026-03-01"}
+    assert {roll_of(c["jpg"]).name for c in core.calls} == {"001-2026-03-01"}
     assert sorted(p.name for p in out.iterdir()) == ["001-2026-02-10", "001-2026-03-01"]
 
 
@@ -692,4 +702,4 @@ def test_scan_shows_the_second_roll_in_its_folder(core, tmp_path, capsys, monkey
     assert run(capsys, "--card", b, "--out", out)[0] == 0
     comp = gui_api.scan_computer(out)
     assert sorted((Path(x["dir"]).name, len(x["frames"])) for x in comp["rolls"]) == [
-        ("001-2026-02-10", 2), ("001-2026-02-10-2", 1)]
+        ("001-2026-02-10-2-hp5", 1), ("001-2026-02-10-portra400", 2)]

@@ -3,8 +3,10 @@
 //
 // What is chosen to develop, as the desktop window keeps it (gui/app.js): frames per roll, each frame's EV,
 // the rolls marked “Develop again”, and the list's two switches. Plain state; the controller notifies.
+import '../storage/storage_tree.dart';
 import 'develop_queue.dart';
 import 'models.dart';
+import 'print_dirs.dart';
 
 /// “To develop / All / Developed”
 enum RollFilter { todo, all, developed }
@@ -26,8 +28,15 @@ class Selection {
   /// +1 and frame −½ develop at +½). Rolls without one are absent.
   final Map<String, double> rollEv = {};
 
-  /// Rolls developed again (their keys): their chosen prints are replaced.
+  /// Rolls developed again (their keys), as [again] says.
   final Set<String> redo = {};
+
+  /// Where frames already developed as the film go when they are developed again: into a new version, or in place
+  /// of the old prints. For the next run only: after it, a new version again.
+  PrintMode again = PrintMode.newVersion;
+
+  /// Roll's key -> the frames [filmChanged] chose by itself, dropped when the film is changed once more.
+  final Map<String, Set<String>> _byFilm = {};
 
   /// Roll's key -> another film to develop it as (develop.py --film); the roll's own film if absent.
   final Map<String, String> film = {};
@@ -54,6 +63,8 @@ class Selection {
     rollEv.clear();
     redo.clear();
     film.clear();
+    again = PrintMode.newVersion;
+    _byFilm.clear();
     chooseOnly(onEnlarger(rolls));
     filter = rolls.any((r) => r.undeveloped.isNotEmpty) ? RollFilter.todo : RollFilter.all;
   }
@@ -113,6 +124,32 @@ class Selection {
       redo.remove(r.key);
     }
   }
+
+  /// [r]'s frames are shown as another film's now: a developed one chosen is developed again. With nothing chosen,
+  /// the frames developed before but not as this film are; on a roll never developed, all of them.
+  void filmChanged(Roll r) {
+    final s = of(r), auto = _byFilm.remove(r.key);
+    if (auto != null && s.length == auto.length && s.containsAll(auto)) s.clear();
+    if (s.isEmpty && canDevelop(r)) {
+      s.addAll([for (final f in r.undeveloped) if (r.untouched || r.printed(f)) f.name]);
+      if (s.isNotEmpty) _byFilm[r.key] = {...s};
+    }
+    _syncRedo(r);
+  }
+
+  /// [name] once more after it did not come out, as it was asked for ([mode]).
+  void retry(Roll r, String name, PrintMode mode) {
+    of(r).add(name);
+    _syncRedo(r);
+    if (mode == PrintMode.replace) again = mode;
+  }
+
+  /// The frames that will be developed again: chosen, and already developed as the film.
+  List<Frame> toDevelopAgain(Roll r) => toDevelop(r).where(r.hasOwnPrint).toList();
+
+  /// The folder a new version of what is chosen on [r] goes to ([PrintMode.newVersion]), by its own name.
+  String newVersionOf(Roll r) => TreePath.name(
+      planPrints(r.dirName, r.shownTag ?? r.film, r.prints, [for (final f in toDevelop(r)) f.name], mode: PrintMode.newVersion).values.first);
 
   /// Chooses or unchooses one frame (a developed one too: it is then developed again).
   void toggleFrame(Roll r, String name) {
@@ -235,7 +272,7 @@ class Selection {
   }
 
   /// The develop jobs for what is chosen (app.js startDeveloping); rolls with nothing to develop drop out.
-  /// Forced rolls are cleared from the selection, as the window does once it starts.
+  /// Rolls developed again are cleared from the selection, as the window does once it starts.
   List<DevelopJob> takeJobs(List<Roll> all) {
     final jobs = <DevelopJob>[];
     for (final r in chosen(all).rolls) {
@@ -246,14 +283,15 @@ class Selection {
           only: only,
           film: film[r.key],
           frameEv: {for (final n in only) if (totalEv(r, n) != 0) n: totalEv(r, n)},
-          force: redo.contains(r.key)));
+          mode: redo.contains(r.key) ? again : PrintMode.skip));
     }
     for (final j in jobs) {
-      if (j.force) {
+      if (j.mode != PrintMode.skip) {
         redo.remove(j.roll.key);
         frames[j.roll.key] = {};
       }
     }
+    if (jobs.isNotEmpty) again = PrintMode.newVersion;
     return jobs;
   }
 }

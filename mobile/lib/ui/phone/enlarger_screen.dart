@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/enlarger_controller.dart' show EnlargerController;
 import '../../domain/models.dart';
 import '../../domain/selection.dart';
+import '../develop/again_choice.dart';
 import '../develop/darkroom_screen.dart' show DialPainter;
 import '../develop/panels.dart' show startDeveloping;
 import '../format.dart';
@@ -804,6 +805,7 @@ class _BottomBar extends StatelessWidget {
               ),
             ),
           ]),
+          const AgainChoice(),
           const SizedBox(height: 8),
           MainButton(
             n == 0 ? l.nothingChosen : l.exposeFrames(n),

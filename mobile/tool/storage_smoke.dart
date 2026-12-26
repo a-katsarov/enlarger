@@ -53,7 +53,7 @@ Future<void> main() async {
     say('published again $again (same name: ${again == path})');
     final listed = Directory('${p.pictures}/M-Film/000-0000-00-00').listSync().map((e) => e.path.split('/').last).toList();
     say('listed $listed');
-    final t = await st.trashImages('Pictures/M-Film/000-0000-00-00');
+    final t = await st.trashImages('Pictures/M-Film/000-0000-00-00', deep: true);
     say('trash $t; exists after=${File(path).existsSync()}');
     try {
       await st.treeInfo('content://com.android.externalstorage.documents/tree/0000-0000%3A');

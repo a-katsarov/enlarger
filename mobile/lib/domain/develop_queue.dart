@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
 // Developing chosen frames, one at a time, through the DarkroomEngine: what develop.py does for the window
-// (gui/main.js 'develop'), roll after roll. A frame already developed is skipped unless forced; with
+// (gui/main.js 'develop'), roll after roll. Each film's prints have their own folder in the roll's, and a frame
+// already developed is skipped, or developed again into a new one or in place of its print (print_dirs.dart); with
 // “Keep a copy” the RAW and the roll's log are copied to the roll's folder, RAW/, first and developed from the copy;
 // without it a RAW on the card is copied to a local staging file (the engine reads local files) and
 // developed from there. Either way the card is read once per frame.
@@ -17,6 +18,7 @@ import '../storage/tree_index.dart';
 import 'card_ops.dart';
 import 'films.dart';
 import 'models.dart';
+import 'print_dirs.dart';
 import 'roll_log.dart';
 import 'settings.dart';
 
@@ -36,11 +38,11 @@ class DevelopJob {
   /// What frame [name] is developed with, to 0.01.
   double evOf(String name) => ((frameEv[name] ?? 0) * 100).round() / 100;
 
-  /// Develop again frames already developed, replacing their prints (“Develop again”).
-  final bool force;
+  /// What to do with frames already developed as this film (“Develop again”; develop.py --force, --replace).
+  final PrintMode mode;
 
   const DevelopJob(
-      {required this.roll, this.only = const {}, this.film, this.frameEv = const {}, this.force = false});
+      {required this.roll, this.only = const {}, this.film, this.frameEv = const {}, this.mode = PrintMode.skip});
 }
 
 /// A frame the run will develop.
@@ -53,8 +55,14 @@ class PlannedFrame {
   final int no;
   final String name;
   final Frame frame;
+
+  /// The folder its print goes to, in the library, and the print.
+  final String dir;
   final String jpgPath;
-  const PlannedFrame(this.roll, this.number, this.no, this.name, this.frame, this.jpgPath);
+
+  /// The job's ([DevelopJob.mode]).
+  final PrintMode mode;
+  const PlannedFrame(this.roll, this.number, this.no, this.name, this.frame, this.dir, this.jpgPath, this.mode);
 }
 
 sealed class DevelopEvent {
@@ -222,7 +230,7 @@ class DevelopQueue {
           continue;
         }
         final onCard = r.origin == RollOrigin.card && cardIdx != null;
-        var todo = 0;
+        final able = <Frame>[];
         for (final fr in r.frames) {
           final src = fr.source;
           final rawName = TreePath.name(src.path);
@@ -239,12 +247,19 @@ class DevelopQueue {
           if (j.only.isNotEmpty && !j.only.contains(fr.name) && !j.only.contains(fr.name.replaceAll('_MG_', 'IMG_'))) {
             continue;
           }
-          final jpg = '${r.dirName}/${fr.name}.jpg';
-          if (await prints.exists(jpg) && !j.force) continue;
-          work.add((j, PlannedFrame(r.key, r.number, fr.no, fr.name, fr, library.printPath(r.dirName, '${fr.name}.jpg')), film));
-          todo++;
+          able.add(fr);
         }
-        if (keep && todo > 0 && onCard && !r.manual) {
+        // each frame's folder. With no other film chosen, a roll developed as another film before is developed
+        final own = resolve?.call(film.key);
+        final where = planPrints(r.dirName, own == null ? film.key : printTag(own.base, film.name),
+            await printDirs(r.dirName, prints, films, r.film), [for (final fr in able) fr.name],
+            mode: j.mode, anyFilm: j.film == null);
+        for (final fr in able) {
+          final dir = where[fr.name];
+          if (dir == null) continue;
+          work.add((j, PlannedFrame(r.key, r.number, fr.no, fr.name, fr, dir, library.printPath(dir, '${fr.name}.jpg'), j.mode), film));
+        }
+        if (keep && where.isNotEmpty && onCard && !r.manual) {
           // the roll's log beside its RAW copies, so it opens without the card
           try {
             await keeper.keepLogs(cardIdx, _logFor(r, RollLog(r.number)));
@@ -261,7 +276,7 @@ class DevelopQueue {
         final r = j.roll, fr = pf.frame;
         final t0 = DateTime.now();
         ctl.add(FrameStarted(pf, i, work.length));
-        final out = '${workDir.path}/${r.dirName}-${fr.name}.jpg';
+        final out = '${workDir.path}/${TreePath.name(pf.dir)}-${fr.name}.jpg';
         StagedRaw? staged;
         try {
           // the RAW to develop from, read from the card once
@@ -328,7 +343,7 @@ class DevelopQueue {
           if (stopped) break;
           if (error == null && result == null && await File(out).exists()) result = out;
           if (error != null || result == null) throw Exception(error ?? 'no print');
-          final jpg = await library.publishPrint(r.dirName, '${fr.name}.jpg', result!);
+          final jpg = await library.publishPrint(pf.dir, '${fr.name}.jpg', result!);
           developed++;
           ctl.add(FrameDone(pf, i, work.length, ok: true, jpgPath: jpg, took: DateTime.now().difference(t0)));
         } catch (e) {

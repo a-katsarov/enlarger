@@ -102,7 +102,7 @@ class PlaceTags extends StatelessWidget {
           Tooltip(
             message: switch (t.kind) {
               PlaceKind.card => cardGone ? l.cardGoneTip : l.rawFilesOnCard,
-              PlaceKind.developed => l.developedPhotosIn(t.count, r.dirName),
+              PlaceKind.developed => l.developedPhotosIn(t.count, r.printsDir),
               PlaceKind.rawCopy => l.rawCopiedIn(t.count, t.of, r.dirName),
             },
             child: _Place(t, cardGone: cardGone),

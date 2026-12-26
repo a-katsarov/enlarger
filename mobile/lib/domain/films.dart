@@ -86,6 +86,13 @@ class FilmCatalog {
 
   Film? operator [](String key) => byKey[key] ?? own[key];
 
+  /// The stock film whose [Film.exifTitle] is [title] (a print's EXIF description), or null (develop.film_by_title).
+  Film? byTitle(String title) {
+    String norm(String s) => s.trim().split(RegExp(r'\s+')).join(' ').toLowerCase();
+    final t = norm(title);
+    return t.isEmpty ? null : films.where((f) => norm(f.exifTitle) == t).firstOrNull;
+  }
+
   bool knows(String key) => byKey.containsKey(key) || own.containsKey(key);
 
   /// From films.json's text, and TABLES.txt's if there is one (gui_api.tables_source).

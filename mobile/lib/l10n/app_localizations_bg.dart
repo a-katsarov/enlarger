@@ -780,6 +780,11 @@ class AppLocalizationsBg extends AppLocalizations {
   }
 
   @override
+  String onlyThisVersion(String what) {
+    return '$what; другите версии в папката остават.';
+  }
+
+  @override
   String get moveToTrash => 'В кошчето';
 
   @override
@@ -908,9 +913,6 @@ class AppLocalizationsBg extends AppLocalizations {
     );
     return '$_temp0 с корекция';
   }
-
-  @override
-  String get developedReplaced => '(проявените се заменят)';
 
   @override
   String get otherFilm => 'Друг филм';
@@ -1203,7 +1205,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get contactSheetSub =>
-      'След проявяване един JPEG с всички отпечатъци на лентата, номерата им, филма и датата, в папката на лентата.';
+      'След проявяване един JPEG с всички отпечатъци на лентата, номерата им, филма и датата, до отпечатъците.';
 
   @override
   String darkerBy(String stops) {
@@ -1221,7 +1223,28 @@ class AppLocalizationsBg extends AppLocalizations {
   String get deleteFromPhoneSub => 'Само RAW копията или цялата папка';
 
   @override
-  String get developAgainSub => 'проявените кадри се заменят';
+  String get developAgainSub => 'като нова версия или на мястото на старата';
+
+  @override
+  String get againTitle => 'Вече проявени кадри';
+
+  @override
+  String get againNew => 'Нова версия';
+
+  @override
+  String get againReplace => 'Замени старите';
+
+  @override
+  String againNewHint(String dir) {
+    return 'Старите снимки остават. Новите отиват в $dir';
+  }
+
+  @override
+  String get againNewHintMany =>
+      'Старите снимки остават. Всяка лента получава нова папка.';
+
+  @override
+  String get againReplaceHint => 'Старите снимки на тези кадри ще се загубят.';
 
   @override
   String developWith(String film) {

@@ -23,7 +23,7 @@
      "when": "2026-10-01 09:07:13",
      "fstop": "2.8",
      "state": "jpeg",
-     "jpg": "<root>/lib/006-2026-10-01/IMG_0601.jpg",
+     "jpg": "<root>/lib/006-2026-10-01/006-2026-10-01-portra400/IMG_0601.jpg",
      "developed": false,
      "kept": false
     }
@@ -52,7 +52,7 @@
      "when": "2026-10-02 09:07:13",
      "fstop": "2.8",
      "state": "ok",
-     "jpg": "<root>/lib/007-2026-10-02/_MG_0701.jpg",
+     "jpg": "<root>/lib/007-2026-10-02/007-2026-10-02-notafilm/_MG_0701.jpg",
      "developed": false,
      "kept": false
     },
@@ -64,7 +64,7 @@
      "when": "2026-10-02 09:14:26",
      "fstop": "2.8",
      "state": "missing",
-     "jpg": "<root>/lib/007-2026-10-02/IMG_0702.jpg",
+     "jpg": "<root>/lib/007-2026-10-02/007-2026-10-02-notafilm/IMG_0702.jpg",
      "developed": false,
      "kept": false
     }
@@ -93,7 +93,7 @@
      "when": "2026-10-03 10:01:00",
      "fstop": "2.8",
      "state": "ok",
-     "jpg": "<root>/lib/008-2026-10-03/IMG_9998.jpg",
+     "jpg": "<root>/lib/008-2026-10-03/008-2026-10-03-gold200/IMG_9998.jpg",
      "developed": false,
      "kept": false
     },
@@ -105,7 +105,7 @@
      "when": "2026-10-03 10:02:00",
      "fstop": "2.8",
      "state": "ok",
-     "jpg": "<root>/lib/008-2026-10-03/IMG_9999.jpg",
+     "jpg": "<root>/lib/008-2026-10-03/008-2026-10-03-gold200/IMG_9999.jpg",
      "developed": false,
      "kept": false
     },
@@ -117,7 +117,7 @@
      "when": "2026-10-03 10:03:00",
      "fstop": "2.8",
      "state": "ok",
-     "jpg": "<root>/lib/008-2026-10-03/IMG_0001.jpg",
+     "jpg": "<root>/lib/008-2026-10-03/008-2026-10-03-gold200/IMG_0001.jpg",
      "developed": false,
      "kept": false
     },
@@ -129,7 +129,7 @@
      "when": "2026-10-03 10:04:00",
      "fstop": "2.8",
      "state": "ok",
-     "jpg": "<root>/lib/008-2026-10-03/IMG_0002.jpg",
+     "jpg": "<root>/lib/008-2026-10-03/008-2026-10-03-gold200/IMG_0002.jpg",
      "developed": false,
      "kept": false
     }
@@ -170,7 +170,7 @@
      "when": "2026-10-12 09:14:26",
      "fstop": "2.8",
      "state": "ok",
-     "jpg": "<root>/lib/009-2026-10-12/IMG_0902.jpg",
+     "jpg": "<root>/lib/009-2026-10-12/009-2026-10-12-ektar100/IMG_0902.jpg",
      "developed": false,
      "kept": true
     },
@@ -182,7 +182,7 @@
      "when": "2026-10-12 09:21:39",
      "fstop": "5.6",
      "state": "ok",
-     "jpg": "<root>/lib/009-2026-10-12/IMG_0903.jpg",
+     "jpg": "<root>/lib/009-2026-10-12/009-2026-10-12-ektar100/IMG_0903.jpg",
      "developed": false,
      "kept": false
     }
@@ -211,7 +211,7 @@
      "when": "2026-10-21 18:10:00",
      "fstop": "2.8",
      "state": "ok",
-     "jpg": "<root>/lib/010-2026-10-21/IMG_1001.jpg",
+     "jpg": "<root>/lib/010-2026-10-21/010-2026-10-21-cinestill800t/IMG_1001.jpg",
      "developed": false,
      "kept": false
     },
@@ -223,7 +223,7 @@
      "when": "2026-10-21 18:11:00",
      "fstop": "",
      "state": "ok",
-     "jpg": "<root>/lib/010-2026-10-21/IMG_1002.jpg",
+     "jpg": "<root>/lib/010-2026-10-21/010-2026-10-21-cinestill800t/IMG_1002.jpg",
      "developed": false,
      "kept": false
     }
@@ -280,7 +280,7 @@
      "when": "2026-11-01 10:02:00",
      "fstop": "4",
      "state": "ok",
-     "jpg": "<root>/lib/012-2026-11-01/IMG_0001.jpg",
+     "jpg": "<root>/lib/012-2026-11-01/012-2026-11-01-portra400/IMG_0001.jpg",
      "developed": false,
      "kept": false
     }

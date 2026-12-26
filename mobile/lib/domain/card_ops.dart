@@ -12,6 +12,7 @@ import 'dart:io';
 import '../storage/library.dart';
 import '../storage/storage_tree.dart';
 import '../storage/tree_index.dart';
+import 'print_dirs.dart';
 import 'roll_dirs.dart';
 import 'roll_log.dart';
 
@@ -208,6 +209,7 @@ class CardOps {
         await add(log, 'logs');
       }
       final dir = r.dirName;
+      final printed = await printedNames(dir, prints);        // as any film
       final other = <String>{
         for (final o in rolls.values)
           if (o.number != n)
@@ -220,7 +222,7 @@ class CardOps {
         final kept = await card.sameSize(fr.path, raws, '$dir/$rawDirName/${TreePath.name(fr.path)}');
         if (await add(fr.path, 'raw')) {
           if (kept) e.kept++;
-          if (!kept && !await prints.exists('$dir/$stem.jpg')) e.undeveloped++;
+          if (!kept && !printed.contains(stem)) e.undeveloped++;
         }
         for (final ext in const ['.JPG', '.jpg']) {
           // RAW+JPEG: the camera's JPEG beside the CR2

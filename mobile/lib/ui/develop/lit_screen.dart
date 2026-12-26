@@ -33,7 +33,8 @@ class LitScreen extends StatefulWidget {
 class _LitScreenState extends State<LitScreen> {
   int _tab = 0;
 
-  /// Each roll's contact sheet as a file, once made (roll -> path).
+  /// Each roll's contact sheet as a file, once made (roll -> path): of the folder most of its prints went to, when
+  /// they went to more than one.
   final Map<String, String> _sheets = {};          // by the roll's key
   bool _making = false;
 
@@ -44,7 +45,7 @@ class _LitScreenState extends State<LitScreen> {
   @override
   void initState() {
     super.initState();
-    // with “Contact sheet” on, a sheet for every roll of the run, in the roll's folder
+    // with “Contact sheet” on, a sheet for every roll of the run, beside its prints
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && Ui.read(context).c.settings.contactSheet) _makeSheets();
     });
@@ -64,11 +65,18 @@ class _LitScreenState extends State<LitScreen> {
         final r = u.c.roll(n);
         if (r == null) continue;
         final film = u.c.films[u.c.selection.filmOf(r)];
-        try {
-          final p = await makeContactSheet(u.c, r, l, filmTitle: film?.displayTitle, made: made);
-          if (p != null) _sheets[n] = p;
-        } catch (e) {
-          debugPrint('contact sheet: $e');
+        // one for each folder the run put its prints in, the one with the most prints last
+        final dirs = <String, int>{};
+        for (final x in _ok) {
+          if (x.frame.roll == n) dirs[x.frame.dir] = (dirs[x.frame.dir] ?? 0) + 1;
+        }
+        for (final dir in dirs.keys.toList()..sort((a, b) => dirs[a]!.compareTo(dirs[b]!))) {
+          try {
+            final p = await makeContactSheet(u.c, r, dir, l, filmTitle: film?.displayTitle, made: made);
+            if (p != null) _sheets[n] = p;
+          } catch (e) {
+            debugPrint('contact sheet: $e');
+          }
         }
       }
     } finally {
@@ -209,7 +217,7 @@ class _LitScreenState extends State<LitScreen> {
                     OutlineButton(l.again, onTap: () {
                       final c = u.c;
                       final roll = c.roll(f.frame.roll);
-                      if (roll != null) c.selection.of(roll).add(f.frame.name);
+                      if (roll != null) c.selection.retry(roll, f.frame.name, f.frame.mode);
                       u.ui.touch();
                       startDeveloping(context);
                     }),

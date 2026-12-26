@@ -79,13 +79,9 @@ class _FilmSheetState extends State<FilmSheet> {
         return;
       }
       if (back) {
-        s.film.remove(r.key);
-        if (!r.known) s.frames[r.key] = {};
+        if (s.film.containsKey(r.key)) c.setFilm(r, null);
       } else if (picked != s.filmOf(r) || !s.film.containsKey(r.key)) {
-        final wasDevelopable = s.canDevelop(r);
-        s.film[r.key] = picked;
-        // a roll that could not be developed before: its new frames chosen, as after reading the card
-        if (!wasDevelopable && s.of(r).isEmpty) s.frames[r.key] = {for (final f in r.undeveloped) f.name};
+        c.setFilm(r, picked);
         u.ui.toast(l.willDevelopAs(r.label, pickedFilm.displayTitle));
       }
       u.ui.touch();

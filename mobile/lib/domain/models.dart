@@ -3,7 +3,9 @@
 //
 // What the UI shows: the rolls (on the card and in the phone's library), their frames and where each is.
 // The same data gui_api.scan gives the desktop window.
+import '../storage/storage_tree.dart';
 import 'films.dart';
+import 'print_dirs.dart';
 
 /// A file the domain points at: on the card (a path in the card's tree) or a local file.
 sealed class FileRef {
@@ -76,7 +78,8 @@ class Frame {
 
   final FrameState state;
 
-  /// Where the print is (or will be): NNN-YYYY-MM-DD/IMG_8893.jpg in the library.
+  /// Where the print is (or will be), as the film the roll is shown as ([Roll.shownAs]):
+  /// NNN-YYYY-MM-DD/NNN-YYYY-MM-DD-portra400/IMG_8893.jpg in the library.
   final String jpgPath;
 
   /// The print is there.
@@ -97,6 +100,19 @@ class Frame {
     required this.developed,
     required this.kept,
   });
+
+  Frame withPrint(String jpgPath, {required bool developed}) => Frame(
+        no: no,
+        name: name,
+        read: read,
+        source: source,
+        when: when,
+        fstop: fstop,
+        state: state,
+        jpgPath: jpgPath,
+        developed: developed,
+        kept: kept,
+      );
 
   /// Can be developed (app.js usable).
   bool get usable => state == FrameState.ok;
@@ -139,10 +155,11 @@ class Roll {
   /// The camera's "rewound … after N of M frames" line.
   final String note;
 
-  /// NNN-YYYY-MM-DD
+  /// NNN-YYYY-MM-DD; for a [rawless] roll the folder of the one version of its prints it is, as a path in the
+  /// library: NNN-YYYY-MM-DD/NNN-YYYY-MM-DD-portra400.
   final String dirName;
 
-  /// The roll's folder of prints in the library.
+  /// The roll's folder in the library.
   final String dirPath;
 
   /// Bytes of the RAWs on the card.
@@ -161,8 +178,17 @@ class Roll {
 
   /// Only its prints are on the phone: no RAW copy and no log, so the roll can be looked at without the card.
   /// Its frames are the prints, looked at, never developed again; its number and date come from the
-  /// folder's name, its film from the prints' EXIF description.
+  /// folder's name, its film from the prints' EXIF description. Each version of its prints is a roll of its own.
   final bool rawless;
+
+  /// A [rawless] roll's prints right in the roll's folder, with other versions in folders beside them.
+  final bool beside;
+
+  /// The versions of its prints, as every film it was developed as, the oldest first (none for a [rawless] one).
+  final List<PrintDir> prints;
+
+  /// The film chosen for it, as its prints' folders name it ([printTag]); null: none chosen, its own.
+  final String? shownTag;
 
   /// Loaded by hand (another make's photos, no roll log): kept in the app's files, developed with the film's
   /// white balance, never rewound, put back or deleted from the card from here.
@@ -186,14 +212,64 @@ class Roll {
     required this.keptRoll,
     this.logs = const [],
     this.rawless = false,
+    this.beside = false,
+    this.prints = const [],
+    this.shownTag,
     this.manual = false,
   });
+
+  /// The roll with its frames' prints as the film chosen for it, [tag] ([printTag]). With none chosen (null): each
+  /// frame's newest print as the roll's own film, else the one made last as any film (gui_api.scan, app.js).
+  Roll shownAs(String? tag) => rawless
+      ? this
+      : Roll(
+          number: number,
+          film: film,
+          known: known,
+          exposures: exposures,
+          loaded: loaded,
+          rewound: rewound,
+          broken: broken,
+          note: note,
+          dirName: dirName,
+          dirPath: dirPath,
+          bytes: bytes,
+          frames: [for (final f in frames) _shownAs(f, tag)],
+          onCard: onCard,
+          origin: origin,
+          keptRoll: keptRoll,
+          logs: logs,
+          prints: prints,
+          shownTag: tag,
+          manual: manual,
+        );
+
+  Frame _shownAs(Frame f, String? tag) {
+    final at = framePrint(prints, tag ?? film, f.name, anyFilm: tag == null);
+    final dir = at ?? TreePath.join(dirName, printDirName(dirName, tag ?? film, 1));
+    return f.withPrint('$dirPath${dir.substring(dirName.length)}/${f.name}.jpg', developed: at != null);
+  }
+
+  /// [f] has a print as the very film the roll will be developed as (not only as another one).
+  bool hasOwnPrint(Frame f) => framePrint(prints, shownTag ?? film, f.name) != null;
+
+  /// [f] has a print, as any film.
+  bool printed(Frame f) => rawless ? f.developed : prints.any((v) => v.has(f.name));
+
+  /// Its prints on the phone, of every version.
+  int get printCount => rawless ? developedCount : prints.fold(0, (a, v) => a + v.prints.length);
+
+  /// The folder the prints shown are in: their version's, or the roll's when they are in more than one.
+  String get printsDir {
+    final dirs = {for (final f in frames) if (f.developed) TreePath.parent(f.jpgPath)};
+    return dirs.length == 1 && dirs.single.startsWith(dirPath) ? '$dirName${dirs.single.substring(dirPath.length)}' : dirName;
+  }
 
   /// "001"
   String get label => number.toString().padLeft(3, '0');
 
-  /// What tells it from every other roll: its folder (NNN-YYYY-MM-DD, or -2 and on). Not its number: the camera
-  /// counts from 001 again on a new card, so two rolls can have one.
+  /// What tells it from every other roll: its folder ([dirName]). Not its number: the camera counts from 001 again
+  /// on a new card, so two rolls can have one.
   String get key => dirName;
 
   /// The frames that can be developed.
@@ -206,7 +282,7 @@ class Roll {
   int get keptCount => frames.where((f) => f.kept).length;
 
   /// No frame developed yet: a roll never put through the enlarger. Only such a roll is chosen by itself.
-  bool get untouched => !usable.any((f) => f.developed);
+  bool get untouched => !usable.any((f) => f.developed || printed(f));
 
   /// Every usable frame has its print.
   bool get fullyDeveloped => usable.isNotEmpty && undeveloped.isEmpty;
@@ -221,7 +297,7 @@ class Roll {
   bool get canKeep => onCard && !broken && !manual && usable.any((f) => !f.kept);
 
   /// It has something on the phone to take away (“Delete from the computer…”).
-  bool get hasLocal => frames.any((f) => (f.usable || rawless) && (f.developed || f.kept));
+  bool get hasLocal => printCount > 0 || frames.any((f) => f.usable && f.kept);
 
   /// Where the roll is, as the window's labels by its number: Card, Developed (x/y), RAW copy (x/y).
   List<PlaceTag> get places {
@@ -301,6 +377,18 @@ class ScanResult {
   /// Both card rolls and rolls only on the phone are there: the “On the card / On the computer / All”
   /// switch makes sense.
   bool get hasBothPlaces => source == ScanSource.card && rolls.any((r) => !r.onCard || r.keptRoll);
+
+  /// The same with other [rolls] (their prints shown as other films).
+  ScanResult withRolls(List<Roll> rolls) => ScanResult(
+        films: films,
+        source: source,
+        name: name,
+        sourceId: sourceId,
+        rolls: rolls,
+        outPath: outPath,
+        freeBytes: freeBytes,
+        unrolled: unrolled,
+      );
 
   int get photoCount => rolls.fold(0, (a, r) => a + r.frames.length);
   int get undevelopedCount => rolls.fold(0, (a, r) => a + r.undeveloped.length);

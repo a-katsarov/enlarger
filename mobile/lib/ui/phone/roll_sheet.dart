@@ -58,7 +58,7 @@ class RollSheet extends StatelessWidget {
         ),
       _Item(
         l.openFolder,
-        prints == 0 ? l.noPrintsYet : '${c.library.displayPath}/${r.dirName} · ${l.developedCount(prints)}',
+        prints == 0 ? l.noPrintsYet : '${c.library.displayPath}/${r.printsDir} · ${l.developedCount(prints)}',
         prints == 0 ? null : () => run(() => a.openFolder(r)),
       ),
       if (!r.broken)

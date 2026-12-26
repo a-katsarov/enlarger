@@ -1223,6 +1223,12 @@ abstract class AppLocalizations {
   /// **'{what}: the whole folder.'**
   String wholeFolder(String what);
 
+  /// Deleting from the phone: the prints right in the roll's folder, with other versions in folders beside them
+  ///
+  /// In en, this message translates to:
+  /// **'{what}; the other versions in the folder stay.'**
+  String onlyThisVersion(String what);
+
   /// No description provided for @moveToTrash.
   ///
   /// In en, this message translates to:
@@ -1414,12 +1420,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 frame} other{{count} frames}} with a correction'**
   String framesCorrected(int count);
-
-  /// No description provided for @developedReplaced.
-  ///
-  /// In en, this message translates to:
-  /// **'(the developed ones are replaced)'**
-  String get developedReplaced;
 
   /// No description provided for @otherFilm.
   ///
@@ -1886,7 +1886,7 @@ abstract class AppLocalizations {
   /// No description provided for @contactSheetSub.
   ///
   /// In en, this message translates to:
-  /// **'After developing, one JPEG with all the roll\'s prints, their numbers, the film and the date, in the roll\'s folder.'**
+  /// **'After developing, one JPEG with all the roll\'s prints, their numbers, the film and the date, beside the prints.'**
   String get contactSheetSub;
 
   /// No description provided for @darkerBy.
@@ -1916,8 +1916,44 @@ abstract class AppLocalizations {
   /// No description provided for @developAgainSub.
   ///
   /// In en, this message translates to:
-  /// **'the developed frames are replaced'**
+  /// **'as a new version, or in place of the old one'**
   String get developAgainSub;
+
+  /// By “Expose N frames”, when some of them have a print as the film already: a new version, or in place of the old prints
+  ///
+  /// In en, this message translates to:
+  /// **'Already developed frames'**
+  String get againTitle;
+
+  /// No description provided for @againNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New version'**
+  String get againNew;
+
+  /// No description provided for @againReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the old'**
+  String get againReplace;
+
+  /// No description provided for @againNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The old photos stay. The new ones go to {dir}'**
+  String againNewHint(String dir);
+
+  /// No description provided for @againNewHintMany.
+  ///
+  /// In en, this message translates to:
+  /// **'The old photos stay. Each roll gets a new folder.'**
+  String get againNewHintMany;
+
+  /// No description provided for @againReplaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The old photos of these frames will be lost.'**
+  String get againReplaceHint;
 
   /// No description provided for @developWith.
   ///

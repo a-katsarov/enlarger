@@ -40,10 +40,24 @@ Future<Harness> _start(WidgetTester tester, {bool card = true, EnlargerSettings?
   return h;
 }
 
+/// Frames already developed chosen again: a new version, or in place of the old.
+Future<void> _again(WidgetTester tester, Harness h, String name) async {
+  final r = h.rollNo(9)!, was = h.ui.phoneRoll;
+  h.c.selection.toggleRoll(r);
+  h.ui.phoneRoll = r.key;
+  h.ui.touch();
+  await shot(tester, name);
+  h.c.selection.toggleRoll(r);
+  h.ui.phoneRoll = was;
+  h.ui.touch();
+  await settle(tester);
+}
+
 /// The phone's screens, one per mock-up (B1–B8 at 390 × 844), and the sheets.
 Future<void> _phoneScenes(WidgetTester tester) async {
   final h = await _start(tester, settings: const EnlargerSettings(keepRaw: true, dust: true));
   await shot(tester, 'phone_B3_enlarger');
+  await _again(tester, h, 'phone_again');
   Future<void> sheet(Key open, String name) async {
     await tester.tap(find.byKey(open));
     await tester.pumpAndSettle();
@@ -96,6 +110,7 @@ Future<void> _phoneScenes(WidgetTester tester) async {
 Future<void> _tabletScenes(WidgetTester tester, String p) async {
   final h = await _start(tester, settings: const EnlargerSettings(keepRaw: true));
   await shot(tester, '${p}_enlarger');
+  await _again(tester, h, '${p}_again');
   Future<void> sheet(Key open, String name) async {
     await tester.tap(find.byKey(open));
     await tester.pumpAndSettle();

@@ -366,6 +366,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 .paper fieldset .hint { font: 400 10.5px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .paper fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; flex: none; }
 .paper legend { padding-bottom: 4px; }
+.paper fieldset.again { margin-bottom: 10px; }
+.paper fieldset.again .hint { font: inherit; font-size: 11.5px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
 .choice { display: grid; gap: 6px; font-size: 13px; }
 .choice.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .choice.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

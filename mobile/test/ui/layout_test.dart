@@ -16,6 +16,7 @@ import 'package:mfilm_enlarger/l10n/app_localizations.dart';
 import 'package:mfilm_enlarger/ui/format.dart';
 import 'package:mfilm_enlarger/ui/media/thumb.dart';
 import 'package:mfilm_enlarger/domain/models.dart';
+import 'package:mfilm_enlarger/domain/print_dirs.dart';
 import 'package:mfilm_enlarger/domain/print_format.dart';
 import 'package:mfilm_enlarger/ui/phone/enlarger_screen.dart';
 import 'package:mfilm_enlarger/ui/tablet/tablet_screen.dart';
@@ -196,6 +197,67 @@ void _tests(String lang) {
     // each frame takes the roll's EV and its own into the job
     final j = sel.takeJobs(h.c.scan!.rolls).firstWhere((j) => j.roll.number == 9);
     expect((j.evOf('IMG_0902'), j.evOf('IMG_0903')), (0.5, 1.17));
+    await _end(tester);
+  });
+
+  for (final (name, width, height) in [('phone', 360.0, 740.0), ('phone on its side', 915.0, 412.0), ('tablet', 1280.0, 800.0)]) {
+    testWidgets('[$lang] $name: frames already developed: a new version, or in place of the old', (tester) async {
+      setScreen(tester, width, height);
+      final h = await _start(tester, lang);
+      await _chooseRoll9(tester, h);
+      h.ui.phoneRoll = h.rk(9);
+      h.ui.touch();
+      await settle(tester, rounds: 2);
+      final s = h.c.selection;
+      final again = find.byKey(const ValueKey('again'));
+      // only frames never developed: nothing to choose
+      expect(s.of(h.rollNo(9)!), {'IMG_0902', 'IMG_0903'});
+      expect(again, findsNothing);
+      // with a developed one: the old print stays, and where the new ones go is said
+      s.toggleFrame(h.rollNo(9)!, 'IMG_0901');
+      h.ui.touch();
+      await tester.pumpAndSettle();
+      expect(again, findsOneWidget);
+      expect(find.text(l.againTitle.toUpperCase()), findsOneWidget);
+      expect(find.text(l.againNewHint('009-2026-10-12-ektar100')), findsOneWidget);
+      await tester.tap(find.text(l.againReplace));
+      await tester.pumpAndSettle();
+      expect(s.again, PrintMode.replace);
+      expect(find.text(l.againReplaceHint), findsOneWidget);
+      await tester.tap(find.text(l.againNew));
+      await tester.pumpAndSettle();
+      expect(s.again, PrintMode.newVersion);
+      // as another film they are new ones
+      h.c.setFilm(h.rollNo(9)!, 'hp5');
+      await tester.pumpAndSettle();
+      expect(again, findsNothing);
+      expect(s.toDevelop(h.rollNo(9)!), hasLength(3));
+      await _end(tester);
+    });
+  }
+
+  testWidgets('[$lang] phone: deleting a whole roll counts the prints of every version', (tester) async {
+    setScreen(tester, 390, 844);
+    final h = await _start(tester, lang);
+    await tester.runAsync(() async {
+      final dir = Directory('${h.c.library.prints.root.path}/009-2026-10-12/009-2026-10-12-hp5');
+      await dir.create();
+      for (final n in ['IMG_0901', 'IMG_0902']) {
+        await File('test/ui/fixtures/photo00.jpg').copy('${dir.path}/$n.jpg');
+      }
+      await h.c.rescan();
+    });
+    h.ui.phoneRoll = h.rk(9);
+    h.ui.touch();
+    await settle(tester, rounds: 2);
+    await tester.tap(find.byKey(const ValueKey('roll-more')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(l.deleteFromPhone));
+    await tester.tap(find.text(l.deleteFromPhone));
+    await tester.pumpAndSettle();
+    expect(find.text(l.wholeFolder(l.photosAndRawCopies(l.photoCount(3), l.rawCopyCount(1)))), findsOneWidget);
+    await tester.tap(find.text(l.cancel));
+    await tester.pumpAndSettle();
     await _end(tester);
   });
 

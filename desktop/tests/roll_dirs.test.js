@@ -7,7 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
-const { isRollDir, trashTarget } = require('../gui/roll_dirs');
+const { isRollDir, trashTarget, flatPrints } = require('../gui/roll_dirs');
 
 const OUT = path.resolve('/home/anna/Photos/M-Film');
 
@@ -26,4 +26,19 @@ test('trash-roll takes a roll folder right in the photos folder, with -2 too, an
     assert.strictEqual(trashTarget(d, OUT, 'all'), null, String(d));
   }
   assert.strictEqual(trashTarget(path.join(OUT, '001-2026-02-10'), '', 'all'), null);
+});
+
+test("trash-roll takes one folder of a roll's prints, whole, and nothing else in the roll's folder", () => {
+  const roll = path.join(OUT, '001-2026-02-10');
+  for (const n of ['001-2026-02-10-hp5', '001-2026-02-10-hp5_мек-2']) assert.strictEqual(trashTarget(path.join(roll, n), OUT, 'all'), path.join(roll, n));
+  assert.strictEqual(trashTarget(path.join(roll, '001-2026-02-10-hp5'), OUT, 'raw'), null);
+  for (const n of ['RAW', 'x', '002-2026-02-10-hp5', '001-2026-02-10-2', path.join('001-2026-02-10-hp5', '001-2026-02-10-hp5-hp5')]) {
+    assert.strictEqual(trashTarget(path.join(roll, n), OUT, 'all'), null, n);
+  }
+  assert.strictEqual(trashTarget(path.join(OUT, 'x', '001-2026-02-10-hp5'), OUT, 'all'), null);
+});
+
+test("the prints right in a roll's folder: its JPEGs, not its folders", () => {
+  assert.deepStrictEqual(flatPrints(['IMG_1.jpg', 'IMG_2.JPG', 'RAW', '001-2026-02-10-hp5', '001-2026-02-10-contact.jpg', 'notes.txt']),
+    ['IMG_1.jpg', 'IMG_2.JPG', '001-2026-02-10-contact.jpg']);
 });

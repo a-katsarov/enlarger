@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/models.dart';
 import '../../domain/selection.dart';
 import '../../domain/settings.dart';
+import '../develop/again_choice.dart';
 import '../develop/darkroom_screen.dart' show DialPainter;
 import '../develop/panels.dart' show startDeveloping;
 import '../format.dart';
@@ -587,6 +588,7 @@ class _Expose extends StatelessWidget {
     final ch = scan == null ? null : c.selection.chosen(scan.rolls);
     final n = ch?.todo ?? 0;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const AgainChoice(bottom: 10),
       MainButton(
         n == 0 ? l.nothingChosen : l.exposeFrames(n),
         key: const ValueKey('expose'),

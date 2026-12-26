@@ -8,7 +8,7 @@ import '../storage/tree_index.dart';
 import 'films.dart';
 import 'manual_rolls.dart';
 import 'models.dart';
-import 'print_exif.dart';
+import 'print_dirs.dart';
 import 'roll_dirs.dart';
 import 'roll_log.dart';
 
@@ -141,8 +141,8 @@ class Scanner {
         when: fr.when,
         fstop: '',
         state: s != null ? FrameState.ok : FrameState.missing,
-        jpgPath: library.printPath(d, '$stem.jpg'),
-        developed: await prints.exists('$d/$stem.jpg'),
+        jpgPath: '',
+        developed: false,
         kept: false,
       ));
     }
@@ -162,67 +162,76 @@ class Scanner {
       onCard: true,
       origin: RollOrigin.card,
       keptRoll: false,
+      prints: await printDirs(d, prints, films, m.film),
       manual: true,
-    );
+    ).shownAs(null);
   }
 
   /// The rolls in the prints' folder with neither a RAW copy nor a log: NNN-YYYY-MM-DD with JPEGs. They are
-  /// looked at, not developed (there is no RAW).
+  /// looked at, not developed (there is no RAW): each version of the prints (print_dirs.dart) as a roll of its own
+  /// (sources.rawless_rolls).
   Future<List<Roll>> _printOnly(TreeIndex prints, TreeIndex raws) async {
     final out = <Roll>[];
     final name = rollDirName;       // NNN-YYYY-MM-DD, or -2 and on
     // the folders whose RAW copies have their log: read as rolls of their own
     final logged = {for (final p in await rollLogs(raws)) p.split('/').first};
+    Future<List<String>> jpgs(String dir) async => [for (final e in await prints.list(dir)) if (isPrintFile(e)) e.name]..sort();
     for (final d in await prints.list('')) {
       final m = name.firstMatch(d.name);
       if (!d.isDir || m == null || logged.contains(d.name)) continue;
-      final jpgs = [
-        for (final e in await prints.list(d.name))
-          if (e.isFile && e.name.toLowerCase().endsWith('.jpg') && !e.name.toLowerCase().endsWith('-contact.jpg')) e.name,
-      ]..sort();
-      if (jpgs.isEmpty) continue;
-      var key = '';
-      try {
-        final desc = jpegDescription(await library.prints.read('${d.name}/${jpgs.first}', length: 64 * 1024));
-        if (desc != null) key = films.films.where((f) => f.exifTitle.toLowerCase() == desc.toLowerCase()).firstOrNull?.key ?? desc;
-      } on StorageException {
-        key = '';
+      final versions = [
+        for (final v in await printSubdirs(d.name, prints))
+          if (await jpgs(v.dir) case final names when names.isNotEmpty) (v.dir, v.tag, names),
+      ];
+      if (await jpgs(d.name) case final names when names.isNotEmpty) {
+        out.add(await _version(d.name, '', names, m, prints, beside: versions.isNotEmpty));
       }
-      final dir = d.name;
-      out.add(Roll(
-        number: int.parse(m.group(1)!),
-        film: key,
-        known: films.knows(key),
-        exposures: jpgs.length,
-        loaded: '${m.group(2)} 00:00:00',
-        rewound: true,
-        broken: false,
-        note: '',
-        dirName: dir,
-        dirPath: '${library.prints.root.path}/$dir',
-        bytes: 0,
-        frames: [
-          for (var i = 0; i < jpgs.length; i++)
-            Frame(
-              no: i + 1,
-              name: TreePath.stem(jpgs[i]),
-              read: LocalFile(library.printPath(dir, jpgs[i])),
-              source: LocalFile(library.printPath(dir, jpgs[i])),
-              when: '',
-              fstop: '',
-              state: FrameState.missing,
-              jpgPath: library.printPath(dir, jpgs[i]),
-              developed: true,
-              kept: false,
-            ),
-        ],
-        onCard: false,
-        origin: RollOrigin.library,
-        keptRoll: false,
-        rawless: true,
-      ));
+      for (final (dir, tag, names) in versions) {
+        out.add(await _version(dir, tag, names, m, prints));
+      }
     }
     return out;
+  }
+
+  /// One version of a roll's prints as a roll to look at: the prints [jpgs] in [dir] (as the film of [tag]); [m]: the
+  /// roll's folder's name, matched.
+  Future<Roll> _version(String dir, String tag, List<String> jpgs, RegExpMatch m, TreeIndex prints, {bool beside = false}) async {
+    final title = await printTitle('$dir/${jpgs.first}', prints);
+    final base = tag.split('_').first;
+    final film = films.byTitle(title)?.key ?? (title.isNotEmpty ? title : (films.byKey.containsKey(base) ? base : ''));
+    return Roll(
+      number: int.parse(m.group(1)!),
+      film: film,
+      known: films.knows(film),
+      exposures: jpgs.length,
+      loaded: '${m.group(2)} 00:00:00',
+      rewound: true,
+      broken: false,
+      note: '',
+      dirName: dir,
+      dirPath: '${library.prints.root.path}/$dir',
+      bytes: 0,
+      frames: [
+        for (var i = 0; i < jpgs.length; i++)
+          Frame(
+            no: i + 1,
+            name: TreePath.stem(jpgs[i]),
+            read: LocalFile(library.printPath(dir, jpgs[i])),
+            source: LocalFile(library.printPath(dir, jpgs[i])),
+            when: '',
+            fstop: '',
+            state: FrameState.missing,
+            jpgPath: library.printPath(dir, jpgs[i]),
+            developed: true,
+            kept: false,
+          ),
+      ],
+      onCard: false,
+      origin: RollOrigin.library,
+      keptRoll: false,
+      rawless: true,
+      beside: beside,
+    );
   }
 
   /// One roll (gui_api.scan's add). [here]: the roll is read from the card (else from its kept RAWs).
@@ -237,7 +246,6 @@ class Scanner {
     for (final fr in r.frames) {
       var state = FrameState.ok;
       final stem = fr.stem;
-      final jpg = '$d/$stem.jpg';
       // the RAW's copy on the phone (with a card), or the frame itself (read from the copies)
       final localTree = here ? raws : src;
       final local = here ? '$d/$rawDirName/${TreePath.name(fr.path)}' : fr.path;
@@ -257,8 +265,8 @@ class Scanner {
         when: fr.when,
         fstop: fr.fstop,
         state: state,
-        jpgPath: library.printPath(d, '$stem.jpg'),
-        developed: await prints.exists(jpg),
+        jpgPath: '',
+        developed: false,
         kept: kept,
       ));
     }
@@ -279,6 +287,7 @@ class Scanner {
       origin: here ? RollOrigin.card : RollOrigin.library,
       keptRoll: await raws.isDir('$d/$rawDirName'),
       logs: List.unmodifiable(r.logs),
-    );
+      prints: await printDirs(d, prints, films, r.film),
+    ).shownAs(null);
   }
 }

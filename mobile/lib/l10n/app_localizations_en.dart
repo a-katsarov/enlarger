@@ -788,6 +788,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String onlyThisVersion(String what) {
+    return '$what; the other versions in the folder stay.';
+  }
+
+  @override
   String get moveToTrash => 'Move to trash';
 
   @override
@@ -917,9 +922,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 with a correction';
   }
-
-  @override
-  String get developedReplaced => '(the developed ones are replaced)';
 
   @override
   String get otherFilm => 'Another film';
@@ -1212,7 +1214,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactSheetSub =>
-      'After developing, one JPEG with all the roll\'s prints, their numbers, the film and the date, in the roll\'s folder.';
+      'After developing, one JPEG with all the roll\'s prints, their numbers, the film and the date, beside the prints.';
 
   @override
   String darkerBy(String stops) {
@@ -1230,7 +1232,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteFromPhoneSub => 'Only the RAW copies, or the whole folder';
 
   @override
-  String get developAgainSub => 'the developed frames are replaced';
+  String get developAgainSub => 'as a new version, or in place of the old one';
+
+  @override
+  String get againTitle => 'Already developed frames';
+
+  @override
+  String get againNew => 'New version';
+
+  @override
+  String get againReplace => 'Replace the old';
+
+  @override
+  String againNewHint(String dir) {
+    return 'The old photos stay. The new ones go to $dir';
+  }
+
+  @override
+  String get againNewHintMany =>
+      'The old photos stay. Each roll gets a new folder.';
+
+  @override
+  String get againReplaceHint => 'The old photos of these frames will be lost.';
 
   @override
   String developWith(String film) {

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
 // The contact sheet as a file: one JPEG with every print of
-// the roll as a small picture, its number under it, and a line with the roll, the film and the date; in the
-// roll's folder beside the prints (in the gallery on Android), named NNN-YYYY-MM-DD-contact.jpg. Drawn with
+// the roll as a small picture, its number under it, and a line with the roll, the film and the date; beside the
+// prints (in the gallery on Android) and named as their folder, NNN-YYYY-MM-DD-portra400-contact.jpg. Drawn with
 // Flutter's own canvas; Android encodes it as JPEG (SystemChannel.kt). Where the system cannot, it is kept
 // as PNG.
 import 'dart:io';
@@ -12,20 +12,22 @@ import 'dart:ui' as ui;
 
 import '../../domain/enlarger_controller.dart';
 import '../../domain/models.dart';
+import '../../storage/storage_tree.dart';
 import '../format.dart';
 import '../l10n.dart';
 import '../platform/system.dart';
 import '../theme.dart';
 
-/// The sheet's file name in the roll's folder.
-String contactSheetName(Roll r, {String ext = 'jpg'}) => '${r.dirName}-contact.$ext';
+/// The sheet's file name in the prints' folder [dir].
+String contactSheetName(String dir, {String ext = 'jpg'}) => '${TreePath.name(dir)}-contact.$ext';
 
-/// Makes [r]'s contact sheet from its prints (and [made], prints just made that the last reading of the
-/// rolls may not know yet) and puts it in the roll's folder; returns its path, or null when the roll has
-/// no prints.
-Future<String?> makeContactSheet(EnlargerController c, Roll r, AppLocalizations l,
+/// Makes [r]'s contact sheet from its prints in [dir], one version's folder in the library (and [made], prints
+/// just made that the last reading of the rolls may not know yet), and puts it there; returns its path, or null
+/// when there are no prints.
+Future<String?> makeContactSheet(EnlargerController c, Roll r, String dir, AppLocalizations l,
     {String? filmTitle, Set<String> made = const {}}) async {
-  final prints = [for (final f in r.frames) if (f.developed || made.contains(f.jpgPath)) f];
+  String jpgOf(Frame f) => c.library.printPath(dir, '${f.name}.jpg');
+  final prints = [for (final f in r.frames) if (made.contains(jpgOf(f)) || r.prints.any((v) => v.dir == dir && v.has(f.name))) f];
   if (prints.isEmpty) return null;
   const cols = 6, cellW = 360.0, cellH = 240.0, gap = 24.0, head = 110.0, numH = 44.0;
   final rows = (prints.length + cols - 1) ~/ cols;
@@ -55,7 +57,7 @@ Future<String?> makeContactSheet(EnlargerController c, Roll r, AppLocalizations 
     final cell = ui.Rect.fromLTWH(x, y, cellW, cellH);
     canvas.drawRect(cell, ui.Paint()..color = const ui.Color(0xFF241D1B));
     try {
-      final bytes = await File(f.jpgPath).readAsBytes();
+      final bytes = await File(jpgOf(f)).readAsBytes();
       final codec = await ui.instantiateImageCodec(bytes, targetWidth: cellW.round());
       final img = (await codec.getNextFrame()).image;
       codec.dispose();
@@ -75,12 +77,12 @@ Future<String?> makeContactSheet(EnlargerController c, Roll r, AppLocalizations 
   image.dispose();
   final jpeg = await SystemBridge.jpeg(png, 90);
   final Uint8List data = jpeg ?? png;
-  final name = contactSheetName(r, ext: jpeg != null ? 'jpg' : 'png');
+  final name = contactSheetName(dir, ext: jpeg != null ? 'jpg' : 'png');
   final work = c.queue.workDir;
   await work.create(recursive: true);
   final tmp = File('${work.path}/$name');
   await tmp.writeAsBytes(data, flush: true);
-  final out = await c.library.publishPrint(r.dirName, name, tmp.path);
+  final out = await c.library.publishPrint(dir, name, tmp.path);
   if (await tmp.exists()) await tmp.delete();
   return out;
 }

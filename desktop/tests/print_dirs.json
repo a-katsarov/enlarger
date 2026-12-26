@@ -1,0 +1,86 @@
+{
+  "about": "The rules of the prints' folders (develop.print_tag, parse_print_dir, plan_prints), tested on the same cases in Python (test_print_dirs.py), in the window (print_dirs.test.js) and on the phone (mobile/test/print_dirs_test.dart).",
+  "tags": [
+    { "film": "portra400", "profile": "", "tag": "portra400" },
+    { "film": "portra400", "profile": "My warm 2", "tag": "portra400_my_warm_2" },
+    { "film": "hp5", "profile": "Топъл  портрет!", "tag": "hp5_топъл_портрет" },
+    { "film": "hp5", "profile": "Portra400", "tag": "hp5_portra400" },
+    { "film": "hp5", "profile": "a/b\\c:d-2", "tag": "hp5_a_b_c_d_2" },
+    { "film": "hp5", "profile": "../..", "tag": "hp5_own" },
+    { "film": "hp5", "profile": "aaaaaaaaaabbbbbbbbbbccccccccccddddddddd eeee", "tag": "hp5_aaaaaaaaaabbbbbbbbbbccccccccccddddddddd" }
+  ],
+  "names": [
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-portra400", "tag": "portra400", "k": 1 },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-portra400-2", "tag": "portra400", "k": 2 },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-portra400-12", "tag": "portra400", "k": 12 },
+    { "roll": "001-2026-12-05-2", "name": "001-2026-12-05-2-hp5_топъл_2-3", "tag": "hp5_топъл_2", "k": 3 },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-2", "tag": null },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-2-hp5", "tag": null },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05", "tag": null },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-", "tag": null },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-hp5-1", "tag": null },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-hp5-02", "tag": null },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-hp5-", "tag": null },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-hp5 copy", "tag": null },
+    { "roll": "001-2026-12-05", "name": "001-2026-12-05-contact.jpg", "tag": null },
+    { "roll": "001-2026-12-05", "name": "002-2026-12-05-hp5", "tag": null },
+    { "roll": "001-2026-12-05", "name": "RAW", "tag": null }
+  ],
+  "plans": [
+    {
+      "about": "a roll never developed: the film's first folder, whatever the mode",
+      "versions": [], "tag": "hp5", "frames": ["A", "B"],
+      "skip": { "A": "001-2026-12-05-hp5", "B": "001-2026-12-05-hp5" }, "new": { "A": "001-2026-12-05-hp5", "B": "001-2026-12-05-hp5" }, "replace": { "A": "001-2026-12-05-hp5", "B": "001-2026-12-05-hp5" }
+    },
+    {
+      "about": "another film: a folder of its own, the first one untouched",
+      "versions": [{ "dir": "001-2026-12-05-portra400", "names": ["A", "B"] }], "tag": "hp5", "frames": ["A", "B"],
+      "skip": { "A": "001-2026-12-05-hp5", "B": "001-2026-12-05-hp5" }, "new": { "A": "001-2026-12-05-hp5", "B": "001-2026-12-05-hp5" }, "replace": { "A": "001-2026-12-05-hp5", "B": "001-2026-12-05-hp5" }
+    },
+    {
+      "about": "no film chosen for the roll: what is developed as any film is left out when nothing is asked again",
+      "versions": [{ "dir": "001-2026-12-05-hp5", "names": ["A"] }], "tag": "portra400", "any_film": true, "frames": ["A", "B"],
+      "skip": { "B": "001-2026-12-05-portra400" }, "new": { "A": "001-2026-12-05-portra400", "B": "001-2026-12-05-portra400" }, "replace": { "A": "001-2026-12-05-portra400", "B": "001-2026-12-05-portra400" }
+    },
+    {
+      "about": "the same film again",
+      "versions": [{ "dir": "001-2026-12-05-hp5", "names": ["A", "B", "C"] }], "tag": "hp5", "frames": ["A", "B", "C"],
+      "skip": {}, "new": { "A": "001-2026-12-05-hp5-2", "B": "001-2026-12-05-hp5-2", "C": "001-2026-12-05-hp5-2" }, "replace": { "A": "001-2026-12-05-hp5", "B": "001-2026-12-05-hp5", "C": "001-2026-12-05-hp5" }
+    },
+    {
+      "about": "the rest of a roll begun before",
+      "versions": [{ "dir": "001-2026-12-05-hp5", "names": ["A"] }], "tag": "hp5", "frames": ["B", "C"],
+      "skip": { "B": "001-2026-12-05-hp5", "C": "001-2026-12-05-hp5" }, "new": { "B": "001-2026-12-05-hp5", "C": "001-2026-12-05-hp5" }, "replace": { "B": "001-2026-12-05-hp5", "C": "001-2026-12-05-hp5" }
+    },
+    {
+      "about": "some developed, some not: a new version holds all that was chosen",
+      "versions": [{ "dir": "001-2026-12-05-hp5", "names": ["A", "B"] }], "tag": "hp5", "frames": ["B", "C"],
+      "skip": { "C": "001-2026-12-05-hp5" }, "new": { "B": "001-2026-12-05-hp5-2", "C": "001-2026-12-05-hp5-2" }, "replace": { "B": "001-2026-12-05-hp5", "C": "001-2026-12-05-hp5" }
+    },
+    {
+      "about": "a second version stopped half-way, or a second correction: into the same new version",
+      "versions": [{ "dir": "001-2026-12-05-hp5", "names": ["A", "B", "C"] }, { "dir": "001-2026-12-05-hp5-2", "names": ["A"] }], "tag": "hp5", "frames": ["B", "C"],
+      "skip": {}, "new": { "B": "001-2026-12-05-hp5-2", "C": "001-2026-12-05-hp5-2" }, "replace": { "B": "001-2026-12-05-hp5", "C": "001-2026-12-05-hp5" }
+    },
+    {
+      "about": "each frame replaced where its newest print is; one never developed joins the version most of the roll is in",
+      "versions": [{ "dir": "001-2026-12-05-hp5", "names": ["A", "B", "C"] }, { "dir": "001-2026-12-05-hp5-2", "names": ["A"] }], "tag": "hp5", "frames": ["A", "B", "D"],
+      "skip": { "D": "001-2026-12-05-hp5" }, "new": { "A": "001-2026-12-05-hp5-3", "B": "001-2026-12-05-hp5-3", "D": "001-2026-12-05-hp5-3" }, "replace": { "A": "001-2026-12-05-hp5-2", "B": "001-2026-12-05-hp5", "D": "001-2026-12-05-hp5" }
+    },
+    {
+      "about": "two versions with as many prints: the newest is the main one",
+      "versions": [{ "dir": "001-2026-12-05-hp5", "names": ["A", "B"] }, { "dir": "001-2026-12-05-hp5-2", "names": ["A", "B"] }], "tag": "hp5", "frames": ["C"],
+      "skip": { "C": "001-2026-12-05-hp5-2" }, "new": { "C": "001-2026-12-05-hp5-2" }, "replace": { "C": "001-2026-12-05-hp5-2" }
+    },
+    {
+      "about": "a version in the middle was deleted: the numbers go on, none is used again",
+      "versions": [{ "dir": "001-2026-12-05-hp5", "names": ["A"] }, { "dir": "001-2026-12-05-hp5-3", "names": ["A"] }], "tag": "hp5", "frames": ["A"],
+      "skip": {}, "new": { "A": "001-2026-12-05-hp5-4" }, "replace": { "A": "001-2026-12-05-hp5-3" }
+    },
+    {
+      "about": "prints right in the roll's folder (before these folders): the first version, completed and replaced there",
+      "versions": [{ "dir": "", "tag": "hp5", "names": ["A", "B"] }], "tag": "hp5", "frames": ["B", "C"],
+      "skip": { "C": "" }, "new": { "B": "001-2026-12-05-hp5", "C": "001-2026-12-05-hp5" }, "replace": { "B": "", "C": "" }
+    }
+  ]
+}

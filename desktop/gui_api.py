@@ -193,9 +193,11 @@ def scan(card, out, cache=None):
     def add(r, src, here):
         """here: the roll is read from the card (else from its RAWs kept in out)."""
         d = develop.roll_dir(out, r)
+        versions = develop.print_dirs(d, data["films"], r.film)
         frames, size = [], 0
         for fr in r.frames:
-            state, jpg = "ok", d / (fr.path.stem + ".jpg")
+            state = "ok"
+            jpg, developed = sources.shown_print(d, versions, r.film, fr.path.stem)
             local = develop.kept_raw(out, r, fr.path) if here else fr.path
             kept = local.exists() and (not here or develop.same_file(fr.path, local) or not fr.path.exists())
             if fr.path.exists():
@@ -206,12 +208,13 @@ def scan(card, out, cache=None):
             # path develop.py names in its progress, so a frame can be found by either
             frames.append({"no": fr.no, "name": fr.path.stem, "cr2": str(local if kept else fr.path), "card": str(fr.path),
                            "when": fr.when, "fstop": fr.fstop, "state": state, "jpg": str(jpg),
-                           "developed": jpg.exists(), "kept": kept})
+                           "developed": developed, "kept": kept})
         res["rolls"].append({"number": r.number, "film": r.film, "known": r.film in films,
                              "exposures": r.exposures, "loaded": r.loaded, "rewound": r.rewound,
                              "broken": r.broken, "note": r.note,
                              "dir": str(d), "bytes": size, "frames": frames,
-                             "on_card": here, "src": str(src), "kept_roll": (d / develop.RAW_DIR).is_dir()})
+                             "on_card": here, "src": str(src), "kept_roll": (d / develop.RAW_DIR).is_dir(),
+                             "prints": sources.prints_json(versions)})
 
     seen = set()
     for r in develop.read_rolls(card):
@@ -375,6 +378,7 @@ def delete_plan(card, numbers, out):
         for log in sorted((card / "DCIM").glob(f"*/ROLL_{n:03d}.TXT")):
             add(log, "logs")
         d = develop.roll_dir(out, r)
+        printed = {n for v in develop.print_dirs(d, [], r.film) for n in v.names}      # as any film
         other = {fr.path.stem.upper() for o in rolls.values() if o.number != n for fr in o.frames}
         stems = set()
         for fr in r.frames:
@@ -383,7 +387,7 @@ def delete_plan(card, numbers, out):
             kept = develop.same_file(fr.path, develop.kept_raw(out, r, fr.path))
             if add(fr.path, "raw"):
                 e["kept"] += kept
-                if not kept and not (d / (stem + ".jpg")).exists():
+                if not kept and stem not in printed:
                     e["undeveloped"] += 1
             for ext in (".JPG", ".jpg"):          # RAW+JPEG: the camera's JPEG beside the CR2
                 add(fr.path.with_suffix(ext), "jpegs")

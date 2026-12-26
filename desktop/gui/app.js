@@ -27,6 +27,7 @@ const S = {
   newCard: false,            // a card came in while the rolls on the computer are open
   data: null, films: {}, filmList: [],
   redo: new Set(),           // developed rolls marked "Develop again" (their keys)
+  again: 'new',              // where those go: 'new', a new folder beside the old prints; 'replace', in their place
   thumbs: {},                // file path -> pic: url
   filter: 'todo', where: 'all',
   sel: {},                   // roll's key (rid) -> Set of frame names
@@ -224,6 +225,7 @@ function syncProfiles() {
   for (const k of Object.keys(S.films)) if (isCustom(k)) delete S.films[k];
   for (const p of profilesList()) { const f = profileFilm(p); if (f) S.films[f.key] = f; }
   for (const [n, k] of Object.entries(S.filmOf)) if (isCustom(k) && !S.films[k]) delete S.filmOf[n];
+  rolls().forEach(showPrints);              // a profile's name is in its prints' folder
 }
 const ownFilms = () => profilesList().map((p) => S.films[CUSTOM + p.id]).filter(Boolean);
 // the name a preview is kept by: a profile's with the moment it was last changed, so a change makes new prints
@@ -249,6 +251,31 @@ const origFilm = (r) => S.films[r.film];
 const rollFilmName = (r) => (origFilm(r) ? filmTitle(origFilm(r)) : r.film_title || r.film || t('film.unknownName'));
 // a camera on a cable is only read: nothing is rewound, put back or deleted on it
 const readonly = () => !!(S.data && S.data.readonly) || !!(S.src && S.src.kind === 'camera');
+// what the prints' folder of a film is called by (print_dirs.js), as develop.py is told it (profiles.js filmArgs)
+const filmTag = (f) => (f.custom ? printTag(f.baseKey, f.profile.name) : printTag(f.key));
+// each frame's print as the film the roll is developed as: jpg, developed. With no other film chosen they are the
+// scan's: a roll developed only as another film is developed all the same. mine: developed as this very film, so
+// developing it again asks where to (S.again)
+function showPrints(r) {
+  if (r.rawless || !r.prints) return;
+  const f = rollFilm(r), chosenFilm = !!S.filmOf[rid(r)], tag = f ? filmTag(f) : r.film;
+  for (const fr of r.frames) {
+    if (!fr.scan) fr.scan = { jpg: fr.jpg, developed: fr.developed };
+    const v = printVersion(r.prints, tag, fr.name);
+    fr.mine = !!v;
+    fr.developed = chosenFilm ? fr.mine : fr.scan.developed;
+    fr.jpg = chosenFilm && v ? `${v.dir}${v.dir.includes('\\') ? '\\' : '/'}${fr.name}.jpg` : fr.scan.jpg;
+  }
+}
+// a frame with a print as any film, and all the prints of a roll, every version's
+const printed = (r, name) => (r.prints ? r.prints.some((v) => v.names.includes(name)) : r.frames.some((f) => f.name === name && f.developed));
+const printCount = (r) => (r.prints ? r.prints.reduce((a, v) => a + v.names.length, 0) : r.frames.filter((f) => f.developed).length);
+// the folder of the prints shown, or the roll's when they are in several
+const dirOf = (p) => String(p).replace(/[\\/][^\\/]*$/, '');
+function printsDir(r) {
+  const dirs = new Set(r.frames.filter((f) => f.developed).map((f) => dirOf(f.jpg)));
+  return dirs.size === 1 ? [...dirs][0] : r.dir;
+}
 // a roll with only its prints on the computer (no RAW) is looked at, not developed
 const canDevelop = (r) => !!r && !r.broken && !r.rawless && !!rollFilm(r);
 const usable = (r) => r.frames.filter((f) => f.state === 'ok');
@@ -279,7 +306,7 @@ function autoSelection() {
   const r = curRoll();
   if (r && canDevelop(r) && undeveloped(r).length) S.sel[rid(r)] = new Set(undeveloped(r).map((f) => f.name));
 }
-// a roll is "developed again" (its prints replaced) exactly while a developed frame of it is chosen
+// a roll is "developed again" (S.again: into a new folder, or in place) exactly while a developed frame of it is chosen
 function syncRedo(r) {
   const s = selOf(r);
   if (usable(r).some((f) => f.developed && s.has(f.name))) S.redo.add(rid(r)); else S.redo.delete(rid(r));
@@ -493,7 +520,8 @@ function setData(res, fresh) {
   }
   syncProfiles();
   if (fresh) {
-    S.ev = {}; S.rollEv = {}; S.filmOf = {}; S.focus = null; S.cur = null; S.redo = new Set(); S.where = 'all';
+    S.ev = {}; S.rollEv = {}; S.filmOf = {}; S.focus = null; S.cur = null; S.redo = new Set(); S.again = 'new'; S.where = 'all';
+    rolls().forEach(showPrints);
     // nothing new: every roll rather than an empty list
     S.filter = rolls().some((r) => undeveloped(r).length) ? 'todo' : 'all';
     pickCur();
@@ -810,7 +838,7 @@ function drawNav() {
 function rollStatus(r) {
   const parts = [];
   if (r.manual) parts.push(t('st.manual'));
-  if (r.rawless) parts.push(t('st.rawless'));
+  if (r.rawless) parts.push(...(r.k > 1 ? [t('st.version', { k: r.k })] : []), t('st.rawless'));
   else {
     const u = usable(r).length, d = usable(r).filter((f) => f.developed).length;
     if (r.on_card && r.rewound) parts.push(t('st.rewound'));
@@ -885,14 +913,14 @@ function rollHead(r) {
   if (r.rawless) places.push(place(t('place.rawless'), t('place.rawlessTitle')));
   else if (!r.broken) {
     places.push(place(prints ? (prints >= u ? t('place.dev') : tn('place.nDev', prints)) : t('place.undev'),
-      prints ? t('place.devTitle', { photos: tn('n.devPhoto', prints), dir: r.dir }) : ''));
+      prints ? t('place.devTitle', { photos: tn('n.devPhoto', prints), dir: printsDir(r) }) : ''));
     if (kept || r.on_card) places.push(place(kept >= n ? t('place.raw') : t('place.rawPart', { k: kept, n }), t('place.rawTitle', { k: kept, n, dir: r.dir })));
   }
   if (r.manual) places.push(place(t('place.manual')));
   const devAs = S.filmOf[rid(r)] && dev ? ` <span class="as">→ ${esc(dev.name)}</span>` : '';
   const btns = [];
   if (keepable(r)) btns.push(`<button class="hbtn" data-act="keep-roll" title="${t('keep.title')}">${t('head.keep')}</button>`);
-  if (prints) btns.push(`<button class="hbtn" data-act="open-folder" title="${esc(r.dir)}">${t('openFolder')}</button>`);
+  if (prints) btns.push(`<button class="hbtn" data-act="open-folder" title="${esc(printsDir(r))}">${t('openFolder')}</button>`);
   if (r.manual && has('unloadRoll')) btns.push(`<button class="hbtn" data-act="unload" title="${t('menu.unloadSub')}">${t('menu.unload')}</button>`);
   else if (!readonly() && (r.on_card || prints || kept)) btns.push(`<button class="hbtn" data-act="delete" title="${esc(deleteTitle(r))}">${t('head.delete')}</button>`);
   btns.push(`<button class="hbtn more" data-act="roll-more" aria-haspopup="menu" aria-label="${t('head.more')}" title="${t('head.more')}">⋯</button>`);
@@ -1187,12 +1215,24 @@ function drawTimer() {
   windDial($('#enl-dial', el), secs);
 }
 
+// frames chosen that are developed as this film already: a new version of them, or in place of the old prints
+function againChoice(c) {
+  const list = c.rolls.map((r) => [r, toDevelop(r)]).filter(([, frames]) => frames.some((f) => f.mine));
+  if (!list.length) { S.again = 'new'; return ''; }
+  const [r, frames] = list[0];
+  const dir = base(Object.values(planPrints(base(r.dir), filmTag(rollFilm(r)), r.prints, frames.map((f) => f.name), 'new'))[0]);
+  const hint = S.again === 'replace' ? t('again.replaceHint') : list.length > 1 ? t('again.newHintMany') : t('again.newHint', { dir });
+  return `<fieldset class="again"><legend class="kicker">${t('again.title')}</legend><div class="choice c2">
+      ${['new', 'replace'].map((v) => `<button data-act="again" data-v="${v}" class="${S.again === v ? 'on' : ''}" aria-pressed="${S.again === v}">${t('again.' + v)}</button>`).join('')}</div>
+      <small class="hint">${esc(hint)}</small></fieldset>`;
+}
+
 function drawExpose() {
   const el = $('#expose-wrap');
   if (!el) return;
   const c = chosen();
   const title = c.photos ? (c.todo === c.photos ? tn('expose.title', c.todo, { rolls: tn('n.roll', c.rolls.length) }) : t('expose.titleDone', { n: c.todo, m: c.photos - c.todo, rolls: tn('n.roll', c.rolls.length) })) : t('expose.none');
-  el.innerHTML = `<button class="expose" data-act="expose" ${c.todo ? '' : 'disabled'} title="${esc(title)}">${c.todo ? tn('expose.n', c.todo) : t('expose.pick')}</button>
+  el.innerHTML = `${againChoice(c)}<button class="expose" data-act="expose" ${c.todo ? '' : 'disabled'} title="${esc(title)}">${c.todo ? tn('expose.n', c.todo) : t('expose.pick')}</button>
     ${c.rolls.length > 1 ? `<small class="expose-sub">${esc(tn('expose.fromRolls', c.rolls.length))}</small>` : ''}`;
 }
 
@@ -1248,8 +1288,16 @@ function filmPicker(r, { pick: start = null } = {}) {
   draw();
   const apply = (key) => {
     if (key === orig) delete S.filmOf[rid(r)]; else S.filmOf[rid(r)] = key;
-    // a roll of an unknown film gets its frames chosen when it gets a film
-    if (!selOf(r).size && canDevelop(r) && untouched(r)) S.sel[rid(r)] = new Set(undeveloped(r).map((f) => f.name));
+    showPrints(r);
+    // frames chosen to be developed for the first time are done with when this film has them already
+    if (!S.redo.has(rid(r))) S.sel[rid(r)] = new Set([...selOf(r)].filter((n) => undeveloped(r).some((f) => f.name === n)));
+    // with nothing chosen: the frames developed as another film and not as this one; of a roll never developed (one
+    // of an unknown film that gets a film), all of them
+    if (!selOf(r).size && canDevelop(r)) {
+      const left = undeveloped(r), before = left.filter((f) => printed(r, f.name));
+      S.sel[rid(r)] = new Set((printCount(r) ? before : left).map((f) => f.name));
+    }
+    syncRedo(r);
     m.close();
     enlargerScreen();
   };
@@ -1500,7 +1548,7 @@ function rollMenu(r) {
     const left = u.length - kept;
     items.push([t('menu.keepRaw'), left ? t('menu.keepRawSub', { files: tn('n.file', left), size: bytes(r.bytes * left / Math.max(1, u.length)) }) : t('menu.keepRawAll'), () => keepRoll(r), { off: !left }]);
   }
-  items.push([t('openFolder'), prints ? `${tilde(r.dir)} · ${tn('n.devPhoto', prints)}` : t('menu.noPrints'), () => window.dr.openPath(r.dir), { off: !prints }]);
+  items.push([t('openFolder'), prints ? `${tilde(printsDir(r))} · ${tn('n.devPhoto', prints)}` : t('menu.noPrints'), () => window.dr.openPath(printsDir(r)), { off: !prints }]);
   if (!r.broken && !r.rawless) {
     const f = rollFilm(r);
     items.push([t('menu.film'), t('menu.filmSub', { film: f ? f.name : r.film }), () => filmPicker(r), { off: !u.length }]);
@@ -1614,24 +1662,27 @@ window.dr.onKeep((o) => {
 // taking a roll off the computer: its RAW copies only, or the whole folder with the prints; into the trash
 function computerDeleteModal(r) {
   const nn = nn3(r.number);
-  const kept = r.frames.filter((f) => f.kept).length, prints = r.frames.filter((f) => f.developed).length;
+  const kept = r.frames.filter((f) => f.kept).length, prints = printCount(r);
   const fromKept = !r.on_card;
+  // of a roll with only its prints, one version: the others stay
+  const one = r.rawless && r.beside;
   let what = kept ? 'raw' : 'all';
   const choice = (k, title, sub, off) => `<label class="choice-row ${off ? 'off' : ''}"><input type="radio" name="what" value="${k}" ${k === what ? 'checked' : ''} ${off ? 'disabled' : ''}>
     <span><b>${title}</b><small>${sub}</small></span></label>`;
   const m = modal(`<h2>${t('cdel.title', { nn })}</h2>
     <p class="muted">${t('cdel.in', { dir: esc(tilde(r.dir)) })}</p>
     ${choice('raw', t('cdel.raw'), kept ? t('cdel.rawSub', { files: tn('n.rawFile', kept) }) + (fromKept ? t('cdel.rawSubKept') : '') : t('cdel.noRaw'), !kept)}
-    ${choice('all', t('wholeRoll'), t('cdel.allSub', { photos: tn('n.photo', prints), copies: kept ? t('cdel.and', { copies: tn('n.rawCopy', kept) }) : '' }), false)}
+    ${choice('all', one ? t('cdel.version') : t('wholeRoll'), t(one ? 'cdel.versionSub' : 'cdel.allSub', { photos: tn('n.photo', prints), copies: kept ? t('cdel.and', { copies: tn('n.rawCopy', kept) }) : '' }), false)}
     <p class="small muted">${t('cdel.total')}</p>
     ${dlgFoot(t('cdel.go'), 'danger')}`, 'del-dlg', { alert: true });
   m.root.addEventListener('change', (e) => { if (e.target.name === 'what') what = e.target.value; });
   onGo(m, async () => {
-    const res = await window.dr.trashRoll(r.dir, S.settings.out, what);
+    // the prints right in the roll's folder go one by one: the other versions' folders are beside them
+    const res = await window.dr.trashRoll(r.dir, S.settings.out, one && !r.k ? 'prints' : what);
     m.close();
     if (res.error === 'busy') toast(t('busy.copy'));
     else if (res.error) toast(t('cdel.failed', { nn }), 5000);
-    else toast(what === 'raw' ? t('cdel.rawDone', { nn }) : t('cdel.allDone', { nn }), 5000);
+    else toast(t(what === 'raw' ? 'cdel.rawDone' : one ? 'cdel.versionDone' : 'cdel.allDone', { nn }), 5000);
     await rescan();
   });
 }
@@ -1970,17 +2021,19 @@ function startDeveloping() {
     }
     // roll: the number develop.py takes; id: the roll's key here; dir: its folder, which picks it out from another
     // roll of the same number (develop.py --roll-dir)
-    const j = { roll: r.number, id: rid(r), frameEv: frameEvs, only: [...selOf(r)], dir: r.dir, force: S.redo.has(rid(r)), src: r.src, expect: toDevelop(r) };
+    const j = { roll: r.number, id: rid(r), frameEv: frameEvs, only: [...selOf(r)], dir: r.dir, force: S.redo.has(rid(r)), replace: S.again === 'replace', src: r.src, expect: toDevelop(r) };
     if (S.filmOf[rid(r)]) j.film = S.filmOf[rid(r)];
     if (newApi && rev) j.ev = round2(rev);
     return j;
   }).filter((j) => j.expect.length);
   if (!jobs.length) { toast(t('dev.nothing')); return; }
   for (const j of jobs) if (j.force) { S.redo.delete(j.id); S.sel[j.id] = new Set(); }
+  const again = S.again;
+  S.again = 'new';                          // replacing is chosen anew each time
   const speed = SPEEDS.includes(st.speed) ? st.speed : 'medium';
   const settings = { ...st, speed, jobs: jobsFor(speed), contactSheet: !!st.contactSheet };
   S.dev = {
-    jobs, k: 0, total: jobs.reduce((a, j) => a + j.expect.length, 0), started: {}, runs: {}, sheets: {}, sheetErrors: [], half: !!st.half,
+    jobs, again, k: 0, total: jobs.reduce((a, j) => a + j.expect.length, 0), started: {}, runs: {}, sheets: {}, sheetErrors: [], half: !!st.half,
     done: [], failed: 0, t0: Date.now(), tFrame: Date.now(), secs: [], finished: false, stopped: false, errors: [], jobsN: settings.jobs,
   };
   S.busy = 'develop';
@@ -2249,6 +2302,8 @@ function litScreen() {
     const prints = ok.filter((d) => d.id === j.id);
     if (prints.length) byRoll.push({ j, prints });
   }
+  // the folder the roll's prints went to, or the roll's when they are in several (replaced where each was)
+  const where = (b) => { const dirs = new Set(b.prints.map((d) => dirOf(d.jpg))); return dirs.size === 1 ? [...dirs][0] : b.j.dir; };
   let cur = 0;
   const secs = ((D.t1 || Date.now()) - D.t0) / 1000;
   // each print's size as develop.py made it (its frame event), in pixels
@@ -2274,8 +2329,8 @@ function litScreen() {
         <div class="contact-hdr">${esc(t('lit.sheet', { nn: nn3(b.j.roll), film: (f ? f.name : '').toUpperCase(), k: b.prints.length, m: r ? r.exposures : '?', date: r ? day(r.loaded, { year: true }) : '' }))}</div>
         <div class="contact-grid">${b.prints.map((d) => `<img src="${S.thumbs[d.jpg] || ''}" data-thumb="${esc(d.jpg)}" data-jpg="${esc(d.jpg)}" alt="" title="${esc(base(d.jpg))}">`).join('')}</div>
         <div class="small muted">${sheetPath ? t('lit.sheetSaved') : D.contactAsked ? (D.sheetErrors.length ? t('lit.sheetFailed') : D.stopped ? t('lit.sheetLater') : t('lit.sheetNotSaved')) : t('lit.sheetOff')}</div></div>
-      <div class="lit-where">${t('lit.where')}<br><span class="mono">${esc(tilde(b.j.dir))}</span></div>
-      <button class="btn ghost wide" data-open="${esc(b.j.dir)}">${t('openFolder')}</button>
+      <div class="lit-where">${t('lit.where')}<br><span class="mono">${esc(tilde(where(b)))}</span></div>
+      <button class="btn ghost wide" data-open="${esc(where(b))}">${t('openFolder')}</button>
       ${sheetPath ? `<button class="btn ghost wide" data-open="${esc(sheetPath)}">${t('lit.openSheet')}</button>` : ''}` : '';
     app.innerHTML = `<section class="screen lit">
       <main class="lit-main">${main}<div class="lit-bottom">${stopNote}${fails}</div></main>
@@ -2301,6 +2356,9 @@ function litScreen() {
         const fr = r && r.frames.find((x) => x.cr2 === d.cr2 || x.card === d.cr2 || (d.jpg && x.jpg === d.jpg));
         if (fr) selOf(r).add(fr.name);
       }
+      // developed again, as they were asked: a new version goes on into the folder just made
+      for (const r of rolls()) syncRedo(r);
+      S.again = D.again;
       S.dev = null;
       startDeveloping();
       return;
@@ -2406,6 +2464,7 @@ function bindCommon() {
         localStorage.setItem('thumbSize', S.thumbSize);
         drawMain();
         break;
+      case 'again': S.again = b.dataset.v; drawExpose(); break;
       case 'ev': if (r && S.focus) nudgeEv(r, S.focus.name, +b.dataset.d); break;
       case 'ev-reset': if (r && S.focus) { setFrameEv(r, S.focus.name, 0); afterEv(r, [S.focus.name]); } break;
       case 'roll-ev-open': S.ui.rollEv = !S.ui.rollEv; drawPaper(); break;
@@ -2425,7 +2484,7 @@ function bindCommon() {
       case 'extra': { const k = b.dataset.k; S.settings[k] = !S.settings[k]; saveSettings(); drawPaper(); drawEaselCap(); break; }
       case 'expose': startDeveloping(); break;
       case 'keep-roll': if (r) keepRoll(r); break;
-      case 'open-folder': if (r) window.dr.openPath(r.dir); break;
+      case 'open-folder': if (r) window.dr.openPath(printsDir(r)); break;
       case 'unload': if (r) unloadRoll(r); break;
       case 'delete':
         if (!r) break;

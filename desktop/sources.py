@@ -228,22 +228,36 @@ def manual_numbers(rolls_dir):
     return nums
 
 
+def shown_print(d, versions, film, name):
+    """(path, developed): the print of a frame the window shows while no other film is chosen for the roll: the
+    newest as the roll's own film, else the last one as any film; with none, where it would go."""
+    p = develop.frame_print(versions, film, name, any_film=True)
+    return (p, True) if p else (Path(d) / develop.print_dir_name(Path(d).name, film, 1) / f"{name}.jpg", False)
+
+
+def prints_json(versions):
+    """The versions of a roll's prints for the window, the oldest first (gui/print_dirs.js)."""
+    return [{"dir": str(v.path), "tag": v.tag, "k": v.k, "names": sorted(v.names)} for v in versions]
+
+
 def roll_entry(r, src, out, here, films=(), manual=False):
     """A roll as scan() gives it to the window (gui_api.scan's add, for the rolls this file makes)."""
     d = develop.roll_dir(Path(out), r)
+    versions = develop.print_dirs(d, develop.load_films()[0]["films"], r.film)
     frames, size = [], 0
     for fr in r.frames:
         p = Path(fr.path)
         exists = p.exists()
         if exists:
             size += p.stat().st_size
-        jpg = d / (p.stem + ".jpg")
+        jpg, developed = shown_print(d, versions, r.film, p.stem)
         frames.append({"no": fr.no, "name": p.stem, "cr2": str(p.resolve() if exists else p), "card": str(p),
                        "when": fr.when, "fstop": fr.fstop, "state": "ok" if exists else "missing", "jpg": str(jpg),
-                       "developed": jpg.exists(), "kept": False})
+                       "developed": developed, "kept": False})
     e = {"number": r.number, "film": r.film, "known": r.film in films,
          "exposures": r.exposures, "loaded": r.loaded, "rewound": True, "broken": False, "note": "",
-         "dir": str(d), "bytes": size, "frames": frames, "on_card": here, "src": str(src), "kept_roll": False}
+         "dir": str(d), "bytes": size, "frames": frames, "on_card": here, "src": str(src), "kept_roll": False,
+         "prints": prints_json(versions)}
     if manual:
         e.update(manual=True, id=r.number, developed_all=bool(frames) and all(f["developed"] for f in frames))
     return e
@@ -406,15 +420,7 @@ def jpegs_info(paths, cache=None):
     return out
 
 
-def film_by_title(desc, film_list):
-    """The film whose title (BRAND Name, as develop.py writes it) the description is, or None."""
-    d = " ".join(desc.split()).casefold()
-    if not d:
-        return None
-    for f in film_list:
-        if f"{f['brand']} {f['name']}".casefold() == d:
-            return f["key"]
-    return None
+film_by_title = develop.film_by_title
 
 
 def _prints(d):
@@ -434,7 +440,8 @@ def computer_roll_dirs(out):
     for d in sorted(out.iterdir()):
         if not ROLL_DIR.fullmatch(d.name) or not d.is_dir():
             continue
-        if any((d / develop.RAW_DIR).glob("ROLL_[0-9][0-9][0-9]*.TXT")) or _prints(d):
+        if any((d / develop.RAW_DIR).glob("ROLL_[0-9][0-9][0-9]*.TXT")) or _prints(d) or \
+                any(_prints(x) for x, _, _ in develop.print_subdirs(d)):
             dirs.append(d)
     return dirs
 
@@ -442,37 +449,43 @@ def computer_roll_dirs(out):
 def rawless_rolls(out, film_list, skip=(), cache=None):
     """The rolls in the photos folder with prints and no kept RAWs (no log): number and day from the folder's
     name, the film from the prints' EXIF description, a frame for each print in the order they were shot.
-    They are for looking at only (rawless: true): there is nothing to develop again."""
+    They are for looking at only (rawless: true): there is nothing to develop again. Each version of the prints
+    (develop.print_dirs) is a roll of its own here, with its folder as dir and its number as k (0: right in the
+    roll's folder); beside: the roll has other versions too."""
     skip = {_norm(s) for s in skip}
     known = {f["key"] for f in film_list}
     rolls = []
     for d in computer_roll_dirs(out):
         if _norm(d) in skip or any((d / develop.RAW_DIR).glob("ROLL_[0-9][0-9][0-9]*.TXT")):
             continue
-        prints = _prints(d)
-        if not prints:
-            continue
-        info = jpegs_info(prints, cache)
         m = ROLL_DIR.fullmatch(d.name)
-        descs = [info.get(str(p), {}).get("desc", "") for p in prints]
-        desc = next((x for x in descs if x), "")
-        film = film_by_title(desc, film_list) or ""
-        order = sorted(prints, key=lambda p: (info.get(str(p), {}).get("when") or "9", p.name))
-        frames, size = [], 0
-        for i, p in enumerate(order, 1):
-            x = info.get(str(p), {})
-            try:
-                size += p.stat().st_size
-            except OSError:
-                pass
-            frames.append({"no": i, "name": p.stem, "cr2": str(p), "card": str(p), "when": x.get("when", ""),
-                           "fstop": x.get("fstop", ""), "state": "ok", "jpg": str(p), "developed": True,
-                           "kept": False, "raw": False, "shutter": x.get("shutter", ""), "iso": x.get("iso")})
-        rolls.append({"number": int(m.group(1)), "film": film, "film_title": desc, "known": film in known,
-                      "exposures": len(frames), "loaded": m.group(2), "rewound": True, "broken": False, "note": "",
-                      "dir": str(d), "bytes": size, "frames": frames, "on_card": False, "src": str(out),
-                      "kept_roll": False, "rawless": True})
+        found = [v for v in [(d, "", 0), *develop.print_subdirs(d)] if _prints(v[0])]
+        for x, tag, k in found:
+            rolls.append({**_rawless(x, m, tag, film_list, known, out, cache), "k": k, "beside": len(found) > 1})
     return rolls
+
+
+def _rawless(d, m, tag, film_list, known, out, cache):
+    """One version of a roll's prints as a roll to look at (rawless_rolls). m: the roll's folder name, matched."""
+    prints = _prints(d)
+    info = jpegs_info(prints, cache)
+    desc = next((x for p in prints if (x := info.get(str(p), {}).get("desc", ""))), "")
+    film = film_by_title(desc, film_list) or (tag.split("_")[0] if tag.split("_")[0] in known else "")
+    order = sorted(prints, key=lambda p: (info.get(str(p), {}).get("when") or "9", p.name))
+    frames, size = [], 0
+    for i, p in enumerate(order, 1):
+        x = info.get(str(p), {})
+        try:
+            size += p.stat().st_size
+        except OSError:
+            pass
+        frames.append({"no": i, "name": p.stem, "cr2": str(p), "card": str(p), "when": x.get("when", ""),
+                       "fstop": x.get("fstop", ""), "state": "ok", "jpg": str(p), "developed": True,
+                       "kept": False, "raw": False, "shutter": x.get("shutter", ""), "iso": x.get("iso")})
+    return {"number": int(m.group(1)), "film": film, "film_title": desc, "known": film in known,
+            "exposures": len(frames), "loaded": m.group(2), "rewound": True, "broken": False, "note": "",
+            "dir": str(d), "bytes": size, "frames": frames, "on_card": False, "src": str(out),
+            "kept_roll": False, "rawless": True}
 
 
 # ------------------------------------------------------------------ cameras on a USB cable (cameras.py)

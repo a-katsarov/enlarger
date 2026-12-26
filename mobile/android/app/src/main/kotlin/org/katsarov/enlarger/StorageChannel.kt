@@ -150,7 +150,7 @@ class StorageChannel(private val activity: Activity, messenger: BinaryMessenger)
             "copyToLocal" -> copyToLocal(tree(), path(), call.argument<String>("dest")!!)
             "freeBytes" -> try { StatFs(call.argument<String>("path")!!).availableBytes } catch (_: Exception) { null }
             "publishImage" -> publishImage(call.argument<String>("dir")!!, call.argument<String>("name")!!, call.argument<String>("src")!!)
-            "trashImages" -> trashImages(call.argument<String>("dir")!!)
+            "trashImages" -> trashImages(call.argument<String>("dir")!!, call.argument<Boolean>("deep") == true)
             "legacyRolls" -> legacyRolls(call.argument<String>("from")!!)
             "askToMove" -> askToMove(call.argument<String>("from")!!)
             "moveRoll" -> moveRoll(call.argument<String>("from")!!, call.argument<String>("to")!!, call.argument<String>("dir")!!)
@@ -748,13 +748,15 @@ class StorageChannel(private val activity: Activity, messenger: BinaryMessenger)
         return mapOf("moved" to moved, "left" to left)
     }
 
-    /** The images of a Pictures/... folder into the gallery's trash (Android 11+), or deleted. */
-    private fun trashImages(dir: String): Map<String, Any?> {
+    /** The images of a Pictures/... folder ([deep]: and of the folders in it, a roll's films) into the gallery's trash
+     *  (Android 11+), or deleted. */
+    private fun trashImages(dir: String, deep: Boolean): Map<String, Any?> {
         val rel = dir.trimEnd('/') + "/"
         if (Build.VERSION.SDK_INT < 29) {
             val folder = File(Environment.getExternalStorageDirectory(), rel)
             var deleted = 0
-            folder.listFiles()?.filter { it.isFile && it.name.lowercase().endsWith(".jpg") }?.forEach {
+            folder.walkTopDown().maxDepth(if (deep) Int.MAX_VALUE else 1)
+                .filter { it.isFile && it.name.lowercase().endsWith(".jpg") }.toList().forEach {
                 if (it.delete()) {
                     deleted++
                     MediaScannerConnection.scanFile(ctx, arrayOf(it.absolutePath), null, null)
@@ -764,8 +766,14 @@ class StorageChannel(private val activity: Activity, messenger: BinaryMessenger)
         }
         val coll = picturesCollection()
         val uris = ArrayList<Uri>()
-        resolver.query(coll, arrayOf(MediaStore.MediaColumns._ID), "${MediaStore.MediaColumns.RELATIVE_PATH}=?", arrayOf(rel), null)?.use {
-            while (it.moveToNext()) uris.add(ContentUris.withAppendedId(coll, it.getLong(0)))
+        // LIKE takes the "_" of a profile's folder for any letter: what it finds is checked again
+        resolver.query(coll, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.RELATIVE_PATH),
+            "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?", arrayOf(if (deep) "$rel%" else rel), null)?.use {
+            while (it.moveToNext()) {
+                val at = it.getString(1) ?: continue
+                val here = if (deep) at.startsWith(rel) else at == rel
+                if (here) uris.add(ContentUris.withAppendedId(coll, it.getLong(0)))
+            }
         }
         var trashed = 0
         var deleted = 0

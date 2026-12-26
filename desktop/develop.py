@@ -13,7 +13,9 @@
     ./develop.sh --card ~/Photos/M-Film   develop again from those copies, without the card
     ./develop.sh --ev 1 --frame-ev IMG_8893=-0.5   the roll a stop brighter, that frame half a stop less (+0.5)
     ./develop.sh --speed fast             frames at a time from the CPUs and the free memory (light, medium, fast)
-    ./develop.sh --contact-sheet          and one JPEG with every print of the roll, NNN-YYYY-MM-DD-contact.jpg
+    ./develop.sh --contact-sheet          and one JPEG with every print of the roll, beside the prints
+    ./develop.sh --roll 1 --force         the roll again, into a new folder beside the old prints
+    ./develop.sh --roll 1 --replace       the roll again, in place of the old prints
     ./develop.sh --film portra400 --lut my.cube --lut-input logc3   a .cube LUT in place of the film's colours
     ./develop.sh --film portra400 --grain-size 1.5 --halation 0.5   an own profile: the film's grain, halation,
                                           softness and white balance changed (the film itself never is)
@@ -21,8 +23,11 @@
                                           other is started (the window's "Stop after this frame")
 
 Each roll goes into its own folder, NNN-YYYY-MM-DD (the roll's number on the
-card and the day it was loaded), one JPEG a frame named as the camera named
-the RAW. A frame already developed is left alone unless --force. The card is
+card and the day it was loaded), and in it into a folder for the film it is
+developed as, NNN-YYYY-MM-DD-portra400: one JPEG a frame named as the camera
+named the RAW. Another film gets a folder of its own, and the same film again
+(--force) a new one, -2 and on, so no print is written over (but by --replace).
+A frame already developed as the film is left alone without --force. The card is
 only read. A frame whose RAW was kept (NNN-YYYY-MM-DD/RAW/) is read from the copy.
 """
 
@@ -190,7 +195,7 @@ def _print_time(p):
         return None
 
 
-_HOLDS = {}                     # (folder, roll_key, the folder's time of change) -> holds()'s answer
+_HOLDS = {}                     # (folder, roll_key, its and its prints' folders' times of change) -> holds()'s answer
 
 
 def holds(d, roll):
@@ -203,7 +208,8 @@ def holds(d, roll):
         another time (a new card counts IMG_0001 again too), are another roll's."""
     d = Path(d)
     try:
-        key = (str(d), roll_key(roll), d.stat().st_mtime_ns)
+        inside = print_subdirs(d)
+        key = (str(d), roll_key(roll), d.stat().st_mtime_ns, tuple(x[0].stat().st_mtime_ns for x in inside))
     except OSError:
         return None
     if key in _HOLDS:
@@ -221,7 +227,8 @@ def holds(d, roll):
     if ans is None and loaded and roll.loaded:
         ans = roll.loaded in loaded
     if ans is None:
-        prints = {p.stem: p for p in d.glob("*.jpg") if not is_contact_sheet(p.name)}
+        prints = {p.stem: p for x in [d, *(x[0] for x in inside)] for p in x.glob("*.jpg")
+                  if not is_contact_sheet(p.name)}
         if prints:
             mine = [(fr, prints[fr.path.stem]) for fr in roll.frames if fr.path.stem in prints]
             ans = False
@@ -282,6 +289,165 @@ def same_dir(a, b):
         return Path(a).resolve() == Path(b).resolve()
     except OSError:
         return False
+
+
+# ------------------------------------------------------------------ the prints' folders
+#
+# A roll's folder holds one folder of prints for each time it was developed, named after the roll and the film, so
+# neither another film nor the same film again writes over the prints already there (the owner's decision of
+# 26.12.2026):
+#
+#     001-2026-12-05/RAW/                          the kept RAWs, once for all of them
+#     001-2026-12-05/001-2026-12-05-portra400/     the first time
+#     001-2026-12-05/001-2026-12-05-portra400-2/   the same film again: a new version
+#     001-2026-12-05/001-2026-12-05-hp5/           another film
+#
+# The whole name again, not the film alone: a phone's gallery shows a folder by its last name only. Prints right in
+# the roll's folder are from the versions of Enlarger before this: they are read as the first version of the film
+# their EXIF names, and never moved. The window (gui/print_dirs.js) and the phone (mobile/lib/domain/print_dirs.dart)
+# have the same rules; tests/print_dirs.json holds the cases all three are tested on.
+
+PRINT_TAG_MAX = 40
+
+
+def print_tag(film, profile="", lut=None):
+    """What a print folder's name says after the roll's: the film's key; for an own profile (or an own LUT without
+    one) its name too, in lower case with _ for all but letters and digits: portra400_my_warm. Never a "-", which
+    only comes before the version's number."""
+    name = profile or (Path(lut).stem if lut else "")
+    if not name:
+        return film
+    slug = re.sub(r"[\W_]+", "_", name.lower()).strip("_")[:PRINT_TAG_MAX].strip("_")
+    return f"{film}_{slug or 'own'}"
+
+
+def print_dir_name(roll_name, tag, k):
+    return f"{roll_name}-{tag}" if k <= 1 else f"{roll_name}-{tag}-{k}"
+
+
+def parse_print_dir(roll_name, name):
+    """(tag, version) of a folder of prints in the roll's folder roll_name, or None when name is not one."""
+    if not name.startswith(roll_name + "-"):
+        return None
+    # not a number alone: 001-2026-12-05-2 is another roll of that number and day
+    m = re.fullmatch(r"(?![0-9]+(?:-|\Z))(\w+)(?:-([2-9]|[1-9][0-9]+))?", name[len(roll_name) + 1:])
+    return (m.group(1), int(m.group(2) or 1)) if m else None
+
+
+def print_subdirs(d):
+    """[(folder, tag, version)] of the prints' folders in the roll's folder d, the oldest version first."""
+    try:
+        found = [(p, *t) for p in Path(d).iterdir() if (t := parse_print_dir(Path(d).name, p.name)) and p.is_dir()]
+    except OSError:
+        return []
+    return sorted(found, key=lambda x: (x[2], x[1]))
+
+
+@dataclass
+class PrintDir:
+    """One version of a roll's prints: its folder, the film's tag, its number (0: prints right in the roll's folder),
+    and the names (without .jpg) of the prints in it."""
+    path: Path
+    tag: str
+    k: int
+    names: set
+
+
+_TITLES = {}                    # (a print, its time of change) -> the film its EXIF names
+
+
+def _print_title(p):
+    """The film's title in a print's EXIF description, or ""."""
+    try:
+        key = (str(p), p.stat().st_mtime_ns)
+        if key not in _TITLES:
+            from PIL import Image
+            with Image.open(p) as im:
+                _TITLES[key] = str(im.getexif().get(0x010E) or "").strip("\x00 ").strip()
+        return _TITLES[key]
+    except Exception:
+        return ""
+
+
+def film_by_title(desc, film_list):
+    """The film whose title (BRAND Name, as develop.py writes it) the description is, or None."""
+    d = " ".join(desc.split()).casefold()
+    if not d:
+        return None
+    for f in film_list:
+        if f"{f['brand']} {f['name']}".casefold() == d:
+            return f["key"]
+    return None
+
+
+def print_dirs(d, film_list, own):
+    """The versions of the prints in the roll's folder d, the oldest first (PrintDir). Prints right in d count as
+    version 0 of the film their EXIF names: own, the roll's film, when it names none, and "" (some other film) when
+    it names one that is not in film_list (a profile of the phone's)."""
+    d = Path(d)
+
+    def prints(x):
+        try:
+            return [p for p in x.glob("*.jpg") if not is_contact_sheet(p.name)]
+        except OSError:
+            return []
+
+    flat = {}
+    for p in prints(d):
+        title = _print_title(p)
+        flat.setdefault((film_by_title(title, film_list) or "") if title else own, set()).add(p.stem)
+    return [PrintDir(d, tag, 0, names) for tag, names in sorted(flat.items())] + \
+        [PrintDir(p, tag, k, {x.stem for x in prints(p)}) for p, tag, k in print_subdirs(d)]
+
+
+def frame_print(versions, tag, name, any_film=False):
+    """The newest print of the frame name as the film of tag, or None. any_film: when there is none, the one made
+    last as any film: a roll developed only as another film is developed all the same."""
+    mine = [v for v in versions if v.tag == tag and name in v.names]
+    if mine:
+        return max(mine, key=lambda v: v.k).path / f"{name}.jpg"
+    rest = [v.path / f"{name}.jpg" for v in versions if name in v.names] if any_film else []
+
+    def when(p):
+        try:
+            return p.stat().st_mtime_ns
+        except OSError:
+            return 0
+    return max(rest, key=when) if rest else None
+
+
+def main_version(versions, tag):
+    """The version most of the roll is in (the newest of equal ones): where its frames not developed yet go."""
+    return max((v for v in versions if v.tag == tag), key=lambda v: (len(v.names), v.k), default=None)
+
+
+def plan_prints(d, tag, versions, names, mode="skip", any_film=False):
+    """Where the print of each frame of names goes: {name: folder}, without the frames not to be developed.
+      skip     a frame already developed as this film is left out (any_film: as any film); the others go to the
+               main version, or to a first one
+      new      a new version for all of names when one of them is already developed as this film. The newest
+               version is taken when it has none of them, so a stopped run, or corrections made one by one, make
+               one version, not many; no print is ever written over
+      replace  each frame in place of its newest print
+    """
+    d = Path(d)
+    mine = [v for v in versions if v.tag == tag]
+    has = {n: max((v for v in mine if n in v.names), key=lambda v: v.k, default=None) for n in names}
+    main = main_version(versions, tag)
+    first = main.path if main else d / print_dir_name(d.name, tag, 1)
+    if mode == "new" and any(has.values()):
+        last = max(mine, key=lambda v: v.k)
+        dst = d / print_dir_name(d.name, tag, last.k + 1) if last.names & set(names) else last.path
+        return {n: dst for n in names}
+    out = {}
+    for n in names:
+        if has[n] is None:
+            if mode == "skip" and any_film and any(n in v.names for v in versions):
+                continue
+            out[n] = first
+        elif mode == "replace":
+            out[n] = has[n].path
+    return out
 
 
 def kept_raw(out, roll, cr2):
@@ -472,7 +638,7 @@ def add_profile_args(ap):
     ap.add_argument("--no-grain", action="store_true", help="no grain at all")
     ap.add_argument("--film-wb", action="store_true",
                     help="the film's white balance in place of the camera's (a roll loaded by hand always has it)")
-    ap.add_argument("--profile-name", metavar="NAME", help="the own profile's name, for the contact sheet")
+    ap.add_argument("--profile-name", metavar="NAME", help="the own profile's name, for the prints' folder and the contact sheet")
 
 
 def profile_adjust(a, ap=None):
@@ -508,8 +674,8 @@ def roll_profile(film, lut, adjust, by_hand=False):
 # ------------------------------------------------------------------ the contact sheet
 #
 # One JPEG with every print of the roll, small, numbered as the frames, with a line naming the roll, the film
-# and the day, beside the prints: NNN-YYYY-MM-DD/NNN-YYYY-MM-DD-contact.jpg. Its name keeps it apart from the
-# prints, which are named as the camera named the RAWs (is_contact_sheet).
+# and the day, beside the prints and named as their folder: NNN-YYYY-MM-DD-portra400-contact.jpg. Its name keeps it
+# apart from the prints, which are named as the camera named the RAWs (is_contact_sheet).
 
 CONTACT_COLS = 6                # a strip of 35 mm film is cut in sixes
 CONTACT_CELL = (400, 267)       # each print fits in 3:2, upright ones too
@@ -523,7 +689,11 @@ def contact_sheet_path(d):
 
 def is_contact_sheet(name):
     n = Path(name).name
-    return n.endswith("-contact.jpg") and ROLL_DIR_NAME.fullmatch(n[:-len("-contact.jpg")]) is not None
+    if not n.endswith("-contact.jpg"):
+        return False
+    n = n[:-len("-contact.jpg")]
+    return ROLL_DIR_NAME.fullmatch(n) is not None or any(
+        ROLL_DIR_NAME.fullmatch(n[:i]) and parse_print_dir(n[:i], n) for i, c in enumerate(n) if c == "-")
 
 
 # a font with Cyrillic for the caption (a profile's name can be Bulgarian; Pillow's own font has Latin only): the
@@ -692,7 +862,10 @@ def main(argv=None):
                     help="only the roll whose prints go into a folder named as DIR (NNN-YYYY-MM-DD): one roll of a "
                          "number that is in the photos folder more than once (can be given more than once)")
     ap.add_argument("--film", help="develop as this film stock instead of the one the roll was shot on")
-    ap.add_argument("--force", action="store_true", help="develop frames again that are already developed")
+    ap.add_argument("--force", action="store_true",
+                    help="develop frames again that are already developed as this film: into a new folder beside the "
+                         "old prints (NNN-YYYY-MM-DD-FILM-2)")
+    ap.add_argument("--replace", action="store_true", help="as --force, but in place of the old prints")
     ap.add_argument("--jobs", type=int, default=3, help="frames at a time (each takes about 1.5 GB of memory; default 3)")
     ap.add_argument("--speed", choices=SPEEDS,
                     help="in place of --jobs: frames at a time worked out from the CPUs and the free memory; "
@@ -715,8 +888,8 @@ def main(argv=None):
     ap.add_argument("--keep-raw", action="store_true",
                     help="keep a copy of each RAW and the roll's log in the roll's folder (NNN-YYYY-MM-DD/RAW/)")
     ap.add_argument("--contact-sheet", action="store_true",
-                    help="and one JPEG of the roll's prints, numbered, with its film and day "
-                         "(NNN-YYYY-MM-DD/NNN-YYYY-MM-DD-contact.jpg)")
+                    help="and one JPEG of the roll's prints, numbered, with its film and day, beside the prints "
+                         "(NNN-YYYY-MM-DD-FILM-contact.jpg)")
     add_profile_args(ap)
     ap.add_argument("--json", action="store_true", help="say what happens as JSON lines, for the window (gui/)")
     ap.add_argument("--stdin-control", action="store_true",
@@ -770,7 +943,7 @@ def main(argv=None):
     keep = a.keep_raw and on_card               # read from the copies already: nothing to keep
     say(f"{'card' if on_card else 'kept RAWs in'} {card}, M-Film films {data.get('mfilm_version', '?')}, into {a.out}")
     work = []
-    sheets = []                                 # (roll, its folder, the sheet's caption)
+    sheets = []                                 # (roll, the prints' folder, the sheet's caption)
     roll_film = {}                              # the roll's place in rolls -> (its film, loaded by hand)
     for k, r in enumerate(rolls):
         key = a.film or r.film
@@ -788,7 +961,7 @@ def main(argv=None):
             continue
         roll_film[k] = (film, r.by_hand)
         d.mkdir(parents=True, exist_ok=True)
-        todo = 0
+        able = []
         for fr in r.frames:
             local = kept_raw(a.out, r, fr.path) if on_card else None
             if not fr.path.exists() and not (local and local.exists()):
@@ -798,14 +971,21 @@ def main(argv=None):
                 continue
             if a.only and fr.path.stem not in a.only and fr.path.stem.replace("_MG_", "IMG_") not in a.only:
                 continue
-            jpg = d / (fr.path.stem + ".jpg")
-            if jpg.exists() and not a.force:
+            able.append((fr, local))
+        # each frame's folder (plan_prints). With no --film a roll developed as another film before is developed
+        tag = print_tag(key, a.profile_name, a.lut)
+        had = print_dirs(d, data["films"], r.film)
+        where = plan_prints(d, tag, had, [fr.path.stem for fr, _ in able],
+                            "replace" if a.replace else "new" if a.force else "skip", any_film=not a.film)
+        for fr, local in able:
+            if fr.path.stem not in where:
                 continue
+            jpg = where[fr.path.stem] / (fr.path.stem + ".jpg")
+            jpg.parent.mkdir(parents=True, exist_ok=True)
             fe = frame_ev.get(fr.path.stem.replace("_MG_", "IMG_"), 0.0)
             ev = round(a.ev + fe, 4) if fe else a.ev      # the effective correction: the roll's and the frame's
             work.append((r.number, fr.no, fr.path, jpg, film, fr.when, local, ev, k))
-            todo += 1
-        if keep and todo:
+        if keep and where:
             keep_logs(card, a.out, r)
         if a.contact_sheet:
             name = f"{film['brand']} {film['name']}"
@@ -814,7 +994,9 @@ def main(argv=None):
             elif a.lut:
                 name += f"  ·  LUT {Path(a.lut).stem}"
             caption = f"{d.name[:3]}  ·  {name}  ·  {d.name[4:14]}"      # the day, without a -2
-            sheets.append((r, d, caption))
+            # one for each folder the prints go to; with nothing to develop, the main version's again
+            into = sorted(set(where.values())) or [v.path for v in [main_version(had, tag)] if v]
+            sheets += [(r, x, caption) for x in into]
     if a.list:
         return 0
 

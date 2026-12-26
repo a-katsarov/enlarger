@@ -307,9 +307,11 @@ def test_scan_mfilm_card_unchanged(tmp_path, monkeypatch):
     assert res["card"] == str(card) and res["cards"] == [str(card)]
     assert [r["number"] for r in res["rolls"]] == [2] and not res["rolls"][0].get("manual")
     assert [f["name"] for f in res["unrolled"][0]["files"]] == ["IMG_0003.CR2"]
-    # the rest is scan()'s own answer (cards: there, of the real computer, develop.find_cards)
+    # the rest is scan()'s own answer (cards: there, of the real computer, develop.find_cards; free: the disk's free
+    # space, which changes from one scan to the next)
     old = gui_api.scan(card, tmp_path / "Photos")
-    assert {k: v for k, v in res.items() if k not in ("unrolled", "cards")} == {k: v for k, v in old.items() if k != "cards"}
+    own = ("unrolled", "cards", "free")
+    assert {k: v for k, v in res.items() if k not in own} == {k: v for k, v in old.items() if k not in own}
 
 
 # ------------------------------------------------------------------ sources() and the command line

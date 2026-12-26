@@ -126,10 +126,10 @@ class AndroidStorage {
   Future<String> publishImage(String relDir, String name, String src) async =>
       (await _call<String>('publishImage', {'dir': relDir, 'name': name, 'src': src}))!;
 
-  /// Moves the images in Pictures/[relDir] to the gallery's trash (Android 11+; the system asks the user
-  /// for files the app did not make), or deletes them on older systems.
-  Future<({int trashed, int deleted, bool declined})> trashImages(String relDir) async {
-    final m = (await _call<Map>('trashImages', {'dir': relDir}))!;
+  /// Moves the images in Pictures/[relDir] ([deep]: and in the folders in it) to the gallery's trash (Android 11+;
+  /// the system asks the user for files the app did not make), or deletes them on older systems.
+  Future<({int trashed, int deleted, bool declined})> trashImages(String relDir, {required bool deep}) async {
+    final m = (await _call<Map>('trashImages', {'dir': relDir, 'deep': deep}))!;
     return (trashed: (m['trashed'] as num).toInt(), deleted: (m['deleted'] as num).toInt(), declined: m['declined'] == true);
   }
 
@@ -283,16 +283,16 @@ class AndroidLibrary extends RollLibrary {
   bool get rawDeleteIsPermanent => true;
 
   @override
-  Future<String> publishPrint(String dirName, String jpgName, String developedPath) async {
+  Future<String> publishPrint(String dir, String jpgName, String developedPath) async {
     // copied through MediaStore; the engine's file is removed by the develop queue
-    return storage.publishImage('Pictures/$folder/$dirName', jpgName, developedPath);
+    return storage.publishImage('Pictures/$folder/$dir', jpgName, developedPath);
   }
 
   @override
-  Future<LibraryTrashResult> trashRoll(String dirName, {required bool rawOnly}) async {
+  Future<LibraryTrashResult> trashRoll(String dirName, {required bool rawOnly, bool flatOnly = false}) async {
     var trashed = 0, deleted = 0, declined = false, raw = 0;
     if (!rawOnly) {
-      final r = await storage.trashImages('Pictures/$folder/$dirName');
+      final r = await storage.trashImages('Pictures/$folder/$dirName', deep: !flatOnly);
       trashed = r.trashed;
       deleted = r.deleted;
       declined = r.declined;

@@ -6,10 +6,12 @@ the RAW files** (5184 × 3456 on an 18 MP Canon). The camera reaches 2592 × 172
 ## Usage
 
 ```bash
-./develop.sh                    # the card in the computer → ~/Photos/M-Film/NNN-YYYY-MM-DD/
+./develop.sh                    # the card in the computer → ~/Photos/M-Film/NNN-YYYY-MM-DD/NNN-YYYY-MM-DD-FILM/
 ./develop.sh --list             # what is on the card, without developing
 ./develop.sh --roll 3           # only roll 3
-./develop.sh --film hp5 --force # the roll again, as another film
+./develop.sh --film hp5         # as another film, in a folder of its own
+./develop.sh --roll 3 --force   # the roll again, in a new folder beside the old prints
+./develop.sh --roll 3 --replace # the roll again, in place of the old prints
 ./develop.sh --dust --border --date  # with dust and hairs, the film border and the date stamp
 ./develop.sh --keep-raw         # and a copy of the RAW files in the roll's folder (RAW/)
 ./develop.sh --card ~/Photos/M-Film --roll 3 --force  # again, from the copies, without the card
@@ -22,10 +24,23 @@ the RAW files** (5184 × 3456 on an 18 MP Canon). The camera reaches 2592 × 172
 ```
 
 - Each roll goes to its own folder: **the roll number from the card and the date it was loaded**, for example
-  `001-2026-12-05`. The frames carry the names of the RAW files (`IMG_8893.jpg`).
+  `001-2026-12-05`. In it each film it is developed as has a folder, and the same film again a new one, so nothing
+  already developed is written over. The frames carry the names of the RAW files (`IMG_8893.jpg`).
+
+  ```
+  001-2026-12-05/
+      RAW/                          the kept RAW files, once for all of them
+      001-2026-12-05-portra400/     the first time
+      001-2026-12-05-portra400-2/   the same film again (--force)
+      001-2026-12-05-hp5/           another film
+  ```
+
+  An own profile's folder has its film and its name (`001-2026-12-05-portra400_my_warm`). Frames of a stopped run, or
+  corrected one by one, join the newest version as long as it does not have them yet. Photos right in the roll's
+  folder, from Enlarger 0.3.7 and older, stay where they are and count as developed as the film in their EXIF.
 - The film is read from `DCIM/*/ROLL_nnn.TXT`, the log the camera writes for every roll.
-- A frame that is already developed is not made again (except with `--force`), so the script can be run again after
-  new rolls.
+- A frame that is already developed is not made again (except with `--force` or `--replace`), so the script can be run
+  again after new rolls. Without `--film`, a roll developed only as another film counts as developed.
 - The command line only reads the card; nothing is written to it. The window can rewind a roll in the camera and
   delete rewound or damaged rolls, but only when asked to and after a confirmation (see below).
 - EXIF: the camera, the lens, the exposure, the date and the GPS are taken from the RAW file, and the film is
@@ -81,8 +96,13 @@ the caption shows the frame's number alone. A print without its RAW shows its JP
 tray at once. *Stop after this frame* finishes the frames already in the tray and starts no other frame and no other
 roll (develop.py reads `finish` on its stdin, `--stdin-control`); pressed again, *Stop now* ends at once. With
 *Contact sheet* (under the extras) ticked, each roll gets one more JPEG beside its prints,
-`NNN-YYYY-MM-DD-contact.jpg`: every print, numbered, with the film and the day (a roll stopped half-way gets it the
-next time it is finished).
+`NNN-YYYY-MM-DD-FILM-contact.jpg`: every print, numbered, with the film and the day (a roll stopped half-way gets it
+the next time it is finished).
+
+**Developing again.** *Developed* on a frame means as the film chosen for the roll: with another film chosen the roll
+is a new one to develop, and its prints go to that film's folder. When frames that this film already has are ticked, a
+choice comes above the button: *New version* (`--force`), which keeps the old photos and is there again after each run,
+or *Replace the old* (`--replace`).
 
 **Own profiles.** The stock films never change. A profile of one's own is a stock film as its base with one's
 changes: a name (it may be a film's), optionally a `.cube` file (Adobe Cube LUT 1.0, as DaVinci Resolve writes it:
@@ -425,8 +445,9 @@ node --test tests/*.test.js                  # the new version (offline) and the
 ../core/tools/test_host.sh                   # the core's own checks (the .cube reader, the C interface)
 ```
 
-`tests/test_develop.py` (the roll's EV, the film, the contact sheet, the speed, own LUTs and profiles, stopping after the frames in
-the tray) and `tests/test_sources.py` (cards, the photos folder, cameras, rolls loaded by hand) work on fake cards
+`tests/print_dirs.json` has the cases of the prints' folders, which the tests of `develop.py`, of the window and of the
+phone share. `tests/test_develop.py` (the roll's EV, the film, the contact sheet, the speed, own LUTs and profiles,
+stopping after the frames in the tray), `tests/test_print_dirs.py` (the prints' folders) and `tests/test_sources.py` (cards, the photos folder, cameras, rolls loaded by hand) work on fake cards
 in a temporary folder with a stand-in for the core that writes small JPEGs; no real RAW is read and no card is
 touched. `.venv` has no pytest of its own: `pip install --target DIR pytest` and `PYTHONPATH=DIR` keep it out of the
 project.

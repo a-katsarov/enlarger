@@ -15,6 +15,7 @@ import 'package:mfilm_enlarger/domain/develop_queue.dart';
 import 'package:mfilm_enlarger/domain/enlarger_controller.dart';
 import 'package:mfilm_enlarger/domain/films.dart';
 import 'package:mfilm_enlarger/domain/models.dart';
+import 'package:mfilm_enlarger/domain/print_dirs.dart';
 import 'package:mfilm_enlarger/domain/roll_log.dart';
 import 'package:mfilm_enlarger/domain/scanner.dart';
 import 'package:mfilm_enlarger/domain/selection.dart';
@@ -362,7 +363,7 @@ void main() {
     test('with “Keep a copy” the RAW and the log are copied first and developed from the copy', () async {
       final res = await scan();
       final r12 = res.rolls.firstWhere((r) => r.number == 12);
-      final (_, fin) = await runJobs([DevelopJob(roll: r12, force: true, film: 'portra160')], const EnlargerSettings(keepRaw: true, half: true, date: true));
+      final (_, fin) = await runJobs([DevelopJob(roll: r12, mode: PrintMode.newVersion, film: 'portra160')], const EnlargerSettings(keepRaw: true, half: true, date: true));
       expect(fin.developed, 2);
       final raw = '${root.path}/lib/012-2026-11-01/RAW';
       expect(engine.developed.map((d) => d.$1), ['$raw/IMG_1201.CR2', '$raw/IMG_0001.CR2']);
@@ -372,7 +373,7 @@ void main() {
       expect(engine.developed.first.$3.frameName, 'IMG_1201.CR2');
       expect(engine.developed.first.$3.when, '2026-11-01 10:01:00', reason: 'the log\'s time, as develop.py --date');
       expect(engine.developed.first.$3.date, isTrue);
-      expect(File('${root.path}/lib/012-2026-11-01/IMG_1201.jpg').readAsStringSync(), contains('portra160'));
+      expect(File('${root.path}/lib/012-2026-11-01/012-2026-11-01-portra160/IMG_1201.jpg').readAsStringSync(), contains('portra160'));
     });
 
     test('only the chosen frames; frames without RAW are told; a failure is counted', () async {
@@ -409,7 +410,7 @@ void main() {
       expect(fin.stopped, isTrue);
       expect(fin.developed, 1);
       expect(engine.developed.length, 2);
-      final prints = Directory('${root.path}/lib/008-2026-10-03').listSync().map((e) => e.path.split('/').last).toList();
+      final prints = Directory('${root.path}/lib/008-2026-10-03/008-2026-10-03-gold200').listSync().map((e) => e.path.split('/').last).toList();
       expect(prints, ['IMG_9998.jpg']);
       expect(Directory('${root.path}/cache/develop').listSync(), isEmpty);
     });
@@ -577,12 +578,12 @@ void main() {
       s.developAgain(r9, ['IMG_0901']);
       final jobs = s.takeJobs(res.rolls);
       final j9 = jobs.firstWhere((j) => j.roll.number == 9);
-      expect((j9.force, j9.only.length), (true, 3));
+      expect((j9.mode, j9.only.length), (PrintMode.newVersion, 3));
       expect((j9.evOf('IMG_0901'), j9.evOf('IMG_0902'), j9.evOf('IMG_0903')), (0.67, 1.67, 4.0), reason: 'the roll\'s EV and the frame\'s');
       expect(s.rollEvOf(r9), 1.0, reason: 'the roll keeps its correction after a run is started');
       s.clearEv(r9.key, 'IMG_0902');
       expect(s.frameEv(r9, 'IMG_0902'), 0);
-      expect(s.of(r9), isEmpty, reason: 'a forced roll is cleared once started');
+      expect(s.of(r9), isEmpty, reason: 'a roll developed again is cleared once started');
       s.place = RollPlace.phone;
       s.filter = RollFilter.all;
       expect(s.shown(res.rolls).map((r) => r.number).toSet(), {9, 5});

@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import '../storage/storage_tree.dart';
 import '../storage/tree_index.dart';
+import 'print_dirs.dart';
 import 'print_exif.dart';
 import 'roll_log.dart';
 
@@ -39,7 +40,7 @@ final _loadedLine = RegExp(r'^\s*loaded\s*=\s*(.+?)\s*$', multiLine: true);
 /// kept log and no print). As develop.holds:
 ///   - RAW copies carry the roll's log: the same number and the same "loaded" is the same roll, anything else
 ///     another one;
-///   - else its prints: a print named as one of the roll's frames and shot when that frame was (EXIF against the
+///   - else its prints (in its films' folders too, print_dirs.dart): a print named as one of the roll's frames and shot when that frame was (EXIF against the
 ///     log, within [sameShotSecs]) is the roll's; prints that are none of its frames, or its names shot at
 ///     another time (a new card counts IMG_0001 again too), are another roll's.
 Future<bool?> holdsRoll(String d, RollLog r, TreeIndex prints, TreeIndex raws) async {
@@ -62,16 +63,17 @@ Future<bool?> holdsRoll(String d, RollLog r, TreeIndex prints, TreeIndex raws) a
   if (loaded.isNotEmpty && r.loaded.isNotEmpty) return loaded.contains(r.loaded);
   if (!await prints.isDir(d)) return null;
   final names = <String, String>{};
-  for (final e in await prints.list(d)) {
-    final low = e.name.toLowerCase();
-    if (e.isFile && low.endsWith('.jpg') && !low.endsWith('-contact.jpg')) names[TreePath.stem(e.name)] = e.name;
+  for (final dir in [d, for (final v in await printSubdirs(d, prints)) v.dir]) {
+    for (final e in await prints.list(dir)) {
+      if (isPrintFile(e)) names[TreePath.stem(e.name)] = '$dir/${e.name}';
+    }
   }
   if (names.isEmpty) return null;
   final mine = [for (final fr in r.frames) if (names.containsKey(fr.stem)) (fr, names[fr.stem]!)];
   for (final (fr, name) in mine.take(3)) {
     DateTime? a;
     try {
-      a = shotTime(jpegShotTime(await prints.tree.read('$d/$name', length: 64 * 1024)));
+      a = shotTime(jpegShotTime(await prints.tree.read(name, length: 64 * 1024)));
     } on StorageException {
       a = null;
     }

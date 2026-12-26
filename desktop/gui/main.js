@@ -15,6 +15,7 @@ const updates = require('./updates');
 const prof = require('./profiles');
 const { createPreviewServer } = require('./preview_server');
 const rollDirs = require('./roll_dirs');
+const { parsePrintDir } = require('./print_dirs');
 const { LUT_INPUTS, HEX16 } = prof;
 
 const ROOT = path.resolve(__dirname, '..');
@@ -580,14 +581,20 @@ app.whenReady().then(() => {
   });
 
   // a roll taken off the computer: only its RAW copies (RAW/) or its whole folder, into the desktop's trash,
-  // never deleted outright; only a roll folder (NNN-YYYY-MM-DD) right inside the prints' folder
+  // never deleted outright; only a roll folder (NNN-YYYY-MM-DD) right inside the prints' folder. Of a roll with only
+  // its prints, one version: its folder in the roll's, or the prints right in the roll's ('prints')
   ipcMain.handle('trash-roll', async (_e, { dir, out, what }) => {
     if (job) return { error: 'busy' };
     // only a roll's folder (NNN-YYYY-MM-DD, or -2 and on for a second roll of a number and day) right in out
-    const target = rollDirs.trashTarget(dir, out, what);
+    const target = rollDirs.trashTarget(dir, out, what === 'prints' ? 'all' : what);
     if (!target) return { error: 'bad_request' };
     if (!fs.existsSync(target)) return { error: 'not_found' };
-    try { await shell.trashItem(target); } catch (e) { return { error: 'trash_failed', detail: String(e) }; }
+    try {
+      const gone = what === 'prints' ? rollDirs.flatPrints(fs.readdirSync(target)).map((n) => path.join(target, n)) : [target];
+      for (const p of gone) await shell.trashItem(p);
+    } catch (e) { return { error: 'trash_failed', detail: String(e) }; }
+    // the roll's folder, when that was its last version (rmdir takes only an empty one)
+    if (path.dirname(target) !== path.resolve(String(out))) { try { fs.rmdirSync(path.dirname(target)); } catch { /* not empty */ } }
     return { ok: true };
   });
 
@@ -613,7 +620,8 @@ app.whenReady().then(() => {
       if (settings.border) args.push('--border');
       if (settings.date) args.push('--date');
       if (settings.keepRaw) args.push('--keep-raw');   // the RAWs copied to NNN-YYYY-MM-DD/RAW/ as they are developed
-      if (j.force) args.push('--force');   // "Develop again": replace the prints already there
+      // "Develop again": into a new folder beside the prints already there, or in their place
+      if (j.force) args.push(j.replace ? '--replace' : '--force');
       for (const n of j.only || []) args.push('--only', n);
       send('dev', { event: 'roll', k, roll: j.roll });
       // develop.py and its workers (spawned after it starts, so they inherit it) give way to the window, which
@@ -629,9 +637,14 @@ app.whenReady().then(() => {
     const stopped = job.stopped;
     job = null;
     previewServer.resume();
-    // a print cut off half-way is left as .part: take it away
+    // a print cut off half-way is left as .part, in the roll's folder or a folder of its prints: take it away
     for (const j of jobs) {
-      try { for (const f of fs.readdirSync(j.dir)) if (f.endsWith('.part')) fs.unlinkSync(path.join(j.dir, f)); } catch { /* no folder */ }
+      const inside = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }); } catch { return []; } };
+      const name = path.basename(String(j.dir || ''));
+      const dirs = [j.dir, ...inside(j.dir).filter((e) => e.isDirectory() && parsePrintDir(name, e.name)).map((e) => path.join(j.dir, e.name))];
+      for (const d of dirs) {
+        for (const e of inside(d)) if (e.name.endsWith('.part')) { try { fs.unlinkSync(path.join(d, e.name)); } catch { /* gone */ } }
+      }
     }
     // stopped: whether it was stopped; stop: how ('finish': after the frames in the tray, 'now': at once)
     send('dev', { event: 'all-done', stopped: !!stopped, stop: stopped || null, contact_sheets: sheets });

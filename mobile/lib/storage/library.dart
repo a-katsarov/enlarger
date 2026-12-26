@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
 // The local library: the developed rolls on the phone, in folders NNN-YYYY-MM-DD as on the desktop
-// (develop.roll_dir): the prints NNN-YYYY-MM-DD/IMG_8893.jpg, and with “Keep a copy” the RAW copies and the
-// roll's log in NNN-YYYY-MM-DD/RAW/.
+// (develop.roll_dir): the prints of each film in a folder of their own in it (domain/print_dirs.dart),
+// NNN-YYYY-MM-DD/NNN-YYYY-MM-DD-portra400/IMG_8893.jpg, and with “Keep a copy” the RAW copies and the roll's log
+// in NNN-YYYY-MM-DD/RAW/.
 //
 // On the desktop both live in one folder (~/Photos/M-Film). On Android they are split, each keeping the
 // same folder structure:
@@ -39,7 +40,7 @@ class LibraryTrashResult {
 }
 
 abstract class RollLibrary {
-  /// The prints' root: `NNN-YYYY-MM-DD/FRAME.jpg`.
+  /// The prints' root: `NNN-YYYY-MM-DD/NNN-YYYY-MM-DD-FILM/FRAME.jpg`.
   DirectoryTree get prints;
 
   /// The RAW copies' root: `NNN-YYYY-MM-DD/RAW/FRAME.CR2` and the roll's log(s).
@@ -54,14 +55,16 @@ abstract class RollLibrary {
   /// RAW copies cannot be restored once deleted (the UI should say so in its confirmation).
   bool get rawDeleteIsPermanent;
 
-  /// Puts a developed print in place as NNN-YYYY-MM-DD/[jpgName], replacing one already there; the
-  /// print appears whole or not at all. [developedPath] is a local file the engine wrote; it is moved
+  /// Puts a developed print in place as [dir]/[jpgName] ([dir]: its folder in [prints]), replacing one already
+  /// there; the print appears whole or not at all. [developedPath] is a local file the engine wrote; it is moved
   /// or copied (and then removed).
-  Future<String> publishPrint(String dirName, String jpgName, String developedPath);
+  Future<String> publishPrint(String dir, String jpgName, String developedPath);
 
-  /// Takes a roll off the phone: only its RAW copies (RAW/), or the whole roll (prints and RAW/).
-  /// Never touches the card.
-  Future<LibraryTrashResult> trashRoll(String dirName, {required bool rawOnly});
+  /// Takes a roll off the phone: only its RAW copies (RAW/), or the whole roll (RAW/ and the prints of every
+  /// version). With [dirName] the folder of one version of the prints (NNN-YYYY-MM-DD/NNN-YYYY-MM-DD-FILM), that
+  /// version; [flatOnly]: only the prints right in the folder, not the versions beside them. Never touches the
+  /// card.
+  Future<LibraryTrashResult> trashRoll(String dirName, {required bool rawOnly, bool flatOnly = false});
 
   /// Free space where the prints go, if known.
   Future<int?> freeBytes();
@@ -154,17 +157,17 @@ class DirectoryLibrary extends RollLibrary {
   bool get rawDeleteIsPermanent => trasher == null;
 
   @override
-  Future<String> publishPrint(String dirName, String jpgName, String developedPath) async {
-    final dir = Directory('${_tree.root.path}/$dirName');
-    await dir.create(recursive: true);
-    final dst = '${dir.path}/$jpgName';
+  Future<String> publishPrint(String dir, String jpgName, String developedPath) async {
+    final folder = Directory('${_tree.root.path}/$dir');
+    await folder.create(recursive: true);
+    final dst = '${folder.path}/$jpgName';
     final src = File(developedPath);
     try {
       await src.rename(dst);
     } on FileSystemException {
       // another file system: copied beside it (as develop.py's .part), then renamed into place
       final stem = jpgName.contains('.') ? jpgName.substring(0, jpgName.lastIndexOf('.')) : jpgName;
-      final tmp = '${dir.path}/$stem.part';
+      final tmp = '${folder.path}/$stem.part';
       await src.copy(tmp);
       await File(tmp).rename(dst);
       await src.delete();
@@ -173,15 +176,28 @@ class DirectoryLibrary extends RollLibrary {
   }
 
   @override
-  Future<LibraryTrashResult> trashRoll(String dirName, {required bool rawOnly}) async {
+  Future<LibraryTrashResult> trashRoll(String dirName, {required bool rawOnly, bool flatOnly = false}) async {
     final d = Directory('${_tree.root.path}/$dirName');
+    bool isJpg(FileSystemEntity e) => e is File && e.path.toLowerCase().endsWith('.jpg');
+    if (flatOnly) {
+      var trashed = 0, deleted = 0;
+      for (final f in await d.list().where(isJpg).toList()) {
+        if (trasher != null && await trasher!(f.path)) {
+          trashed++;
+        } else {
+          await f.delete();
+          deleted++;
+        }
+      }
+      return LibraryTrashResult(printsTrashed: trashed, printsDeleted: deleted);
+    }
     final raw = Directory('${d.path}/RAW');
     final target = rawOnly ? raw : d;
     if (!await target.exists()) return const LibraryTrashResult();
     var rawFiles = 0, prints = 0;
     if (await raw.exists()) rawFiles = await raw.list().where((e) => e is File).length;
     if (!rawOnly) {
-      prints = await d.list().where((e) => e is File && e.path.toLowerCase().endsWith('.jpg')).length;
+      prints = await d.list(recursive: true).where((e) => isJpg(e) && !e.path.startsWith('${raw.path}/')).length;
     }
     if (trasher != null && await trasher!(target.path)) {
       return LibraryTrashResult(printsTrashed: prints, rawDeleted: 0);

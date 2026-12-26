@@ -85,7 +85,7 @@ class RollActions {
 
   void openFolder(Roll r) {
     final prints = r.frames.where((x) => x.developed).map((x) => x.jpgPath).toList();
-    openPrints(context, prints, title: r.dirName);
+    openPrints(context, prints, title: r.printsDir.split('/').last);
   }
 
   // ---------------------------------------------------------------- the card
@@ -345,7 +345,8 @@ class RollActions {
   /// “Delete from the phone…”: the RAW copies only, or the whole roll folder. Nothing on the card changes.
   Future<void> trashFromPhone(Roll r) async {
     final l = _l;
-    final kept = r.usable.where((f) => f.kept).length, prints = r.frames.where((f) => f.developed).length;
+    // the whole folder takes the prints of every version, not only those shown
+    final kept = r.usable.where((f) => f.kept).length, prints = r.printCount;
     final fromKept = !r.onCard;
     var rawOnly = kept > 0;
     final lib = _c.library;
@@ -407,7 +408,9 @@ class RollActions {
             set,
             false,
             l.wholeRoll,
-            l.wholeFolder(kept > 0 ? l.photosAndRawCopies(l.photoCount(prints), l.rawCopyCount(kept)) : l.photoCount(prints)),
+            r.beside
+                ? l.onlyThisVersion(l.photoCount(prints))
+                : l.wholeFolder(kept > 0 ? l.photosAndRawCopies(l.photoCount(prints), l.rawCopyCount(kept)) : l.photoCount(prints)),
             false),
         Padding(padding: const EdgeInsets.only(top: 6), child: Text(note, style: const TextStyle(fontSize: 14))),
       ]),

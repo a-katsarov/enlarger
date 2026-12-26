@@ -15,6 +15,7 @@ import '../storage/card_access.dart';
 import '../storage/library.dart';
 import '../storage/raw_staging.dart';
 import '../storage/storage_tree.dart';
+import '../storage/tree_index.dart';
 import '../storage/ui_thumb_encoder.dart';
 import '../storage/usb_camera.dart';
 import 'card_ops.dart';
@@ -23,6 +24,7 @@ import 'develop_queue.dart';
 import 'films.dart';
 import 'manual_rolls.dart';
 import 'models.dart';
+import 'print_dirs.dart';
 import 'print_format.dart';
 import 'profiles.dart';
 import 'roll_dirs.dart';
@@ -289,7 +291,10 @@ class EnlargerController extends ChangeNotifier {
       }
       for (final d in await library.prints.list('')) {
         if (!d.isDir || !roll.hasMatch(d.name) || dirs.contains(d.name)) continue;
-        if ((await library.prints.list(d.name)).any((e) => e.isFile && e.name.toLowerCase().endsWith('.jpg'))) dirs.add(d.name);
+        final prints = TreeIndex(library.prints);
+        for (final dir in [d.name, for (final v in await printSubdirs(d.name, prints)) v.dir]) {
+          if ((await prints.list(dir)).any(isPrintFile)) dirs.add(d.name);
+        }
       }
     } catch (_) {
       // the library cannot be read: no count
@@ -444,8 +449,41 @@ class EnlargerController extends ChangeNotifier {
       selection.reset(res.rolls);
       selection.place = RollPlace.all;
     } else {
-      selection.keep(res.rolls);
+      _showPrints();
+      selection.keep(_scan!.rolls);
     }
+  }
+
+  /// Each roll's prints as the film chosen for it now ([Roll.shownAs]).
+  void _showPrints() {
+    final s = _scan;
+    if (s == null) return;
+    _scan = s.withRolls([
+      for (final r in s.rolls)
+        if (_tagOf(selection.film[r.key]) case final tag when tag != r.shownTag) r.shownAs(tag) else r,
+    ]);
+  }
+
+  /// A film's key -> what its prints' folders are named after (null: none).
+  String? _tagOf(String? film) {
+    final p = film == null ? null : profile(film);
+    return p == null ? film : printTag(p.base, p.name);
+  }
+
+  /// Develops [r] as another [film] (null: its own again): its prints as that film are shown.
+  void setFilm(Roll r, String? film) {
+    if (film == null) {
+      selection.film.remove(r.key);
+    } else {
+      selection.film[r.key] = film;
+    }
+    _showPrints();
+    final now = roll(r.key);
+    if (now != null) {
+      if (!selection.canDevelop(now)) selection.frames[now.key] = {};
+      selection.filmChanged(now);
+    }
+    notifyListeners();
   }
 
   // ---------------------------------------------------------------- own profiles
@@ -504,6 +542,7 @@ class EnlargerController extends ChangeNotifier {
     final at = _profiles.indexWhere((x) => x.id == q.id);
     list.insert(at < 0 ? list.length : at, q);
     _setProfiles(list);
+    _showPrints();                      // renamed, its prints are in the folders of the new name
     await profileStore.save(_profiles);
     notifyListeners();
     return q;
@@ -512,7 +551,12 @@ class EnlargerController extends ChangeNotifier {
   /// Takes a profile away; rolls set to it go back to their own film.
   Future<void> deleteProfile(FilmProfile p) async {
     _setProfiles([for (final x in _profiles) if (x.id != p.id) x]);
+    final set = [for (final e in selection.film.entries) if (e.value == p.key) e.key];
     selection.film.removeWhere((_, k) => k == p.key);
+    _showPrints();
+    for (final r in _scan?.rolls ?? const <Roll>[]) {
+      if (set.contains(r.key)) selection.filmChanged(r);
+    }
     await profileStore.dropLut(p.lut);
     await profileStore.save(_profiles);
     notifyListeners();
@@ -720,9 +764,10 @@ class EnlargerController extends ChangeNotifier {
       });
 
   /// Takes a roll off the phone: its RAW copies only, or the whole roll (prints to the gallery's trash
-  /// where Android has one; RAW copies are deleted outright). Nothing on the card changes.
+  /// where Android has one; RAW copies are deleted outright). A roll with only its prints: the version it is.
+  /// Nothing on the card changes.
   Future<LibraryTrashResult> trashFromPhone(Roll r, {required bool rawOnly}) => _job(Job.trash, () async {
-        final res = await library.trashRoll(r.dirName, rawOnly: rawOnly);
+        final res = await library.trashRoll(r.dirName, rawOnly: rawOnly, flatOnly: r.beside);
         await rescan();
         unawaited(countPhoneRolls());
         return res;

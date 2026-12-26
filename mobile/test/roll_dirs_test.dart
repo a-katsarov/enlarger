@@ -132,7 +132,9 @@ void main() {
     final first = Directory('${root.path}/lib/001-2026-02-10').listSync().map((e) => e.path.split('/').last).toList()..sort();
     expect(first, ['IMG_0001.jpg', 'IMG_0002.jpg']);
     final second = Directory('${root.path}/lib/001-2026-02-10-2').listSync().map((e) => e.path.split('/').last).toSet();
-    expect(second, containsAll(['IMG_0001.jpg', 'IMG_0002.jpg', 'IMG_0003.jpg', 'RAW']));
+    expect(second, {'001-2026-02-10-2-hp5', 'RAW'});
+    final made = Directory('${root.path}/lib/001-2026-02-10-2/001-2026-02-10-2-hp5').listSync().map((e) => e.path.split('/').last).toSet();
+    expect(made, {'IMG_0001.jpg', 'IMG_0002.jpg', 'IMG_0003.jpg'});
     expect(File('${root.path}/lib/001-2026-02-10-2/RAW/ROLL_001.TXT').existsSync(), isTrue);
     // read again: the same roll, in the same folder, nothing left to develop
     final again = (await scan(b)).rolls.single;

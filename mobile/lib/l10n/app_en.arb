@@ -673,6 +673,13 @@
       }
     }
   },
+  "onlyThisVersion": "{what}; the other versions in the folder stay.",
+  "@onlyThisVersion": {
+    "description": "Deleting from the phone: the prints right in the roll's folder, with other versions in folders beside them",
+    "placeholders": {
+      "what": {"type": "String"}
+    }
+  },
   "moveToTrash": "Move to trash",
   "trashDeclined": "Roll {roll} was not moved to the trash.",
   "@trashDeclined": {
@@ -774,7 +781,6 @@
       }
     }
   },
-  "developedReplaced": "(the developed ones are replaced)",
   "otherFilm": "Another film",
   "rawFilesKicker": "RAW files",
   "keepCopy": "Keep a copy on the phone",
@@ -1035,7 +1041,7 @@
     }
   },
   "contactSheet": "Contact sheet",
-  "contactSheetSub": "After developing, one JPEG with all the roll's prints, their numbers, the film and the date, in the roll's folder.",
+  "contactSheetSub": "After developing, one JPEG with all the roll's prints, their numbers, the film and the date, beside the prints.",
   "darkerBy": "Darker, {stops} stop",
   "@darkerBy": {
     "placeholders": {
@@ -1047,7 +1053,19 @@
   "decimalMark": ".",
   "deleteFromCardSub": "The RAW files and the log · cannot be undone",
   "deleteFromPhoneSub": "Only the RAW copies, or the whole folder",
-  "developAgainSub": "the developed frames are replaced",
+  "developAgainSub": "as a new version, or in place of the old one",
+  "againTitle": "Already developed frames",
+  "@againTitle": {"description": "By “Expose N frames”, when some of them have a print as the film already: a new version, or in place of the old prints"},
+  "againNew": "New version",
+  "againReplace": "Replace the old",
+  "againNewHint": "The old photos stay. The new ones go to {dir}",
+  "@againNewHint": {
+    "placeholders": {
+      "dir": {"type": "String"}
+    }
+  },
+  "againNewHintMany": "The old photos stay. Each roll gets a new folder.",
+  "againReplaceHint": "The old photos of these frames will be lost.",
   "developWith": "Develop with {film}",
   "@developWith": {
     "placeholders": {

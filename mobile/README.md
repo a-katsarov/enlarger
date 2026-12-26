@@ -7,11 +7,15 @@ a USB card reader, at the full resolution of the RAW files. It is the phone coun
 
 - The card (or any USB drive or SD card with `DCIM`) is opened through Android's Storage Access Framework: you pick
   the drive's root once, and the permission is remembered.
-- The prints are saved in `Pictures/Enlarger/NNN-YYYY-MM-DD/`, so they show up in the gallery. The RAW copies kept
-  on the phone are in the app's own storage, in `M-Film/NNN-YYYY-MM-DD/RAW/`. Rolls still in the older
-  `Pictures/M-Film` are offered to be moved on the first start after the update (with the user's yes, through
-  MediaStore: nothing is copied or lost; a print whose name is taken stays where it was). “Not now” asks again at
-  the next start, and the settings offer it as well.
+- The prints are saved in `Pictures/Enlarger/NNN-YYYY-MM-DD/`, so they show up in the gallery, in a folder for each
+  film the roll is developed as, `NNN-YYYY-MM-DD-portra400` (an album of the gallery). Another film gets its own
+  folder, and the same film again a new one, `-2` and on: the old prints stay, unless “Replace the old” is chosen by
+  “Expose N frames”, for that run only. The rules are the desktop's (`lib/domain/print_dirs.dart`, tested on the cases
+  of `../desktop/tests/print_dirs.json`). Prints right in `NNN-YYYY-MM-DD/`, from the versions before this, stay there
+  and are read as the film their EXIF names. The RAW copies kept on the phone are in the app's own storage, in
+  `M-Film/NNN-YYYY-MM-DD/RAW/`. Rolls still in the older `Pictures/M-Film` are offered to be moved on the first start
+  after the update (with the user's yes, through MediaStore: nothing is copied or lost; a print whose name is taken
+  stays where it was). “Not now” asks again at the next start, and the settings offer it as well.
 - Developing goes on with the screen locked and in another app: a foreground service (`DevelopService.kt`, type
   `mediaProcessing` on Android 15+, `dataSync` on Android 10 to 14, with a partial wake lock) shows “Developing:
   3 of 12” and “Stop”, which stops after the frame in the developer. If the app's screen is closed for good
