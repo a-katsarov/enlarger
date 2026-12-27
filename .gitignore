@@ -2,6 +2,7 @@
 core/build/
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # Claude Code: local skills, settings and notes (release.local.env among them), never in git
 .claude/

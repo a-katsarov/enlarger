@@ -172,7 +172,7 @@ def loud(P):
     return bool(m.sum() >= 4 and np.sqrt(np.median(p[k]) / np.median(p[m])) > 0.5)
 
 
-def film_curve(files, anchors, least=4):
+def film_curve(files, anchors, vote, least=4):
     """files: {name: (source, places after own())}. (F, C, says, level): the film's log bands at the anchors, what every file
     adds to them, what every photographer alone says, and every photographer's own level.
 
@@ -180,7 +180,7 @@ def film_curve(files, anchors, least=4):
     there is most grain: how sharp, how contrasty or how sharpened the scan is then drops out, and what is left is how the
     grain changes with the tone. The median of a photographer's files, then the median of the photographers, is the film. How
     strong the grain is in the mid tones, band by band, is the median of the photographers whose scans no machine has
-    sharpened."""
+    sharpened, out of the files in `vote`: a smeared one tells how the grain changes with the tone, not how strong it is."""
     edges = (anchors[1:] + anchors[:-1]) / 2
     shape, level, C0 = {}, {}, {}
     for k, (src, P) in files.items():
@@ -191,7 +191,7 @@ def film_curve(files, anchors, least=4):
         z = np.digitize(P["tone"], edges)
         w = author(src)
         shape.setdefault(w, []).append(np.array([np.median(P["L"][z == a], 0) - mid if (z == a).sum() >= least else np.full(NB, np.nan) for a in range(len(anchors))]))
-        if not sharpened(np.exp(2 * mid)):
+        if k in vote and not sharpened(np.exp(2 * mid)):
             level.setdefault(w, []).append(mid)
         C0[k] = mid - np.log(P["scale"][0])
     with warnings.catch_warnings():
@@ -203,7 +203,7 @@ def film_curve(files, anchors, least=4):
         R[:, j] = np.interp(anchors, anchors[ok], R[ok, j])
     for k, (src, P) in files.items():               # a dark picture has no mid tones: its strength is read from the tones it has
         t = (P["tone"] > 50) & (P["tone"] < 200)
-        if k not in C0 and t.sum() >= 8:
+        if k in vote and k not in C0 and t.sum() >= 8:
             mid = np.median(P["L"][t] - np.array([np.interp(P["tone"][t], anchors, R[:, j]) for j in range(NB)]).T, 0)
             if not sharpened(np.exp(2 * mid)):
                 level.setdefault(author(src), []).append(mid)

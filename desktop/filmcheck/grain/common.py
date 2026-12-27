@@ -110,15 +110,17 @@ def scan_path(film, file):
 
 def load_scan(path, mm):
     """a scan at the measuring scale (its borders cut away), with the box in scan pixels and the scale
-    (scan pixels per measuring pixel). A scan far larger than needed is first box-reduced by a whole factor."""
+    (scan pixels per measuring pixel). The long side of the whole file is the frame's length: what is cut away
+    does not stretch the rest. A scan far larger than needed is first box-reduced by a whole factor."""
     im = Image.open(path)
     need = SIDE * mm / 36.0
-    k = int(max(im.size) // (need * 1.2))
+    side = max(im.size)
+    k = int(side // (need * 1.2))
     if k >= 2:
         im = im.reduce(k)
     rgb = _as_rgb(im)
     rgb, box = fc.crop_borders(rgb)
-    px = round(need)
+    px = round(max(rgb.shape[:2]) * need * max(k, 1) / side)
     a = fc.to_common(rgb, px) if px < max(rgb.shape[:2]) else rgb.astype(np.float32)
     scale = max(rgb.shape[:2]) / max(a.shape[:2]) * max(k, 1)
     box = [int(b * max(k, 1)) for b in box]

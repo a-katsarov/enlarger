@@ -10,6 +10,9 @@ film go through the same instrument: from the picture's own black (0) to its own
   darkest, lightest   how dark and how light the specks themselves are: the outermost 1 % of the grain on either side, as a
              share of that in the mid tones. In the shadows they stay dark, in the lights they stay light
   level      the strength itself, not a share: our prints against every scan
+  spectrum   the grain at every size from 5 to 66 cycles per mm of film, against the photographers' common curve (spectrum.py):
+             size, sharpness and strength in one. The summaries above let a grain of the wrong size pass; this does not
+  colour     how strong the colour of the grain is beside its grey part, tone by tone (colour films)
 and in the mid tones how strong the grain is and how alike neighbours are (its size).
 A scan is only ever measured. It is never developed, cleaned or changed: that is done to RAW files alone.
 Then every real scan goes through the same check against the others: the profile passes when our prints are outside the scans no
@@ -33,16 +36,18 @@ from scipy.ndimage import gaussian_filter as gf, uniform_filter as uf
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 warnings.filterwarnings("ignore", "(All-NaN|Mean of empty)", RuntimeWarning)
 from fingerprint import SIGMA                                                                          # noqa: E402
+import spectrum as SP                                                                                 # noqa: E402
 from places import sharpened                                                                           # noqa: E402
 from common import LUMA, REPO, SIDE, darkroom, fc, films, load_scan                                      # noqa: E402
 
 Image.MAX_IMAGE_PIXELS = None
 STEPS = (0, .012, .03, .055, .09, .14, .2, .28, .4, .6, .7, .8, .87, .92, .96, .985, 1.0001)
 TOL = dict(strength=0.10, skew=0.20, darkest=0.12, lightest=0.12, mid=0.15, size=0.15)      # strength: 0.03 in the black and the white
+SP_OFF = (0.10, 0.03, 0.08)                     # the spectrum's shape, the size, the strength: how far from the scans' in any tone
 W = 40
 DAY = REPO / "desktop/filmcheck/frames/DCIM/DAY"
 PHOTOS = [DAY / f"{n}.CR2" for n in ("D03_70D_MG_4083", "D06_70D_MG_5827")]
-VERSION = 8                                     # another number when measure() changes
+VERSION = 9                                     # another number when measure() or the scale changes
 
 
 def skewness(h):
@@ -207,8 +212,12 @@ def beyond(r):
 def photographers(folder, src, out):
     """({photographer: [measured scans]}, {file: measured}, [paths]); what is measured once is kept"""
     out.mkdir(parents=True, exist_ok=True)
-    J = [(p, next((v for k, v in src.items() if k in p.name), {})) for p in sorted(folder.rglob("*")) if p.suffix.lower() in (".jpg", ".jpeg", ".tif", ".tiff", ".png")]
+    J = [(p, next((v for k, v in src.items() if k in p.name), {})) for p in sorted(folder.rglob("*")) if p.suffix.lower() in (".jpg", ".jpeg", ".tif", ".tiff", ".png") and p.parent.name != "Anomalies"]
     J = [(p, s) for p, s in J if max(Image.open(p).size) / float(s.get("mm") or 36) > 80 and float(s.get("mm") or 36) < 60]
+    judged = out.parent / "assess" / "files.json"     # what assess.py left out has no word here either
+    if judged.exists():
+        good = {f["file"] for f in json.loads(judged.read_text()) if not f["why"] or f["why"].startswith(("single-pixel", "smeared"))}
+        J = [(p, s) for p, s in J if p.name in good]      # nor has a file it has not looked at yet
     memo = out / f"scans-{VERSION}.json"
     known = json.loads(memo.read_text()) if memo.exists() else {}
     todo = [(p, s) for p, s in J if p.name not in known]
@@ -243,6 +252,76 @@ def levels(name, a, b):
     return R
 
 
+def colour_share(a):
+    """how strong the colour of the grain is beside its grey part, between 1 and 4 px: finer than that a JPEG with half-size
+    colour has none, so every scan can be compared"""
+    a = np.asarray(a, np.float32)
+    f = lambda x: (gf(x, 1.0) - gf(x, 4.0))[24:-24, 24:-24]
+    Y = a @ LUMA
+    return float(np.sqrt(np.mean([f(a[..., c] - Y).var() for c in range(3)])) / max(f(Y).std(), 1e-6))
+
+
+def polished(T, zones):
+    """[value of every zone] from {photographer: {zone: value}}: what the photographers have in common, when hardly any of
+    them shows every tone (Tukey's median polish of the logs). None with fewer than 3 photographers"""
+    if len(T) < 3:
+        return None
+    A = np.array([[np.log(z[i]) if i in z else np.nan for i in range(zones)] for z in T.values()])
+    rows, cols = np.zeros(len(A)), np.zeros(zones)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for _ in range(8):
+            rows += np.nan_to_num(np.nanmedian(A - rows[:, None] - cols, 1))
+            c = np.nanmedian(A - rows[:, None] - cols, 0)
+            cols += np.where((~np.isnan(A)).sum(0) >= 2, np.nan_to_num(c), 0)      # one photographer says nothing about a tone
+    return [float(np.exp(np.median(rows) + c)) for c in cols]
+
+
+def scans_say(profile):
+    """how strong the colour of the grain is in the even places of the scans, {photographer: {zone: v}}. A sharpened or a smeared
+    one has a word here, its machine did the same to every colour; not one whose colour noise was smoothed away
+    (assess.SMOOTH), nor one hidden by its scanner's noise or by JPEG"""
+    from assess import SMOOTH
+    from fingerprint import colour
+    p, out = profile / "assess" / "files.json", {}
+    for f in json.loads(p.read_text()) if p.exists() else []:
+        if f["why"] and not f["why"].startswith(("single-pixel", "smeared", "almost no even")):
+            continue
+        tile = lambda w, end: profile / "assess" / "tiles" / f"{w['name']}{end}.png"
+        T = [(w, np.asarray(Image.open(tile(w, "_col")).convert("RGB"), np.float32)) for w in f["windows"] if tile(w, "_col").exists()]
+        shared = [c[0] for c in (colour(a) for _, a in T) if c]
+        if shared and np.median(shared) < SMOOTH:
+            for w, a in T:
+                out.setdefault(f["author"], {}).setdefault(w["zone"], []).append(colour_share(a))
+    return {a: {z: float(np.median(v)) for z, v in Z.items()} for a, Z in out.items()}
+
+
+def even_prints(film, d):
+    """an even tile of ours in every tone zone"""
+    from assess import print_ends
+    from fingerprint import ZONES
+    from ours import develop, ev_for
+    white = print_ends(film)[1]
+    return [np.asarray(develop(d, ev_for(d, min((lo + hi) / 2, white - 5))), np.float32) for lo, hi in ZONES]
+
+
+def colours(film, d, profile, say=None, ours=None):
+    """[(zone, ours, {photographer: scans})]: the colour of the grain, tone by tone"""
+    from fingerprint import kind
+    if kind(d) == 2 or not (profile / "assess" / "files.json").exists():
+        return []
+    S = say or scans_say(profile)
+    return [(i, colour_share(a), {k: z[i] for k, z in S.items() if i in z}) for i, a in enumerate(ours or even_prints(film, d))]
+
+
+def colour_limits(v):
+    """the middle half of the photographers, 15 % more on either side; None with fewer than 3 of them: they do not decide"""
+    if len(v) < 3:
+        return None
+    lo, hi = np.percentile(list(v.values()), [25, 75])
+    return float(lo / 1.15), float(hi * 1.15)
+
+
 def run(film, d, folder, src, out, photos=None):
     from assess import print_ends
     who, known, _ = photographers(folder, src, out)
@@ -254,8 +333,13 @@ def run(film, d, folder, src, out, photos=None):
     R = [r for _, m in honest(who) for r in levels("level", m, ours) if r[1] in steps_of_two(honest(who))] + R
     share, far = between_scans(who)
     miss = [r for r in R if not r[-1]]
-    ok = not any(r[0] in ("mid", "size") for r in miss) and len(miss) <= share * len(R) and all(beyond(r) <= far.get(r[0], 0.0) for r in miss)
-    (out / "check.json").write_text(json.dumps(dict(film=film, photos=[p.name for p in photos], ours=ours, rows=R, between_scans=share, ok=bool(ok)), indent=1))
+    C = colours(film, d, out.parent)
+    bad = [i for i, o, v in C if colour_limits(v) and not colour_limits(v)[0] <= o <= colour_limits(v)[1]]
+    curve = out.parent / "run" / "_grain" / "fp" / f"{film}.curve.json"
+    B = SP.compare(film, d, out.parent, json.loads(curve.read_text()).get("share") if curve.exists() else None) if (out.parent / "assess" / "files.json").exists() else []
+    blur = [t for t, off, a, b, s in B if off > SP_OFF[0] or abs(a / b - 1) > SP_OFF[1] or abs(s - 1) > SP_OFF[2]]
+    ok = not bad and not blur and not any(r[0] in ("mid", "size") for r in miss) and len(miss) <= share * len(R) and all(beyond(r) <= far.get(r[0], 0.0) for r in miss)
+    (out / "check.json").write_text(json.dumps(dict(film=film, photos=[p.name for p in photos], ours=ours, rows=R, between_scans=share, colours=C, spectrum=B, ok=bool(ok)), indent=1))
     print(f"CHECK {film} on {', '.join(p.stem for p in photos)}; photographers {', '.join(who)}")
     lev = [(z, [r for r in R if r[0] == "level" and r[1] == z]) for z in STEPS[1:]]
     lev = [(z, q) for z, q in lev if q]
@@ -270,6 +354,11 @@ def run(film, d, folder, src, out, photos=None):
     print(f"outside the scans in {len(miss)} of {len(R)} ({100 * len(miss) / len(R):.0f} %); a real scan is outside the others in {100 * share:.0f} %")
     for r in miss:
         print(f"    {r[0]} {r[1] or ''}: by {beyond(r):.2f}, real scans by up to {far.get(r[0], 0.0):.2f}")
+    for i, o, v in C:
+        l = colour_limits(v)
+        print(f"  colour    zone {i}: ours {o:.2f}{'!' if i in bad else ' '} " + (f"scans {np.median(list(v.values())):.2f}, limits {l[0]:.2f} to {l[1]:.2f}, " if l else "too few to decide, ") + f"{len(v)} photographers")
+    for t, off, a, b, z in B:
+        print(f"  spectrum  tone {t:3d}: off by {100 * off:4.1f} %, size {a:.1f} um, the scans {b:.1f} ({100 * (a / b - 1):+.1f} %), strength {100 * (z - 1):+.0f} %{' !' if t in blur else ''}")
     print("CHECK", "PASSED" if ok else "FAILED")
     return bool(ok)
 

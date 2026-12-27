@@ -147,8 +147,9 @@ def group(b):
 
 def anchors_of(black, white):
     """the tones at which places.py solves a film's curve: close together near the print's own black and white, where the
-    grain fades"""
-    return np.array([black + 1.5, black + 6, black + 14, 40.0, 64.0, 96.0, 160.0, 200.0, 224.0, white - 9, white - 2])
+    grain changes fast. A tone in between counts only when it is well inside them: the white of a colour negative's print is 219"""
+    between = [t for t in (40.0, 64.0, 96.0, 160.0, 200.0, 224.0) if black + 18 < t < white - 13]
+    return np.array([black + 1.5, black + 6, black + 14, *between, white - 9, white - 2])
 
 
 def curve(F, tone, at=T):
@@ -169,7 +170,7 @@ def solved(k):
     if not p.exists():
         return None
     d = json.load(open(p))
-    return {"F": np.array(d["F"]), "at": np.array(d["at"]), "print": d["print"], "skew": d.get("skew"), "c": {n: np.array(c) for n, c in d["c"].items()}, "ref": set(d["ref"])}
+    return {"F": np.array(d["F"]), "at": np.array(d["at"]), "print": d["print"], "skew": d.get("skew"), **{x: d.get(x) for x in ("share", "colour")}, "c": {n: np.array(c) for n, c in d["c"].items()}, "ref": set(d["ref"])}
 
 
 def even_out(L, c, most=4.0):
@@ -330,7 +331,7 @@ def calibrate(k, rounds=4, tag="", lp=None, strength=1.0):
     if colour_film:
         for w in wins:
             ct, cp = scan_colour(k, w, sv)
-            scol[w["name"]] = (M.feats(even[w["name"]], ct)["cstrength"], cp)
+            scol[w["name"]] = (M.feats(even[w["name"]], ct)["cstrength"], cp) if ct is not None else (None, None)      # not every scan kept its colour
     sstr = {n: v * strength for n, v in sstr.items()}
     kmul = np.ones(4)
     nb = len(fp["sigma"]) - 1
@@ -346,13 +347,14 @@ def calibrate(k, rounds=4, tag="", lp=None, strength=1.0):
     pool = workers()
     for r in range(rounds):
         d = mk()
-        ratios, tones, rs, cr = [], [], [], []
+        ratios, tones, rs, cr, cw = [], [], [], [], []
         for w, (ob, strong, cstrong) in zip(wins, pool.map(_ours, [(d, w, scol[w["name"]][1] if colour_film else None) for w in wins], chunksize=1)):
             tb = target[w["name"]]
             ratios.append((tb / tb.sum()) / (ob / ob.sum()))
             tones.append(w["tone"])
-            if colour_film:
+            if colour_film and scol[w["name"]][0]:
                 cr.append(scol[w["name"]][0] / max(cstrong, 1e-6))
+                cw.append(tent(w["tone"]))
             rs.append(sstr[w["name"]] / strong)
         lr = np.log(np.array(ratios))                                   # windows x bands
         Wt = np.array([tent(t) for t in tones])                          # windows x 4
@@ -360,11 +362,13 @@ def calibrate(k, rounds=4, tag="", lp=None, strength=1.0):
             if Wt[:, a].sum() >= 0.05:
                 mult[a] *= np.exp(Wt[:, a] @ lr / Wt[:, a].sum())
             mult[a] /= np.exp(np.log(mult[a]).mean())
-        if colour_film:   # the colour's strength per tone: the colours' own share, tent-weighted per anchor
-            lc = np.log(np.array(cr))
-            for a in range(4):
-                if Wt[:, a].sum() >= 0.05:
-                    kmul[a] *= float(np.exp(0.8 * (Wt[:, a] @ lc) / Wt[:, a].sum()))
+        if cr:   # the colour's strength per tone: the colours' own share, tent-weighted per anchor
+            lc, Wc = np.log(np.array(cr)), np.array(cw)
+            has = [a for a in range(4) if Wc[:, a].sum() >= 0.05]
+            for a in has:
+                kmul[a] *= float(np.exp(0.8 * (Wc[:, a] @ lc) / Wc[:, a].sum()))
+            for a in set(range(4)) - set(has):       # a tone without a scan that kept its colour: as in the nearest one
+                kmul[a] = kmul[min(has, key=lambda b: abs(b - a))]
             kmul = np.clip(kmul, 0.2, 5.0)
         gain = solve_gain(gain, np.array(tones), np.array(rs), np.ones(len(rs)) / len(rs), tol=np.log(1.10))
         sc = float(np.exp(np.log(gain).mean()))      # the overall level goes into the film's strength,
@@ -639,7 +643,13 @@ if __name__ == "__main__":
     if a.write:
         floors()                                    # a new scan moves the scan-to-scan floors
     if a.calibrate or a.render or a.write:
-        if solved(a.film) and kind(films()[a.film]) == 2:
+        profile = RUN.parent                        # from_folder.py's: runs/profiles/FILM/run
+        if solved(a.film) and (profile / "assess" / "files.json").exists():
+            import spectrum                          # the whole spectrum of the scans, tone by tone
+            res = spectrum.fit(a.film, films()[a.film], profile, json.load(open(OUT / f"{a.film}.json")), solved(a.film), strength=a.strength)
+            res = dict(res, film=a.film, mult=[], windows=[{x: w.get(x) for x in ("name", "scan", "tone", "ev", "size")} for w in json.load(open(REGISTRY))["films"][a.film]["windows"]])
+            json.dump(res, open(OUT / f"{a.film}{a.tag}.cal.json", "w"), indent=1)
+        elif solved(a.film) and kind(films()[a.film]) == 2:
             tune(a.film, tag=a.tag, lp=a.lp, strength=a.strength)
         else:
             calibrate(a.film, rounds=14, tag=a.tag, lp=a.lp, strength=a.strength)

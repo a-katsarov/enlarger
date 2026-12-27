@@ -21,7 +21,8 @@ CROP = 600
 NEUTRAL = {n: getattr(darkroom, n) for n in darkroom.KNOBS}
 
 
-def develop(film, ev, knobs=None, size=TILE):
+def develop(film, ev, knobs=None, size=TILE, native=False):
+    """native: as the app saves it, not brought to the measuring scale; with its pixels per mm of film"""
     lin, info = wall()
     H, W = lin.shape[:2]
     y0, x0 = (H - CROP) // 2, (W - CROP) // 2
@@ -34,6 +35,8 @@ def develop(film, ev, knobs=None, size=TILE):
                               linear_image=(np.ascontiguousarray(lin[y0:y0 + CROP, x0:x0 + CROP]), info),
                               frame=(W, H, x0, y0))
     a = np.asarray(jpeg(rgb, subsampling=2).convert("RGB"), np.float32)
+    if native:
+        return a[60:-60, 60:-60], max(H, W) / 36.0
     a = fc.to_common(a, round(CROP * SIDE / max(H, W)))
     h, w = a.shape[:2]
     return a[h // 2 - size // 2:h // 2 - size // 2 + size, w // 2 - size // 2:w // 2 - size // 2 + size]

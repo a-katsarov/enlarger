@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang=bg><meta charset=utf-8><title>__TITLE__: скан и наша снимка</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{font:15px/1.4 system-ui,sans-serif;background:#1b1b1b;color:#e8e8e8;margin:0;height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;gap:7px;align-items:center;padding:9px 14px;flex-wrap:wrap}h1{font-size:17px;margin:0 8px 0 0}.bar i{width:14px}
+button,select{font:inherit;padding:5px 11px;border-radius:6px;border:1px solid #555;background:#2c2c2c;color:inherit;cursor:pointer}.n button{padding:2px 10px;line-height:20px}button:disabled{opacity:.35}button.on{background:#e8e8e8;color:#1b1b1b}.m{color:#a8a8a8}
+.v{flex:1;display:flex;gap:6px;padding:0 14px;min-height:0}.p{flex:1;min-width:0;display:flex;flex-direction:column}.n{padding:3px 0;height:38px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.a b{color:#8fc1ff}.b b{color:#8fe08f}
+.f{flex:1;position:relative;overflow:hidden;background:#111;cursor:zoom-in;touch-action:none}.f.z{cursor:grab}.f>img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none}
+.r{position:absolute;left:14px;bottom:12px;border:solid #fff;border-width:0 2px 2px;height:9px;font-size:12px;line-height:0;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none;box-shadow:0 0 0 1px #0006}.w{position:absolute;right:10px;bottom:10px;border:1px solid #fff9;pointer-events:none;display:none;background:#111}.w img{position:static!important;width:100%;height:100%;display:block;opacity:.8}.w i{position:absolute;border:2px solid #ffd45e;box-sizing:border-box}.s{padding:4px 0;height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:10px;align-items:center}.s button{padding:2px 10px;line-height:20px;flex:none}.t{display:flex;gap:6px;overflow-x:scroll;padding:4px 0 10px;height:98px;flex:none}.t img{height:66px;border-radius:4px;cursor:pointer;opacity:.55;border:2px solid transparent}.t img.on{opacity:1;border-color:#e8e8e8}</style>
+<svg width=0 height=0 style="position:absolute"><filter id=eq color-interpolation-filters=sRGB><feComponentTransfer><feFuncR type=linear /><feFuncG type=linear /><feFuncB type=linear /></feComponentTransfer></filter></svg>
+<div class=bar><h1>__TITLE__</h1><span class=m>Покажи еднакъв тон:</span><span id=tones></span><i></i><button data-z=0>Цяла</button><button data-z=1>1:1</button><button data-z=2>2 пъти</button><button data-z=3>3 пъти</button><i></i><button id=eqb title="Скановете са по-контрастни от нашия отпечатък и зърното им изглежда по-силно. Тук черното и бялото стават еднакви.">Еднакъв контраст</button><span class=m>Клавиши 1, 2, 3: версиите на нашата снимка</span></div>
+<div class=v><div class='p a'><div class=n></div><div class=f><img draggable=false><div class=r></div><div class=w><img draggable=false><i></i></div></div><div class='s m'><button></button><span></span></div><div class=t></div></div>
+<div class='p b'><div class=n></div><div class=f><img draggable=false><div class=r></div><div class=w><img draggable=false><i></i></div></div><div class='s m'><button></button><span></span></div><div class=t></div></div></div>
+<script>
+const SC=__SCANS__,OU=__OURS__,VE=__VERSIONS__,TONES=[['черно',.012],['почти черно',.06],['тъмно',.18],['средно',.45],['светло',.72],['почти бяло',.92]],
+D=()=>window.devicePixelRatio||1,$=(q,e=document)=>[...e.querySelectorAll(q)],un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),num=v=>v.toFixed(1).replace('.',',');
+let z=0,eq=false,last=null,turn=0;
+const P=$('.p').map((e,j)=>({e,j,f:$('.f',e)[0],im:$('.f img',e)[0],r:$('.r',e)[0],n:$('.n',e)[0],s:$('.s span',e)[0],b:$('.s button',e)[0],w:$('.w',e)[0],t:$('.t',e)[0],k:0,ver:VE[0],cx:.5,cy:.5}));
+/* another version of the same photograph, at the same place */
+const pick=i=>{const p=P[1];if(OU[p.k].v[VE[i]]){p.ver=VE[i];load(p,p.k,true)}};
+const cur=p=>p.j?OU[p.k].v[p.ver]||OU[p.k].v[VE[0]]:SC[p.k];
+function grid(q){if(!q.T){q.T=un(q.tone);q.R=un(q.rough);q.G=un(q.grain)}return q}
+const cell=(q,cx,cy)=>{grid(q);const gh=q.T.length/q.gw,x=Math.min(q.gw-1,Math.max(0,Math.round((cx*q.w-48)/16))),y=Math.min(gh-1,Math.max(0,Math.round((cy*q.h-48)/16)));return y*q.gw+x};
+/* the best even places of a tone (0 black, 1 white), apart from each other */
+function places(q,t){grid(q);const L=[];for(let i=0;i<q.T.length;i++){const d=Math.abs(q.T[i]/250-t),far=t<.03?.02:t<.1?.03:.09;if(d<=far)L.push([d/far*12+q.R[i],i])}L.sort((a,b)=>a[0]-b[0]);const O=[];
+for(const [c,i] of L){const x=i%q.gw,y=i/q.gw|0;if(c>95&&O.length)break;if(O.every(o=>Math.hypot(o[0]-x,o[1]-y)>10))O.push([x,y]);if(O.length>7)break}return O.map(([x,y])=>[(x*16+48)/q.w,(y*16+48)/q.h])}
+function go(p,t,n){const O=places(cur(p),t);p.miss=!O.length;if(O.length)[p.cx,p.cy]=O[n%O.length]}
+/* the whole pictures too: one scale for both, so 1 mm of film is as long on the left as on the right */
+const scale=()=>z?z/D():Math.min(...P.map(p=>Math.min(p.f.clientWidth/cur(p).w,p.f.clientHeight/cur(p).h)));
+function draw(){const s=scale();P.forEach(p=>{const q=cur(p),W=p.f.clientWidth,H=p.f.clientHeight;let x=p.cx,y=p.cy;
+if(z){const a=W/2/s/q.w,b=H/2/s/q.h;x=a<.5?Math.min(1-a,Math.max(a,x)):.5;y=b<.5?Math.min(1-b,Math.max(b,y)):.5;p.vx=x;p.vy=y}else x=y=.5;
+p.im.style.width=q.w+'px';p.im.style.height=q.h+'px';p.im.style.transform=`translate(${Math.round((W/2-x*q.w*s)*D())/D()}px,${Math.round((H/2-y*q.h*s)*D())/D()}px) scale(${s})`;p.im.style.imageRendering=z>1?'pixelated':'auto';p.f.classList.toggle('z',z>0);const mm=z?1:10,g=.042;p.w.style.display=z?'block':'none';p.w.style.width=q.w*g+'px';p.w.style.height=q.h*g+'px';const v=p.w.lastChild.style,bw=Math.min(1,W/s/q.w),bh=Math.min(1,H/s/q.h);v.width=bw*100+'%';v.height=bh*100+'%';v.left=Math.max(0,Math.min(1-bw,x-bw/2))*100+'%';v.top=Math.max(0,Math.min(1-bh,y-bh/2))*100+'%';p.r.style.width=85.22*mm*s+'px';p.r.textContent=mm+' мм от филма';
+p.f.style.filter=eq&&!p.j?'url(#eq)':'none';const i=cell(q,p.cx,p.cy);
+p.s.textContent=p.miss?'Няма такъв тон в тази снимка.':z?`Тон ${Math.round(q.T[i]/2.5)} % от черно към бяло, шум ${num(q.G[i]/20)}${q.R[i]>70?' (мястото не е равно, в числото влиза и картината)':''}`:'Щракнете върху място, за да го увеличите. Другата страна не се мести.'});
+$('[data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z==z));eqb.classList.toggle('on',eq);$('#tones button').forEach((b,i)=>b.classList.toggle('on',i===last))}
+function load(p,k,keep){p.at??={};if(!keep){p.at[p.k]=[p.cx,p.cy];p.k=k;if(p.at[k])[p.cx,p.cy]=p.at[k];else p.cx=p.cy=.5}p.k=k;const q=cur(p);p.im.src=`pair/${q.src}.jpg`;p.w.firstChild.src=`pair/${q.src}_t.jpg`;$('img',p.t).forEach((m,i)=>m.classList.toggle('on',i==k));
+p.b.textContent=p.j?'Намери този тон в скана':'Намери този тон в нашата снимка';if(p.j){p.n.innerHTML='<b>Наша снимка</b> ';VE.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v;b.title='Клавиш '+(i+1);b.disabled=!OU[k].v[v];b.classList.toggle('on',v==p.ver);b.onclick=()=>pick(i);p.n.append(b,' ');if(OU[k].v[v])(new Image).src=`pair/${OU[k].v[v].src}.jpg`});}else{p.n.innerHTML='<b></b> <span class=m></span>';p.n.firstChild.textContent='Скан: '+q.name;p.n.lastChild.textContent=q.note;
+const g=205/(q.hi-q.lo),c=(14-q.lo*g)/255;$('#eq feFuncR,#eq feFuncG,#eq feFuncB').forEach(e=>{e.setAttribute('slope',g);e.setAttribute('intercept',c)})}
+if(!keep){if(last!==null)go(p,TONES[last][1],0);else p.miss=false}draw()}
+P.forEach(p=>{let d=null,mv=0;p.f.onpointerdown=e=>{d=[e.clientX,e.clientY,p.vx??.5,p.vy??.5];mv=0;p.f.setPointerCapture(e.pointerId)};
+p.f.onpointermove=e=>{if(!d)return;const x=e.clientX-d[0],y=e.clientY-d[1];mv=Math.max(mv,Math.hypot(x,y));if(z&&mv>4){const q=cur(p);p.cx=Math.min(1,Math.max(0,d[2]-x*D()/z/q.w));p.cy=Math.min(1,Math.max(0,d[3]-y*D()/z/q.h));p.miss=false;last=null;draw()}};
+p.f.onpointerup=e=>{d=null;if(mv>4||z)return;const q=cur(p),r=p.f.getBoundingClientRect(),s=scale(),x=.5+(e.clientX-r.left-r.width/2)/s/q.w,y=.5+(e.clientY-r.top-r.height/2)/s/q.h;
+if(x<0||x>1||y<0||y>1)return;p.cx=x;p.cy=y;p.miss=false;last=null;z=2;draw()};
+p.b.onclick=()=>{const o=P[1-p.j],q=grid(cur(p));if(!z)z=2;go(o,q.T[cell(q,p.vx??p.cx,p.vy??p.cy)]/250,p.nth=(p.nth??-1)+1);last=null;draw()}});
+TONES.forEach(([n,t],i)=>{const b=document.createElement('button');b.textContent=n;b.title='Още едно щракване показва друго място';b.onclick=()=>{turn=last===i?turn+1:0;last=i;z=z||2;P.forEach(p=>go(p,t,turn));draw()};tones.append(b,' ')});
+onkeydown=e=>{if(e.key>=1&&e.key<=VE.length)pick(e.key-1);if(e.code=='Space'){e.preventDefault();pick((VE.indexOf(P[1].ver)+1)%VE.length)}};
+$('[data-z]').forEach(b=>b.onclick=()=>{z=+b.dataset.z;draw()});eqb.onclick=()=>{eq=!eq;draw()};onresize=draw;
+P.forEach(p=>{(p.j?OU:SC).forEach((q,i)=>{const m=new Image;m.src=`pair/${p.j?q.v[VE[0]].src:q.src}_t.jpg`;m.title=p.j?q.name:q.name+', '+q.note;m.onclick=()=>load(p,i);p.t.append(m)});load(p,0)});
+const H=new URLSearchParams(location.hash.slice(1));if(H.get('s'))load(P[0],+H.get('s'));if(H.get('o'))load(P[1],+H.get('o'));if(H.get('t'))$('#tones button')[+H.get('t')].click();if(H.get('eq'))eqb.click();if(H.get('v'))pick(+H.get('v'));if(H.get('z')){z=+H.get('z');draw()}
+</script></html>

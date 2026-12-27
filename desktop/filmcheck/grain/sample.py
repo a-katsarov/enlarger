@@ -173,7 +173,10 @@ def recut_colour(film, w):
     s = next(x for x in reg["films"][film]["scans"] if x["idx"] == w["scan"])
     a, meta = load_scan(scan_path(film, s["file"]), s.get("mm") or 36.0)
     sz = w.get("size") or TILE
-    img(a[w["y"]:w["y"] + sz, w["x"]:w["x"] + sz]).save(RUN / film / f"{w['name']}_scan_col444.png")
+    x, y = w["x"], w["y"]
+    if "scan_x" in w:                         # in the scan's own pixels: holds whatever the scale of x, y was
+        x, y = (int(round((w[n] - meta["box"][i]) / meta["scale"])) for n, i in (("scan_x", 2), ("scan_y", 0)))
+    img(a[y:y + sz, x:x + sz]).save(RUN / film / f"{w['name']}_scan_col444.png")
 
 
 if __name__ == "__main__":

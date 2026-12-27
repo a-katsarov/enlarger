@@ -27,10 +27,12 @@ from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, JpegImagePlugin
+from scipy.fft import dctn
 from scipy.ndimage import gaussian_filter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fingerprint as FP                                                                                 # noqa: E402
 import places as PL                                                                                     # noqa: E402
 import quality                                                                                          # noqa: E402
 from common import BANDS, KIND_NAME, LUMA, REGISTRY, REPO, RUN, SIDE, WORKERS, films, good_scans, img, kind, load_scan, lum_tile, scan_path    # noqa: E402
@@ -38,11 +40,14 @@ from fingerprint import ZONES, anchors_of, curve, group, total                  
 
 Image.MAX_IMAGE_PIXELS = None
 PER_ZONE = 6                                    # areas looked at in every file and tone zone; at most 3 of a source are used
-METHOD = 4                                      # another number when places.py measures otherwise: every file is looked at again
+METHOD = 5                                      # another number when places.py or the scale measures otherwise: every file is looked at again
 EXT = (".jpg", ".jpeg", ".tif", ".tiff", ".png")
 PPM = SIDE / 36.0
 RUN_ROOT = REPO / "desktop" / "filmcheck" / "runs"
-TILT = 0.15                                     # neighbours across and down this different: smeared (round grain: under 0.07)
+TILT = 0.12                                     # neighbours across and down this different: smeared (round grain: under 0.07)
+GREY, SMOOTH = 0.985, 0.93                       # the colours share this much of the grain: no colour at all; colour noise taken away
+EATEN = 0.45                                    # JPEG set this share of the grain to zero: what is left are its threads and squares
+                                                # (HP5 Plus and Portra 400: up to 0.34 in the scans that show grain, 0.48 and more in the others)
 APART = 1.5                                     # two sources further apart than this in a tone: the strength there is uncertain
 key = lambda f: f"{f['author']} {'' if f['mm'] == 36 else '%d mm' % f['mm']}".strip()
 
@@ -84,6 +89,24 @@ def direction(job):
         h = L - gaussian_filter(L, 0.0235 * f["ppm"])
         C.append([float((h * np.roll(h, d, ax)).mean() / h.var()) for ax in (1, 0)])
     return f["id"], np.median(C, 0).tolist()
+
+
+def eaten(job):
+    """the share of the grain that JPEG set to zero, among the details as big on the film as those we measure. The squares at
+    its 8 px grid (quality.native) say less: a big scan may show them and still have all of the grain"""
+    path, f = job
+    im = Image.open(path)
+    if im.format != "JPEG":
+        return f["id"], 0.0
+    q, k, lost = np.array(im.quantization[0], np.float64).reshape(8, 8), f["ppm"] / PPM, []
+    u, v = np.mgrid[:8, :8]
+    m = (np.hypot(u, v) / 16 * k >= 0.12) & (np.hypot(u, v) / 16 * k <= 0.45)
+    im = im.convert("L")
+    for w in f["windows"][::max(1, len(f["windows"]) // 6)]:
+        x, y, n = (int(w[c] * k) // 8 * 8 for c in ("x", "y", "size"))
+        L = np.asarray(im.crop((x, y, x + n, y + n)), np.float64) - 128
+        lost.append((np.abs(dctn(L.reshape(n // 8, 8, n // 8, 8).swapaxes(1, 2), axes=(2, 3), norm="ortho")) < q / 2)[:, :, m].mean())
+    return f["id"], float(np.median(lost))
 
 
 def tile_of(film, name):
@@ -154,14 +177,23 @@ def compare(film, files, out):
     for f in files:
         if f["id"] in P and "tile" not in (f["windows"] or [{}])[0]:
             P[f["id"]] = PL.joined(P[f["id"]])
-    files = [f for f in files if f["why"] or len(P[f["id"]]["tone"]) >= 8]
+    for f in files:
+        if not f["why"] and len(P[f["id"]]["tone"]) < 8:
+            f["why"] = "almost no even place that says its tone"
     noisy = {f["id"] for f in files if told(f) and "tile" not in (f["windows"] or [{}])[0] and PL.loud(dict(np.load(out / "looked" / f"{f['id'].strip('#')}.npz")))}
     for f in files:
         if f["id"] in noisy and not f["why"]:
             f["why"] = "the scanner's own noise hides the film"
+    for f in files:                              # what is left of its mid tones without the noise it has in the black
+        if f["id"] in P and not f["why"] and "tile" not in (f["windows"] or [{}])[0]:
+            q, r = dict(np.load(out / "looked" / f"{f['id'].strip('#')}.npz")), P[f["id"]]
+            m = (r["tone"] > 60) & (r["tone"] < 200)
+            if m.sum() >= 8 and q["noise"][0][:10].sum() > 0.6 * np.median((np.exp(2 * (r["L"][m][:, :10] - np.log(r["scale"][m])[:, None]))).sum(1) + q["noise"][0][:10].sum()):
+                f["why"] = "the scanner's own noise hides the film"
+                noisy.add(f["id"])
     G = {f["id"]: (key(f), P[f["id"]]) for f in files if told(f) and f["id"] not in noisy and len(P[f["id"]]["tone"]) >= 8}
     vote = [f["id"] for f in files if not f["why"]]
-    F, C, says, voters = PL.film_curve(G, at)
+    F, C, says, voters = PL.film_curve(G, at, set(vote))
     lost = [f for f in files if f["id"] in G and f["id"] not in C]       # no even mid tone to hold it against
     G = {k: v for k, v in G.items() if k in C}
     keep, why, apart = PL.outliers(G, F, C, at)
@@ -195,8 +227,8 @@ def compare(film, files, out):
     verdict = {}
     for b, lo, hi in BANDS:
         zs = [i for i, z in enumerate(ZONES) if lo <= z[0] < hi]
-        who = {PL.author(r["source"]) for r in rows if set(zs) & set(r["zones"])}
-        n = sum(1 for f in files if f["id"] in G for w in f["windows"] if w["zone"] in zs and not w["odd"])
+        take = [(PL.author(key(f)), w) for f in files if f["id"] in G and not f["why"] for w in f["windows"] if w["zone"] in zs and not w["odd"]]
+        who, n = {s for s, _ in take}, len(take)       # only scans that are grain: one left out may tell the shape of the curve, but gives no area
         verdict[b] = dict(areas=n, sources=sorted(who), ok=n >= 3 and len(who) >= 2, empty=[ZONES[i] for i in zs if not any(i in r["zones"] for r in rows)])
     level = {i: total(curve(F, m, at)) for i, m in enumerate(mids)}
     size = {i: group(curve(F, m, at))[0] / group(curve(F, m, at))[1] for i, m in enumerate(mids)}
@@ -258,7 +290,7 @@ def assess(film, folder, out, src):
     for d in ("tiles", "looked"):
         (out / d).mkdir(parents=True, exist_ok=True)
     F = json.load(open(REGISTRY))["films"].get(film, {"scans": [], "windows": []})
-    P = sorted(p for p in folder.rglob("*") if p.suffix.lower() in EXT)
+    P = sorted(p for p in folder.rglob("*") if p.suffix.lower() in EXT and p.parent.name != "Anomalies")      # put away by anomalies.py
     S = [(p, dict(next((v for k, v in src.items() if k in p.name), {}), id=p.stem.split("_")[0])) for p in P]
     S = [(p, dict(v, author=v.get("author") or p.stem)) for p, v in S]
     here, tiles = {p.name for p in P}, []
@@ -282,6 +314,38 @@ def assess(film, folder, out, src):
                 for r, _ in pool.imap_unordered(look, todo, chunksize=1):
                     done[r["id"]] = r
                     json.dump(r, open(out / "looked" / f"{r['id'].strip('#')}.json", "w"))
+    todo = [(p, done[v["id"]]) for p, v in S if done[v["id"]]["windows"] and "eaten" not in done[v["id"]] and (not done[v["id"]]["why"] or done[v["id"]]["why"].startswith("JPEG"))]
+    if todo:
+        with Pool(min(WORKERS, 4)) as pool:
+            for i, e in pool.imap_unordered(eaten, todo, chunksize=1):
+                f = done[i]
+                if e > EATEN:
+                    f["why"] = f"JPEG took {e * 100:.0f} % of the grain"
+                elif f["why"]:                   # squares at the grid, but the grain is there
+                    q = PL.straight(dict(np.load(out / "looked" / f"{i.strip('#')}.npz")))
+                    np.savez(out / "looked" / f"{i.strip('#')}.npz", **q)
+                    f.update(why="", places=len(q["tone"]))
+                f["eaten"] = e
+                json.dump(f, open(out / "looked" / f"{i.strip('#')}.json", "w"))
+    if colour:
+        for p, v in S:
+            f = done[v["id"]]
+            if f["why"] or "shared" in f:
+                continue
+            c = [FP.colour(np.asarray(Image.open(q).convert("RGB"), np.float32)) for w in f["windows"] for q in [out / "tiles" / f"{w['name']}_col.png"] if q.exists()]
+            im = Image.open(p)
+            half = im.format == "JPEG" and im.mode != "L" and JpegImagePlugin.get_sampling(im) != 0
+            f["shared"] = float(np.median([x[0] for x in c if x])) if any(c) else None      # how much of the grain the colours share: 1 is a grey picture
+            f["chroma"] = f["ppm"] / (2 if half else 1)                                     # px/mm of its colour
+            json.dump(f, open(note(v), "w"))
+    for f in done.values():
+        if colour and not f["why"] and (f.get("shared") or 0) > GREY:
+            f["why"] = "a black and white picture on a colour film"
+        f["colour_ok"] = bool(colour and f.get("shared") and f["shared"] < SMOOTH and f["chroma"] >= PPM * 0.95)
+    for f in done.values():                      # a file looked at before, with a rule that has changed since
+        d = f.get("direction")
+        if d and not f["why"] and abs(d[0] - d[1]) > TILT:
+            f["why"] = f"smeared in one direction in the original (neighbours {d[0]:.2f} across, {d[1]:.2f} down)"
     todo = [(p, done[v["id"]]) for p, v in S if not done[v["id"]]["why"] and done[v["id"]]["windows"] and "direction" not in done[v["id"]]]
     if todo:
         with Pool(min(WORKERS, 4)) as pool:

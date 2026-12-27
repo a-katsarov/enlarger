@@ -76,7 +76,7 @@ def sources(folder):
     except StopIteration:
         rules = None
     ours = {s["file"]: s for s in json.load(open(REAL))["films"].get(a.film, {"scans": []})["scans"]}
-    for p in sorted(q for q in folder.rglob("*") if q.suffix.lower() in AS.EXT):
+    for p in sorted(q for q in folder.rglob("*") if q.suffix.lower() in AS.EXT and q.parent.name != "Anomalies"):
         i = p.stem.split("_")[0]
         if i in src:
             continue
@@ -96,7 +96,7 @@ def sources(folder):
         src[i] = dict(author=(r or {}).get("a") or p.stem, mm=mm, scanner=(r or {}).get("sc") or "", page=(r or {}).get("u") or "",
                       developer=(r or {}).get("dv") or "", notes=(r or {}).get("n") or [], format_from="description" if said else "guessed from the proportions")
     json.dump(src, open(SRC, "w"), indent=1, ensure_ascii=False)
-    less = [p.name for p in folder.rglob("*") if re.search(r"_[0-9a-f]{6,}_(\dk|[bchkl])\.jpg$", p.name)]
+    less = [p.name for p in folder.rglob("*") if p.parent.name != "Anomalies" and re.search(r"_[0-9a-f]{6,}_(\dk|[bchkl])\.jpg$", p.name)]
     if less:
         print("not the original files, Flickr made them smaller (an original ends in _o):", ", ".join(less))
     for i, s in src.items():
@@ -128,7 +128,7 @@ def prepare():
     for f in files:
         k, C = AS.key(f), np.array(res["C"][f["id"]]) if f["id"] in res["C"] else None
         if f["registered"] and "tile" in (f["windows"] or [{}])[0]:      # its tiles are all there is of it
-            for w in [w for w in f["windows"] if not w["odd"]]:
+            for w in [w for w in f["windows"] if not w.get("odd", f["why"])]:      # a file left out has no verdict on its areas
                 shutil.copy(w["tile"], R / a.film)
                 for q in Path(w["tile"]).parent.glob(f"{w['name']}_scan_col*"):
                     shutil.copy(q, R / a.film)
@@ -154,7 +154,7 @@ def prepare():
                 per[(k, z)] = per.get((k, z), 0) + 1
                 n = f"{a.film}_{i}_x{w['x']}_y{w['y']}"
                 Image.open(A / "tiles" / f"{w['name']}.png").convert("RGB").save(R / a.film / f"{n}_scan_lum.jpg", quality=95)
-                if (A / "tiles" / f"{w['name']}_col.png").exists():
+                if f.get("colour_ok") and (A / "tiles" / f"{w['name']}_col.png").exists():      # a smoothed or half-size colour says nothing about the colour of the grain
                     shutil.copy(A / "tiles" / f"{w['name']}_col.png", R / a.film / f"{n}_scan_col444.png")
                 c[n] = PL.constant(C, w["fx"], w["fy"]).tolist()
                 ref += [n] * (f["id"] in res["ref"])
@@ -162,7 +162,11 @@ def prepare():
     who = CH.photographers(Path((W / "folder.txt").read_text().strip()), src, W / "check")[0]
     b, w = res["print"]
     skew = [(b + x * (w - b), v) for x, v in CH.middle(who, "skew")]
-    json.dump(dict(F=res["F"], at=res["at"], print=res["print"], skew=skew, c=c, ref=ref), open(R / "_grain" / "fp" / f"{a.film}.curve.json", "w"))
+    say, one = CH.scans_say(W), {}
+    for n, m in CH.honest(who):
+        one.setdefault(n, []).append(m)
+    tint = CH.polished(say, len(AS.ZONES)) if say else None
+    json.dump(dict(F=res["F"], at=res["at"], print=res["print"], skew=skew, share=CH.middle(one, "strength", 3), colour=tint, c=c, ref=ref), open(R / "_grain" / "fp" / f"{a.film}.curve.json", "w"))
     json.dump(reg, open(TRIAL, "w"), indent=1, ensure_ascii=False)
     print("areas used:", len(c), {f"{k} {AS.ZONES[z][0]}-{AS.ZONES[z][1]}": v for (k, z), v in per.items()})
 
@@ -381,6 +385,8 @@ if __name__ == "__main__":
             sys.exit("look needs the folder with the scans")
         (W / "folder.txt").write_text(str(a.folder.resolve()))
         res = AS.assess(a.film, a.folder, A, sources(a.folder))
+        import scans_page                    # the owner looks through every film's scans, too
+        print("for the owner:", scans_page.page(a.film, W))
         sys.exit(0 if all(v["ok"] for v in res["verdict"].values()) else 3)
     elif a.step == "try":
         prepare()
