@@ -72,6 +72,7 @@ bool grain_table_for(const std::string& data_dir, const Film& film, GrainTable& 
   if (f.type != Json::Object) bad("no film " + key);
   const Json& k = j["kinds"][f.string("kind", "")];
   if (k.type != Json::Object) bad(key + ": no kind " + f.string("kind", ""));
+  const Json& scan = j["scan"];              // the same for every kind
   GrainTable t;
   t.n = (int)f["layers"].arr.size();
   if (t.n != 1 && t.n != 3) bad(key + ": one layer or three");
@@ -87,11 +88,11 @@ bool grain_table_for(const std::string& data_dir, const Film& film, GrainTable& 
   }
   double un[3][3];
   if (!(std::fabs(inverse(t.mix, t.n, un)) >= P::GRAIN_DET_MIN)) bad("the kind's mix cannot be undone");
-  t.strength = number(k["strength"], strength, "the kind's strength");
   t.reader = number(k["reader"], {0, 1}, "the kind's reader");
-  t.spread_um = number(k["spread_um"], {0.1, 100}, "the kind's spread_um");
-  t.px_per_mm = number(k["px_per_mm"], {10, 2000}, "the kind's px_per_mm");
-  rising(k["tone"], t.tone, 2, {LEVEL, strength}, "the kind's tone");
+  t.strength = number(scan["strength"], strength, "the scan's strength");
+  t.spread_um = number(scan["spread_um"], {0.1, 100}, "the scan's spread_um");
+  t.px_per_mm = number(scan["px_per_mm"], {10, 2000}, "the scan's px_per_mm");
+  rising(scan["tone"], t.tone, 2, {LEVEL, strength}, "the scan's tone");
   row_of(f["base"], v, n, {DENSITY, DENSITY, DENSITY}, key + ": base");
   for (size_t i = 0; i < n; i++) t.base[i] = v[i];
   rising(f["print"], t.print, n + 1, {LEVEL, DENSITY, DENSITY, DENSITY}, key + ": print");
@@ -336,7 +337,8 @@ void LayerGrain::Rows::add(int y, float* rgb) {
   else onto<1>(z, rgb);
 }
 
-// N layers: three, or one whose grain is the same in the three colours (its level is the green's)
+// N layers: three, or one (black and white) whose grain is the same in the three colours; its level is the
+// brightness of the pixel, which an own LUT may have toned
 template <int N>
 void LayerGrain::Rows::onto(const float* const* z, float* rgb) const {
   const LayerGrain& g = g_;
@@ -344,7 +346,7 @@ void LayerGrain::Rows::onto(const float* const* z, float* rgb) const {
     float* o = rgb + (size_t)x * 3;
     float v[N], d[N], neg[N], moved[N], var[N];
     for (int c = 0; c < N; c++) {
-      v[c] = N == 1 ? o[1] : o[c];
+      v[c] = N == 1 ? o[0] * P::LUMA[0] + o[1] * P::LUMA[1] + o[2] * P::LUMA[2] : o[c];
       d[c] = g.density_[c].at(v[c]) - g.base_[c];
       neg[c] = g.base_[c], moved[c] = 0, var[c] = 0;
     }

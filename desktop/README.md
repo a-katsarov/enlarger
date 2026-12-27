@@ -247,7 +247,7 @@ steps on top (3a–3c), and the grain and the halation are made for the full siz
    of two sizes with the same share of the frame (`grain_size` changes it: 1 is the camera's size), and the
    strength is such that the picture, reduced to 720 wide, has the same noise as the camera's print. In colour
    film the three layers have partly their own grain, the blue the coarsest. A film with a table of its layers in
-   `core/data/grain.json` (Portra 400) has the grain of the film's own layers instead (`core/README.md`, *The grain of the layers*).
+   `core/data/grain.json` (Portra 400, HP5 Plus) has the grain of the film's own layers instead (`core/README.md`, *The grain of the layers*).
 7. **Extras**, only if asked for: `--dust` (specks and hairs: white on negative, black on slide), `--border` (the
    black edge of the film around the frame), `--date` (the date in the corner, as below).
 8. **JPEG:** quality 95, 4:4:4 colour.

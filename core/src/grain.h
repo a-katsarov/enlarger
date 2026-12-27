@@ -12,13 +12,16 @@
 // curve of the paper would lighten the shadows a little) and, in the dark, as strong as a scan shows it: a scan
 // stretches every channel by that channel's own level, so each colour's grain is stronger by its OWN level.
 //
+// A black-and-white silver film has one layer: the same grain in the three colours, by the brightness of the pixel.
+// How a scan shows the grain (the file's "scan") is one set of numbers for every kind of film.
+//
 // An own LUT in place of the film's table may show less colour than the film does, or none. The grain's colour goes
 // with the picture's: its brightness stays, and of its colour is left the share that the LUT leaves of the table's.
 // So a black-and-white LUT, toned or not, has one grain in the three colours, as strong as the grey of the film's.
 //
 // The size is the film's, in micrometres, whatever the picture's size. The noise of a layer is one gaussian
 // number a pixel through a small filter whose spectrum is the grain's as pixels of this size see it: the
-// neighbours' likeness from the film's table and the kind's spread. A pixel larger than those the strength
+// neighbours' likeness from the film's table and the scan's spread. A pixel larger than those the strength
 // was set at averages more grains, so its grain is weaker and more gaussian by just that much; both are
 // worked out from the filter, so one table serves every size, a preview's and a whole RAW's.
 //
@@ -36,7 +39,7 @@
 
 namespace mf {
 
-// a film of data/grain.json with the constants of its kind, as they stand in the file
+// a film of data/grain.json with the constants of its kind and of the scan, as they stand in the file
 struct GrainTable {
   int n = 0;                              // layers and colours of the negative: 3, or 1 (black and white)
   double strength = 1, own[3] = {1, 1, 1}, mix[3][3] = {}, reader = 0, spread_um = 0, px_per_mm = 0;

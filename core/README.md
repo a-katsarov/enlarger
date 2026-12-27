@@ -119,20 +119,23 @@ paper=KEY)`; on the command line `mfdev develop ... --paper KEY`.
 
 ## The grain of the layers
 
-A film whose `films.json` entry has `"grain_table"` (now KODAK Portra 400) has the grain of its layers (`src/grain.h`) in
-place of a fingerprint of scans of that film. How the grain changes with the density of each layer is worked out from the
-maker's data sheet; a few numbers that all films of a kind share are measured on scans. Every other film has the grain it
-had, bit for bit. The grain is the negative's: each of the three layers has its own, as strong as the density that layer
-has at the pixel, and it goes through the paper with the picture (and through another photographic paper after it, if
+A film whose `films.json` entry has `"grain_table"` (now KODAK Portra 400 and ILFORD HP5 Plus) has the grain of its layers
+(`src/grain.h`) in place of a fingerprint of scans of that film. How the grain changes with the density of each layer is
+worked out from the maker's data sheet; a few numbers that the films share are measured on scans. Every other film has the
+grain it had, bit for bit. The grain is the negative's: each of the three layers has its own, as strong as the density that
+layer has at the pixel, and it goes through the paper with the picture (and through another photographic paper after it, if
 one is chosen). It moves no tone: the mean of every grey and colour stays within half a level.
 
-`data/grain.json` holds two things. **The kinds**: what is the same for all films of a kind (colour negative now), once,
-each with its source: how strong the layers are, the reader, and how much stronger a scan shows the grain in the dark, by
-each colour's own level there (all three from scans, of Portra 400 and Portra 160), how the layers' densities mix on the negative and the spread of the
-grain (from documents). **The films**: a table for each, made from its sheet by
+`data/grain.json` holds three things, each with its source. **The scan**: how a scan shows the grain, one set of numbers for
+every kind of film: how strong it is as a whole and how much stronger in the dark, by each colour's own level there (from
+scans of Portra 400), and the spread of the grain (from a document). **The kinds**: what is the same for all films of a kind,
+colour negative (`c41`) and black and white silver film (`silver`): how strong the layers are against each other and the
+reader (from scans of Portra 400 and Portra 160), and how the layers' densities mix on the negative (from documents). Silver
+film has one layer and nothing of this to set. **The films**: a table for each, made from its sheet by
 
 ```bash
 core/tools/grain_table.py KNOWLEDGE portra400   # about 5 minutes; KNOWLEDGE: the particle model and the sheets' curves
+core/tools/grain_table.py KNOWLEDGE hp5         # seconds
 ```
 
 The tool keeps its finished parts under a fingerprint of all that they are made from, so a stopped run goes on and a
@@ -140,8 +143,12 @@ corrected curve starts anew. The core refuses a file with a number missing, not 
 that cannot be told apart, with an error that says which; it opens the file only for a film that has such grain switched on.
 
 A new film of a known kind is data alone: its curves in the model's folder, a line in the tool's `SHEETS`, the tool, and
-`"grain_table": KEY` in its `films.json` entry. A table with one layer is a black-and-white film's (their kind is still
-to be measured).
+`"grain_table": KEY` in its `films.json` entry.
+
+**Black and white.** A silver film's table has one layer, and the three colours get the very same grain, by the brightness
+of the pixel, so a toned LUT and a warm paper keep their tone. It fades out at the black and at the white of the film's own
+table. The scan's numbers were found on colour negatives and are taken as they are: nothing is fitted to scans of HP5 Plus.
+A chromogenic film (XP2 Super) has dye for grain and is not of this kind.
 
 The size is fixed in micrometres on the film, at any size of the picture: the core makes the filter of the noise and
 works out how much weaker the grain is in larger pixels, so one table serves the preview (36 pixels a mm) and the whole

@@ -47,13 +47,18 @@ films from a fingerprint measured on scans of that film:
 The core builds the grain of a frame from that fingerprint, at the frame's real size, so a print of the whole RAW
 has grain of the right size and not a texture stretched over it. Each fingerprint is checked against its scans on
 21 measures (strength, size, softness, clumps, specks, colour and more), and a film only gets one when it measures
-closer to the scans than before. 40 of the 68 films get their grain this way so far, and 27 keep their earlier grain.
+closer to the scans than before. 39 of the 68 films get their grain this way so far, and 27 keep their earlier grain.
 
 **The film like Kodak Portra 400 gets its grain in a new way**, from the film itself: a model of the dye clouds in its
 three layers, worked out from the curves and the Print Grain Index in Kodak's data sheet. Each layer has its own grain, as
 strong as the negative is dense at that place. How strong it is as a whole, its colour, and how much stronger a scan shows
 it in the dark still come from scans, of Portra 400 and Portra 160; these few numbers are meant for every colour negative
 ([how it works](core/README.md#the-grain-of-the-layers)).
+
+**The film like Ilford HP5 Plus gets its grain the same way**: a model of its silver grains, worked out from the curve and the
+granularity that Ilford publishes. Black and white film has one layer, so the grain is one for the three colours. Nothing is
+fitted to scans of HP5 Plus; how strong a scan shows the grain, and how much stronger in the dark, are the same numbers as
+for the colour negatives.
 
 **[See the grain of each film on the website](https://a-katsarov.github.io/enlarger/films/)**: a real scan and Enlarger
 side by side, how closely they match, and which films still need scans.
