@@ -76,11 +76,19 @@ says how to send them, and [docs/film-scans/status.md](docs/film-scans/status.md
   camera writes.
 - 68 films, each similar to a real one: colour negative, slide, black and white, and cinema film.
 - The frame on the easel shows its print as the film will make it. The timer works as in a darkroom: a brighter
-  print (+) takes half the time, a darker one (−) twice as long, and *Whole roll* sets an EV for all of the roll.
+  print (+) takes half the time, a darker one (−) twice as long, and *Roll exposure* sets an EV for all of the roll.
+- Colour filters for black and white film, as on the lens: yellow 8, deep yellow 15, orange 21, red 25,
+  yellow-green 11, green 58 and blue 47, and *like wet collodion*, which is no filter but another sensitivity to
+  colours. A filter changes the tones by the colours of the scene and the film's own sensitivity to them; a grey stays
+  as it is. It is worked out from the camera's three colours, so it is an approximation, the more so for very saturated
+  colours.
 - 14 photographic papers, each similar to a real one. A roll can be printed on another paper than its film's usual one:
   nine for black and white (like papers of ILFORD, KODAK, AGFA and FOMA) and five for colour negatives (like papers of
   KODAK and FUJIFILM), by the curves their makers published: the contrast, the depth of the black and, in black and white,
   the tone. A real print also depends on the developer and the darkroom, so this is an approximation.
+- The filter, the film and the paper stand in the order they work. The filter and the paper are chosen from a list
+  under their row, for the *whole roll* or *frame by frame*, and the choice is kept after the app is closed.
+  Each combination of filter and paper is developed into a folder of its own.
 - A roll can be developed as another film. Own profiles are a stock film with one's changes: the grain, the
   halation, the softness, the white balance, or a `.cube` LUT in place of the film's colours.
 - Extras: dust and hairs, the film border, the date in the corner, a contact sheet of the roll, and a copy of the
@@ -89,7 +97,7 @@ says how to send them, and [docs/film-scans/status.md](docs/film-scans/status.md
   cable, which is only read. Photos from cameras without M-Film (Canon, Sony, Nikon, Olympus/OM System, Panasonic
   Lumix, Pentax, Leica, DNG) can be loaded by hand as a roll of a chosen film.
 - The camera's EXIF is kept (the camera, the lens, the exposure, the date and the GPS), and the
-  description says which film and paper the print is like: `Enlarger, like ILFORD HP5 Plus`.
+  description says which film, filter and paper the print is like: `Enlarger, like ILFORD HP5 Plus through a red filter`.
 - On the phone, developing goes on with the screen locked, and the prints show up in the gallery.
 - The window looks for a new version on GitHub and installs it only when its SHA-256 and its minisign signature
   check out. On the phone, the store the app came from updates it.
@@ -108,9 +116,9 @@ says how to send them, and [docs/film-scans/status.md](docs/film-scans/status.md
   </tr>
 </table>
 
-![Choosing a paper on the computer: the frame printed large on the chosen paper, and the nine black-and-white papers with the same frame on each](docs/images/desktop-papers.webp)
+![Choosing a filter on the computer, frame by frame: a frame of a black-and-white roll on the easel, seen through the red filter, and the list of filters down under its row on the right](docs/images/desktop-filters.webp)
 
-The pictures are of the app itself. The guitar is a photo of our own, developed in it; the landscapes on the phone are made up.
+The pictures are of the app itself. The guitar and the cat are photos of our own, developed in it; the landscapes on the phone are made up.
 
 ## Install
 
