@@ -114,9 +114,10 @@ class Harness {
     if (settings != null) await SettingsStore(settingsFile).save(settings);
     final films = FilmCatalog.parse(File('test/fixtures/films.json').readAsStringSync(),
         tablesTxt: File('test/fixtures/TABLES.txt').existsSync() ? File('test/fixtures/TABLES.txt').readAsStringSync() : null,
-        papersJson: File('assets/data/papers.json').readAsStringSync());
+        papersJson: File('assets/data/papers.json').readAsStringSync(),
+        filtersJson: File('assets/data/filters.json').readAsStringSync());
     final access = FolderCardAccess(card ? ['${root.path}/EOS_DIGITAL'] : []);
-    final engine = using ?? _PictureEngine();
+    final engine = using ?? PictureEngine();
     final c = EnlargerController(
       engine: engine,
       access: access,
@@ -213,7 +214,7 @@ extension RollsByNumber on Harness {
 Widget app(Harness h) => RepaintBoundary(key: shotKey, child: EnlargerApp(controller: h.c, ui: h.ui));
 
 /// The tests' FakeEngine, whose pictures are real: the JPEG inside each fake CR2.
-class _PictureEngine extends FakeEngine {
+class PictureEngine extends FakeEngine {
   final _dev = DevEngine();
 
   @override
@@ -235,6 +236,17 @@ class _PictureEngine extends FakeEngine {
       yield p;
     }
   }
+}
+
+/// [n] photos of another make on the card ([Harness.create]'s unrolled) loaded by hand as a roll of [film], put on the
+/// enlarger: more frames than any roll of the fixtures has.
+Future<Roll> loadedRoll(WidgetTester tester, Harness h, {String film = 'hp5'}) async {
+  late int n;
+  await tester.runAsync(() async => n = await h.c.loadRoll(film, [for (final p in h.c.scan!.unrolled) if (p.path.contains('NIKON')) p.path]));
+  h.ui.phoneRoll = h.c.manualRoll(n)!.key;
+  h.ui.touch();
+  await settle(tester, rounds: 3);
+  return h.c.manualRoll(n)!;
 }
 
 /// Scrolls the rolls list until [f] is built and on screen.

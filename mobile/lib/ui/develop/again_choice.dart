@@ -25,11 +25,12 @@ class AgainChoice extends StatelessWidget {
     final s = u.c.selection;
     final rolls = s.chosen(scan.rolls).rolls.where((r) => s.toDevelopAgain(r).isNotEmpty).toList();
     if (rolls.isEmpty) return const SizedBox.shrink();
+    final into = {for (final r in rolls) ...s.newVersionsOf(r)};
     final hint = s.again == PrintMode.replace
         ? l.againReplaceHint
-        : rolls.length > 1
+        : into.length > 1
             ? l.againNewHintMany
-            : l.againNewHint(s.newVersionOf(rolls.single));
+            : l.againNewHint(into.single);
     return Padding(
       key: const ValueKey('again'),
       padding: EdgeInsets.only(top: 6, bottom: bottom),

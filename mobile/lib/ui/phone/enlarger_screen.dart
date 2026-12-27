@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
 // The enlarger on the phone (B3): the roll on it as its film's box (a tap lists the rolls, ⋯ is what the
-// roll can do), the frame as it will come out on paper (the print preview with the film and the
-// correction; a swipe goes to the next frame), the spring timer (the frame's correction as seconds of
-// exposure; the roll's own time under it) with −½ −⅓ +⅓ +½ under it, as on the desktop and the tablet,
-// the paper the roll is printed on beside it (none for a slide), the roll's frames with their ticks and states, and at the bottom the paper and extras and “Expose N frames”.
+// roll can do), the frame as it will come out on paper (the print preview with the filter, the film, the paper and the
+// correction; a swipe goes to the next frame), the filter, the film and the paper (look_rows.dart), the roll's frames with
+// their ticks and states, the spring timer (the frame's correction as seconds of exposure; the roll's own time beside
+// it) with −½ −⅓ +⅓ +½, as on the desktop and the tablet, and at the bottom the paper and extras and “Expose N frames”.
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +18,7 @@ import '../develop/darkroom_screen.dart' show DialPainter;
 import '../develop/panels.dart' show startDeveloping;
 import '../format.dart';
 import '../l10n.dart';
+import '../media/paper_prints.dart' show PreviewPicture;
 import '../media/thumb.dart';
 import '../rolls/actions.dart';
 import '../rolls/roll_parts.dart' show RollView;
@@ -25,9 +26,10 @@ import '../theme.dart';
 import '../ui_state.dart';
 import '../widgets/common.dart' show CheckState;
 import '../widgets/film_box.dart';
+import '../widgets/filter_box.dart' show filterWords;
 import '../widgets/icons.dart';
 import '../widgets/similar_to.dart';
-import 'paper_sheet.dart';
+import 'look_rows.dart';
 import 'print_sheet.dart';
 import 'roll_sheet.dart';
 import 'rolls_sheet.dart';
@@ -61,8 +63,15 @@ Frame? frameOnEnlarger(Ui u, Roll r) {
 String boxTop(AppLocalizations l, Roll r, String brand) =>
     [if (brand.isNotEmpty) brand.toUpperCase(), l.roll(r.label).toUpperCase(), dayMonth(l, r.loaded)].where((s) => s.isNotEmpty).join(' · ');
 
-class EnlargerScreen extends StatelessWidget {
+class EnlargerScreen extends StatefulWidget {
   const EnlargerScreen({super.key});
+
+  @override
+  State<EnlargerScreen> createState() => _EnlargerScreenState();
+}
+
+class _EnlargerScreenState extends State<EnlargerScreen> {
+  final _frame = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -96,9 +105,9 @@ class EnlargerScreen extends StatelessWidget {
         if (r.broken)
           Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: BrokenNote(r))
         else ...[
-          Padding(padding: const EdgeInsets.only(top: 12), child: EnlargerFrame(r, f)),
-          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _Timer(r, f)),
-          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: EnlargerFrames(r, f)),
+          ..._frameAndLook(context, r, f),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: EnlargerFrames(r, f)),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), child: _Timer(r, f)),
         ],
       ]);
     }
@@ -109,6 +118,29 @@ class EnlargerScreen extends StatelessWidget {
         const _BottomBar(),
       ]),
     );
+  }
+
+  /// The frame, and under it what it is shot through, developed as and printed on; beside it on a phone lying down.
+  List<Widget> _frameAndLook(BuildContext context, Roll r, Frame? f) {
+    final screen = MediaQuery.sizeOf(context);
+    final look = LookRows(r, f, above: _frame, columns: 2);
+    if (screen.width >= 700 && screen.width > screen.height) {
+      return [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // as high as the page between the header and the bottom bar
+            EnlargerFrame(r, f, key: _frame, width: math.max(240, math.min(screen.width * .42, (screen.height - 230) * 1.5 + 32))),
+            const SizedBox(width: 16),
+            Expanded(child: look),
+          ]),
+        ),
+      ];
+    }
+    return [
+      Padding(padding: const EdgeInsets.only(top: 12), child: EnlargerFrame(r, f, key: _frame)),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: look),
+    ];
   }
 }
 
@@ -229,7 +261,8 @@ class EnlargerFrame extends StatelessWidget {
           frame: f,
           film: v.film!.key,
           ev: u.c.selection.totalEv(r, f.name),
-          paper: u.c.otherPaperOf(r)?.key,
+          filter: u.c.lookOf(r, f.name).filter?.key,
+          paper: u.c.lookOf(r, f.name).paper?.key,
           date: u.c.settings.date,
           size: EnlargerController.previewLongEdge,
           first: true,
@@ -244,39 +277,43 @@ class EnlargerFrame extends StatelessWidget {
       u.ui.setFocus(r.key, r.frames[i].name);
     }
 
-    return Center(
-      child: GestureDetector(
-        onHorizontalDragEnd: (d) {
-          final vx = d.primaryVelocity ?? 0;
-          if (vx < -150) step(1);
-          if (vx > 150) step(-1);
-        },
-        onTap: f == null ? null : a.opens(r, f),
-        onLongPressStart: f != null && f.usable ? (d) => a.showFrameMenu(r, f, at: d.globalPosition) : null,
-        child: Semantics(
-          label: f == null ? null : [l.frameNo('${f.no}'), if (f.developed) l.frameDeveloped].join(', '),
-          hint: l.swipeFramesHint,
-          onIncrease: () => step(1),
-          onDecrease: () => step(-1),
-          child: Container(
-            key: const ValueKey('enlarger-frame'),
-            width: w,
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-            decoration: BoxDecoration(
-              color: C.mount,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 36, offset: Offset(0, 16))],
-            ),
-            child: Stack(clipBehavior: Clip.none, children: [
-              SizedBox(width: pw, height: ph, child: ColoredBox(color: const Color(0xFF241D1B), child: photo)),
-              Positioned(left: 2, right: 2, top: -11, height: 6, child: CustomPaint(painter: _RulerPainter())),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: -14,
-                child: f == null ? const SizedBox.shrink() : _Caption(f),
+    // a tap on it, or a swipe to the next frame, leaves an open list of filters or papers down
+    return TapRegion(
+      groupId: lookTaps,
+      child: Center(
+        child: GestureDetector(
+          onHorizontalDragEnd: (d) {
+            final vx = d.primaryVelocity ?? 0;
+            if (vx < -150) step(1);
+            if (vx > 150) step(-1);
+          },
+          onTap: f == null ? null : a.opens(r, f),
+          onLongPressStart: f != null && f.usable ? (d) => a.showFrameMenu(r, f, at: d.globalPosition) : null,
+          child: Semantics(
+            label: f == null ? null : [l.frameNo('${f.no}'), if (f.developed) l.frameDeveloped].join(', '),
+            hint: l.swipeFramesHint,
+            onIncrease: () => step(1),
+            onDecrease: () => step(-1),
+            child: Container(
+              key: const ValueKey('enlarger-frame'),
+              width: w,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              decoration: BoxDecoration(
+                color: C.mount,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 36, offset: Offset(0, 16))],
               ),
-            ]),
+              child: Stack(clipBehavior: Clip.none, children: [
+                SizedBox(width: pw, height: ph, child: ColoredBox(color: const Color(0xFF241D1B), child: photo)),
+                Positioned(left: 2, right: 2, top: -11, height: 6, child: CustomPaint(painter: _RulerPainter())),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: -14,
+                  child: f == null ? const SizedBox.shrink() : _Caption(f),
+                ),
+              ]),
+            ),
           ),
         ),
       ),
@@ -391,20 +428,24 @@ class _Timer extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(color: C.deep, border: Border.all(color: const Color(0xFF3A211E)), borderRadius: BorderRadius.circular(16)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (paperOffered(u, r))
-          Row(children: [
-            dial,
-            const SizedBox(width: 12),
-            Expanded(child: PaperCard(r, f, upright: true)),
-          ])
-        else
-          Center(child: dial),
-        const SizedBox(height: 4),
-        Center(child: RollEvLink(r, f, fontSize: 11.5)),
-        const SizedBox(height: 8),
-        EvSteps(on: on, onStep: nudge, height: 48),
-      ]),
+      child: LayoutBuilder(builder: (context, cons) {
+        final under = Center(child: RollEvLink(r, f, fontSize: 11.5)), steps = EvSteps(on: on, onStep: nudge, height: 48);
+        // the steps beside the dial while each is as wide as a finger
+        if (cons.maxWidth - 104 - 12 < 4 * 44 + 18) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(child: dial),
+            const SizedBox(height: 4),
+            under,
+            const SizedBox(height: 8),
+            steps,
+          ]);
+        }
+        return Row(children: [
+          dial,
+          const SizedBox(width: 12),
+          Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [under, const SizedBox(height: 6), steps])),
+        ]);
+      }),
     );
   }
 }
@@ -515,7 +556,7 @@ Future<void> openRollEv(BuildContext context, Roll r) => showSheet<void>(context
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SheetHead(title: l.wholeRoll, kicker: Text(l.roll(r.label).toUpperCase(), style: T.kicker)),
+            SheetHead(title: l.rollExposure, kicker: Text(l.roll(r.label).toUpperCase(), style: T.kicker)),
             const SizedBox(height: 10),
             Text(l.rollEvExplain, style: const TextStyle(fontSize: 14, height: 1.5, color: C.soft)),
             const SizedBox(height: 16),
@@ -611,33 +652,37 @@ class _EnlargerFramesState extends State<EnlargerFrames> {
             child: Text(t, style: TextStyle(fontSize: 12.5, color: s.canDevelop(r) ? C.accentHi : C.faint)),
           ),
         );
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Expanded(
-          child: Text('${l.framesKicker} · ${l.chosenOf(chosen, r.frames.length)}'.toUpperCase(),
-              key: const ValueKey('frames-count'), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.mono(10, spacing: .8)),
+    // a tap on a frame goes to it and leaves an open list of filters or papers down
+    return TapRegion(
+      groupId: lookTaps,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(
+            child: Text('${l.framesKicker} · ${l.chosenOf(chosen, r.frames.length)}'.toUpperCase(),
+                key: const ValueKey('frames-count'), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.mono(10, spacing: .8)),
+          ),
+          link(l.all, () => sel(all: true)),
+          const SizedBox(width: 4),
+          link(l.notDeveloped, () => sel(all: true, onlyNew: true)),
+          const SizedBox(width: 4),
+          link(l.none, () => sel(all: false)),
+        ]),
+        const SizedBox(height: 4),
+        Container(
+          height: 92,
+          decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(12)),
+          clipBehavior: Clip.antiAlias,
+          child: ListView.separated(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.all(6),
+            itemCount: r.frames.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            itemBuilder: (context, i) => _FrameChip(r, r.frames[i], focused: r.frames[i].name == widget.focus?.name),
+          ),
         ),
-        link(l.all, () => sel(all: true)),
-        const SizedBox(width: 4),
-        link(l.notDeveloped, () => sel(all: true, onlyNew: true)),
-        const SizedBox(width: 4),
-        link(l.none, () => sel(all: false)),
       ]),
-      const SizedBox(height: 4),
-      Container(
-        height: 92,
-        decoration: BoxDecoration(color: C.deep, borderRadius: BorderRadius.circular(12)),
-        clipBehavior: Clip.antiAlias,
-        child: ListView.separated(
-          controller: _scroll,
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.all(6),
-          itemCount: r.frames.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 6),
-          itemBuilder: (context, i) => _FrameChip(r, r.frames[i], focused: r.frames[i].name == widget.focus?.name),
-        ),
-      ),
-    ]);
+    );
   }
 }
 
@@ -657,7 +702,19 @@ class _FrameChip extends StatelessWidget {
     final ev = s.frameEv(r, f.name);
     final printOnly = !f.usable && f.developed;
     final state = f.developed ? l.stateDeveloped : (!f.usable ? (f.state == FrameState.jpeg ? l.stateJpeg : l.stateNoRaw) : null);
-    Widget img = f.usable ? PrintThumb(f.read, size: 480) : (printOnly ? PrintThumb(LocalFile(f.jpgPath), size: 480) : const SizedBox.expand());
+    // through a filter or on another paper: as it was last developed small for the enlarger, else the camera's picture
+    final look = f.usable ? u.c.lookOf(r, f.name) : (filter: null, paper: null);
+    Widget img = f.usable && (look.filter != null || look.paper != null)
+        ? PreviewPicture(
+            frame: f,
+            film: s.filmOf(r),
+            ev: s.totalEv(r, f.name),
+            filter: look.filter?.key,
+            paper: look.paper?.key,
+            date: u.c.settings.date,
+            onlyMade: !focused,
+            before: PrintThumb(f.read, size: 480))
+        : f.usable ? PrintThumb(f.read, size: 480) : (printOnly ? PrintThumb(LocalFile(f.jpgPath), size: 480) : const SizedBox.expand());
     if (f.developed && !on) {
       // a developed frame, not chosen again: paler (saturate .5, brightness .75)
       img = ColorFiltered(colorFilter: ColorFilter.matrix(_dim), child: img);
@@ -704,7 +761,13 @@ class _FrameChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: focused,
-      label: [l.frameNo('${f.no}'), ?state, if (ev != 0) l.frameStops(stops(ev))].join(', '),
+      label: [
+        l.frameNo('${f.no}'),
+        ?state,
+        if (ev != 0) l.frameStops(stops(ev)),
+        if (look.filter case final filter?) filterWords(l, filter),
+        if (look.paper case final paper?) l.onPaperLike(paper.displayTitle),
+      ].join(', '),
       child: GestureDetector(
         key: ValueKey('frame-${r.key}-${f.name}'),
         behavior: HitTestBehavior.opaque,
@@ -747,7 +810,8 @@ class _FrameChip extends StatelessWidget {
                           ]),
                         ),
                       ),
-                    ?tick,
+                    // in its corner alone: a tap on the picture goes to the frame
+                    if (tick != null) Positioned(left: 0, top: 0, child: tick),
                   ]),
                 ),
               ),

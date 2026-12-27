@@ -1273,7 +1273,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get againNewHintMany =>
-      'Старите снимки остават. Всяка лента получава нова папка.';
+      'Старите снимки остават. Новите отиват в нови папки.';
 
   @override
   String get againReplaceHint => 'Старите снимки на тези кадри ще се загубят.';
@@ -2175,77 +2175,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get paperBandColour => 'Цветна хартия';
 
   @override
-  String get paperSheetTitle => 'На каква хартия?';
-
-  @override
-  String get paperStandard => 'стандартната';
-
-  @override
   String filmOnPaper(String film, String paper) {
     return '$film на хартия като $paper';
   }
-
-  @override
-  String get paperContrast => 'Контраст';
-
-  @override
-  String get paperBlack => 'Дълбочина на черното';
-
-  @override
-  String get paperTone => 'Тон';
-
-  @override
-  String get paperWhite => 'Бялото';
-
-  @override
-  String get toneNeutral => 'неутрален';
-
-  @override
-  String get toneWarm => 'топъл';
-
-  @override
-  String get toneCool => 'леко студен';
-
-  @override
-  String get toneBrown => 'кафеникав';
-
-  @override
-  String get whitePure => 'чисто бяло';
-
-  @override
-  String get whiteWarm => 'топло бяло';
-
-  @override
-  String get whiteCream => 'кремаво';
-
-  @override
-  String get surfaceGloss => 'гланц';
-
-  @override
-  String get surfaceGlossFibre => 'гланц · баритна';
-
-  @override
-  String get surfaceLustreFibre => 'фин релеф · баритна';
-
-  @override
-  String get surfaceSupergloss => 'супер гланц';
-
-  @override
-  String paperScaleOf(int value) {
-    return '$value от 5';
-  }
-
-  @override
-  String get paperHint =>
-      'По кривите на производителя. Истинският отпечатък зависи и от проявителя, и от тъмната стаичка.';
-
-  @override
-  String get papersForMono =>
-      'Хартии за черно-бял филм. Цветните негативи имат свои.';
-
-  @override
-  String get papersForColour =>
-      'Хартии за цветен негатив. Черно-белите филми имат свои.';
 
   @override
   String get saysMultigradeIvRc => 'Нормална, неутрална';
@@ -2288,4 +2220,149 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get saysFujiflex => 'Контрастна, огледален гланц';
+
+  @override
+  String get filter => 'Филтър';
+
+  @override
+  String get lookRoll => 'Цялата лента';
+
+  @override
+  String get lookByFrame => 'Кадър по кадър';
+
+  @override
+  String get lookByFrameShort => 'по кадри';
+
+  @override
+  String lookAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Един избор за всичките $count кадъра',
+      one: 'Един избор за единствения кадър',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lookOnlyFrame(String no) {
+    return 'Филтър и хартия: само за кадър $no';
+  }
+
+  @override
+  String lookOnlyFramePaper(String no) {
+    return 'Хартия: само за кадър $no';
+  }
+
+  @override
+  String get lookFilmForRoll => 'за цялата лента';
+
+  @override
+  String get lookApply => 'Приложи за цялата лента';
+
+  @override
+  String lookApplied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Приложено за всичките $count кадъра',
+      one: 'Приложено за единствения кадър',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get undo => 'Отмени';
+
+  @override
+  String lookKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count кадъра',
+      one: '1 кадър',
+    );
+    return 'Изборът по кадри се пази ($_temp0), но сега не се ползва.';
+  }
+
+  @override
+  String get rollExposure => 'Експозиция на лентата';
+
+  @override
+  String get filterNone => 'без филтър';
+
+  @override
+  String get filterYellow => 'жълт';
+
+  @override
+  String get filterDeepYellow => 'тъмножълт';
+
+  @override
+  String get filterOrange => 'оранжев';
+
+  @override
+  String get filterRed => 'червен';
+
+  @override
+  String get filterYellowGreen => 'жълто-зелен';
+
+  @override
+  String get filterGreen => 'зелен';
+
+  @override
+  String get filterBlue => 'син';
+
+  @override
+  String get filterCollodion => 'подобно на мокър колодий';
+
+  @override
+  String filterNamed(String colour) {
+    return '$colour филтър';
+  }
+
+  @override
+  String get saysFilterNone => 'Снимката, каквато е сега.';
+
+  @override
+  String get saysFilterYellow => 'Небето по-тъмно, облаците личат.';
+
+  @override
+  String get saysFilterDeepYellow => 'Небето още по-тъмно.';
+
+  @override
+  String get saysFilterOrange => 'Тъмно небе, по-светла кожа.';
+
+  @override
+  String get saysFilterRed => 'Много тъмно небе, светла кожа.';
+
+  @override
+  String get saysFilterYellowGreen =>
+      'Листата по-светли, небето малко по-тъмно.';
+
+  @override
+  String get saysFilterGreen => 'Листата светли, червеното тъмно.';
+
+  @override
+  String get saysFilterBlue => 'Светло небе, тъмни листа.';
+
+  @override
+  String get saysFilterCollodion => 'Подобно на мокър колодий.';
+
+  @override
+  String get filterBoxTop => 'Цветен филтър';
+
+  @override
+  String get filterBoxBand => 'За черно-бял филм';
+
+  @override
+  String get filterBoxNone1 => 'Без';
+
+  @override
+  String get filterBoxNone2 => 'Филтър';
+
+  @override
+  String get filterBoxCollodion1 => 'Мокър';
+
+  @override
+  String get filterBoxCollodion2 => 'Колодий';
 }

@@ -50,8 +50,6 @@ void main() {
         for (final lang in ['en', 'bg']) {
           final l = lookupAppLocalizations(Locale(lang));
           expect(paperSays(l, p), isNotEmpty, reason: '$lang ${p.key}');
-          if (p.surface.isNotEmpty) expect(paperSurface(l, p), isNotEmpty, reason: '$lang ${p.key}');
-          if (p.kind == PaperKind.mono) expect([paperToneWord(l, p), paperWhiteWord(l, p)], everyElement(isNotEmpty), reason: '$lang ${p.key}');
         }
       }
       expect(papers[ektalure]!.displayTitle, 'Kodak Ektalure');
@@ -149,6 +147,7 @@ void main() {
       }
     });
     tearDown(() async {
+      await c.lookStore.save(c.selection.looks); // what is being written, first
       c.dispose();
       await root.delete(recursive: true);
     });
@@ -169,7 +168,7 @@ void main() {
     }
 
     test('none chosen: the usual one, and the core is asked for nothing new', () async {
-      expect((c.paperOf(r())?.key, c.otherPaperOf(r())), ('kodak-portra-endura', null));
+      expect((c.paperOf(r())?.key, c.lookOf(r()).paper), ('kodak-portra-endura', null));
       expect(c.papersOf(r()).map((p) => p.kind).toSet(), {PaperKind.colour});
       await run();
       expect(engine.developed.single.$3.extra, isEmpty);
@@ -190,32 +189,33 @@ void main() {
       expect(engine.developed.single.$3.extra, {'paper': premier});
       expect(prints(), ['$roll-portra400/IMG_0001.jpg', '$roll-portra400_on_kodak_endura_premier/IMG_0001.jpg']);
       expect(r().frames.first.jpgPath, contains('_on_kodak_endura_premier/'));
-      await c.preview(r().frames.first, film: 'portra400', paper: c.otherPaperOf(r())?.key);
+      await c.preview(r().frames.first, film: 'portra400', paper: c.lookOf(r()).paper?.key);
       expect(engine.previewOptions.last, {'paper': premier});
       // the usual one again: its own prints again
       c.setPaper(r(), 'kodak-portra-endura');
-      expect(c.selection.paper, isEmpty);
+      expect(c.selection.look(r()).plain, isTrue);
       expect((r().shownTag, r().frames.first.developed), (null, true));
     });
 
-    test('kept while the film changes within its kind, gone with a film of the other kind or a slide', () {
+    test('kept while the film changes; with a film of the other kind or a slide it is not used, and comes back with its own', () {
       c.setPaper(r(), premier);
       c.setFilm(r(), 'ektar100');
-      expect((c.otherPaperOf(r())?.key, r().shownTag), (premier, 'ektar100_on_kodak_endura_premier'));
+      expect((c.lookOf(r()).paper?.key, r().shownTag), (premier, 'ektar100_on_kodak_endura_premier'));
       c.setFilm(r(), 'hp5');
       expect((c.paperOf(r())?.key, r().shownTag), ('ilford-multigrade-iv-rc', 'hp5'));
+      c.setFilm(r(), null);
+      expect((c.paperOf(r())?.key, r().shownTag), (premier, 'portra400_on_kodak_endura_premier'));
+      c.setFilm(r(), 'hp5');
       c.setPaper(r(), ektalure);
       expect(r().shownTag, 'hp5_on_kodak_ektalure');
       c.setPaper(r(), premier);
-      expect(c.otherPaperOf(r()), isNull, reason: 'not for black and white');
-      c.setPaper(r(), ektalure);
+      expect(c.lookOf(r()).paper?.key, ektalure, reason: 'a colour paper is not for black and white: nothing changes');
       c.setFilm(r(), 'velvia50');
       expect(c.papersOf(r()), isEmpty);
       expect((c.paperOf(r()), r().shownTag), (null, 'velvia50'));
       c.setPaper(r(), premier);
-      expect(c.selection.paper, isEmpty);
-      c.setFilm(r(), null);
-      expect((c.paperOf(r())?.key, r().shownTag), ('kodak-portra-endura', null), reason: 'the earlier choice does not come back');
+      c.setFilm(r(), 'hp5');
+      expect((c.paperOf(r())?.key, r().shownTag), (ektalure, 'hp5_on_kodak_ektalure'), reason: 'a slide took nothing away');
     });
 
     test('an own profile has the papers of its base; its tones are asked with its LUT; taken away, its paper too', () async {
@@ -234,19 +234,19 @@ void main() {
       expect(engine.developed.first.$3.extra, allOf(containsPair('paper', ektalure), containsPair('grain_size', 1.5)));
       // its base changed to a colour film: the paper chosen is not of its kind now
       await c.saveProfile(p.copyWith(base: 'portra400'));
-      expect(c.otherPaperOf(r()), isNull);
+      expect(c.lookOf(r()).paper, isNull);
       c.setPaper(r(), premier);
       await c.deleteProfile(p);
       expect(c.selection.film, isEmpty);
-      expect(c.otherPaperOf(r())?.key, premier, reason: 'the roll\'s own film is a negative too');
+      expect(c.lookOf(r()).paper?.key, premier, reason: 'the roll\'s own film is a negative too');
     });
 
-    test('a new source starts without a choice, as with the film; reading the same one again keeps it', () async {
+    test('kept when the source is read again, and opened again', () async {
       c.setPaper(r(), premier);
       await c.rescan();
       expect(r().shownTag, 'portra400_on_kodak_endura_premier');
       c.selection.reset(c.scan!.rolls);
-      expect(c.otherPaperOf(r()), isNull);
+      expect(c.lookOf(r()).paper?.key, premier);
     });
   });
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../domain/enlarger_controller.dart';
 import '../domain/films.dart';
+import '../domain/filters.dart';
 import '../ui/platform/system.dart';
 import 'engine_provider.dart';
 
@@ -26,7 +27,15 @@ Future<FilmCatalog> loadFilms({AssetBundle? bundle}) async {
     } catch (_) {
       papers = null;
     }
-    return FilmCatalog.parse(films, tablesTxt: tables, papersJson: papers);
+    String? filters;
+    try {
+      filters = await b.loadString('assets/data/filters.json');
+      FilterCatalog.parse(filters);
+    } catch (_) {
+      // not there, or damaged: the films without filters
+      filters = null;
+    }
+    return FilmCatalog.parse(films, tablesTxt: tables, papersJson: papers, filtersJson: filters);
   } catch (_) {
     // no data bundled: every roll's film shows as unknown
     return FilmCatalog.empty;

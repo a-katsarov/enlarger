@@ -6,15 +6,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/develop_queue.dart';
+import '../../domain/enlarger_controller.dart';
 import '../../domain/films.dart';
 import '../../domain/models.dart';
-import '../../domain/papers.dart';
 import '../format.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../ui_state.dart';
 import '../viewer/print_viewer.dart';
 import '../widgets/common.dart';
+import '../widgets/filter_box.dart' show filterWords;
 import '../widgets/similar_to.dart';
 import 'darkroom_screen.dart';
 import 'dev_session.dart';
@@ -68,14 +69,16 @@ class _LitScreenState extends State<LitScreen> {
         final r = u.c.roll(n);
         if (r == null) continue;
         final film = u.c.films[u.c.selection.filmOf(r)];
-        // one for each folder the run put its prints in, the one with the most prints last
+        // one for each folder the run put its prints in, the one with the most prints last; one for the whole roll when
+        // its frames have filters or papers of their own
         final dirs = <String, int>{};
         for (final x in _ok) {
           if (x.frame.roll == n) dirs[x.frame.dir] = (dirs[x.frame.dir] ?? 0) + 1;
         }
-        for (final dir in dirs.keys.toList()..sort((a, b) => dirs[a]!.compareTo(dirs[b]!))) {
+        final into = r.frameTags.isNotEmpty ? [r.dirName] : (dirs.keys.toList()..sort((a, b) => dirs[a]!.compareTo(dirs[b]!)));
+        for (final dir in into) {
           try {
-            final p = await makeContactSheet(u.c, r, dir, l, filmTitle: _title(l, film, u.c.otherPaperOf(r)), made: made);
+            final p = await makeContactSheet(u.c, r, dir, l, filmTitle: _title(l, film, r, u.c), made: made);
             if (p != null) _sheets[n] = p;
           } catch (e) {
             debugPrint('contact sheet: $e');
@@ -194,7 +197,7 @@ class _LitScreenState extends State<LitScreen> {
             if (first != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: _PhoneSheet(roll: first.$1, prints: first.$2, film: _title(l, film, r == null ? null : u.c.otherPaperOf(r))),
+                child: _PhoneSheet(roll: first.$1, prints: first.$2, film: _title(l, film, r, u.c)),
               ),
             if (byRoll.length > 1)
               Padding(
@@ -326,9 +329,16 @@ class _LitScreenState extends State<LitScreen> {
   }
 }
 
-/// What a roll was developed as, for its contact sheet: the film, and the paper when it is another than the usual one.
-String? _title(AppLocalizations l, Film? film, Paper? paper) =>
-    film == null || paper == null ? (film == null ? null : likeFilm(l, film)) : l.filmOnPaper(likeFilm(l, film), paper.displayTitle);
+/// What a roll was developed as, for its contact sheet: the film, the filter if there is one, and the paper when it is
+/// another than the usual one; of a roll with a choice frame by frame, what all its frames have.
+String? _title(AppLocalizations l, Film? film, Roll? r, EnlargerController c) {
+  if (film == null || r == null) return film == null ? null : likeFilm(l, film);
+  final looks = [for (final f in r.usable) c.lookOf(r, f.name)];
+  final filters = {for (final k in looks) k.filter}, papers = {for (final k in looks) k.paper};
+  final filter = filters.length == 1 ? filters.single : null, paper = papers.length == 1 ? papers.single : null;
+  if (filter == null) return paper == null ? likeFilm(l, film) : l.filmOnPaper(likeFilm(l, film), paper.displayTitle);
+  return [likeFilm(l, film), filterWords(l, filter), if (paper != null) l.onPaperLike(paper.displayTitle)].join(' · ');
+}
 
 /// A film's name without its speed, as on the next roll's button ('T-MAX 400' -> 'T-MAX').
 String boxNameOf(String name) {

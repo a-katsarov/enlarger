@@ -20,6 +20,7 @@ import '../widgets/icons.dart';
 import '../widgets/similar_to.dart';
 import 'enlarger_screen.dart';
 import 'load_roll_sheet.dart';
+import 'look_rows.dart' show lookSays;
 import 'roll_sheet.dart';
 import 'sheet.dart';
 
@@ -170,7 +171,7 @@ class _RollItem extends StatelessWidget {
       if (r.manual) l.manualShort,
       if (film == null) l.unknownFilm,
       if (s.film.containsKey(r.key) && film != null) developedAs(l, film),
-      if (c.otherPaperOf(r) case final paper?) l.onPaperLike(paper.name),
+      ...lookSays(l, u, r),
       if (s.rollEvOf(r) != 0) l.rollStops(stops(s.rollEvOf(r))),
     ].join(' · ');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

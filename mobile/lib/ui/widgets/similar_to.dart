@@ -7,7 +7,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/films.dart';
-import '../../domain/papers.dart';
 import '../l10n.dart';
 import '../theme.dart';
 
@@ -37,8 +36,5 @@ String shortTitle(Film f) => f.stock ? f.displayTitle.replaceFirst(RegExp(r'^\S+
 /// “like Kodak Ektar 100”; an own profile: its name.
 String likeFilm(AppLocalizations l, Film f, {bool short = false}) => f.stock ? l.likeName(short ? shortTitle(f) : f.displayTitle) : f.name;
 
-/// How a roll is developed: “like Kodak Ektar 100”, “as My film”, “… on a paper like Kodak Ektalure”.
-String developedAs(AppLocalizations l, Film f, [Paper? paper]) {
-  final film = f.stock ? l.likeName(f.displayTitle) : l.asFilm(f.name);
-  return paper == null ? film : l.filmOnPaper(film, paper.displayTitle);
-}
+/// How a roll is developed: “like Kodak Ektar 100”, “as My film”.
+String developedAs(AppLocalizations l, Film f) => f.stock ? l.likeName(f.displayTitle) : l.asFilm(f.name);

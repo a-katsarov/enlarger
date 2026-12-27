@@ -24,8 +24,9 @@ class DevelopOptions {
   final String? lut;         // an own LUT (.cube, a local file) in place of the film's colour table
   final String? lutInput;    // its input: logc3, slog3, slog3sg3, cineon, rec709, srgb, linear (mfdev_lut_inputs)
   /// More keys for the core's JSON: an own profile's (grain_size, grain_amount, halation, softness,
-  /// no_grain, kelvin), film_wb for other makes' RAWs, paper (a key of papers.json: another paper than the
-  /// film's usual one), lut_max_size (core/include/mfdev.h).
+  /// no_grain, kelvin), film_wb for other makes' RAWs, filter (a key of filters.json: a colour filter before a
+  /// black-and-white film), paper (a key of papers.json: another paper than the film's usual one), lut_max_size
+  /// (core/include/mfdev.h).
   final Map<String, Object?> extra;
   const DevelopOptions({
     required this.filmKey, this.ev = 0, this.half = false, this.quality = 95,

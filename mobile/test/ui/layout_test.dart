@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mfilm_enlarger/domain/card_ops.dart';
+import 'package:mfilm_enlarger/domain/look.dart';
 import 'package:mfilm_enlarger/domain/settings.dart';
 import 'package:mfilm_enlarger/l10n/app_localizations.dart';
 import 'package:mfilm_enlarger/ui/format.dart';
@@ -21,8 +22,6 @@ import 'package:mfilm_enlarger/domain/print_format.dart';
 import 'package:mfilm_enlarger/ui/phone/enlarger_screen.dart';
 import 'package:mfilm_enlarger/ui/tablet/tablet_screen.dart';
 import 'package:mfilm_enlarger/ui/widgets/film_box.dart';
-import 'package:mfilm_enlarger/ui/widgets/paper_box.dart';
-import 'package:mfilm_enlarger/ui/phone/paper_sheet.dart';
 import 'package:mfilm_enlarger/ui/phone/film_sheet.dart';
 import 'package:mfilm_enlarger/ui/phone/load_roll_sheet.dart';
 import 'package:mfilm_enlarger/ui/phone/profile_screen.dart';
@@ -103,7 +102,7 @@ void _tests(String lang) {
     await tester.tap(find.byKey(ValueKey('roll-${h.rk(9)}')));
     await tester.pumpAndSettle();
     expect(h.ui.phoneRoll, h.rk(9));
-    expect(find.text('EKTAR'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('roll-box')), matching: find.text('EKTAR')), findsOneWidget);
     expect(find.byKey(ValueKey('frame-${h.rk(9)}-IMG_0901')), findsOneWidget);
     expect(find.byKey(ValueKey('frame-${h.rk(9)}-IMG_0903')), findsOneWidget);
 
@@ -153,7 +152,7 @@ void _tests(String lang) {
     // a tap on frame 03 puts it on the enlarger and leaves the choice alone
     await tester.ensureVisible(find.byType(EnlargerFrames));
     await tester.pumpAndSettle();
-    await tester.tapAt(tester.getBottomRight(find.byKey(ValueKey('frame-${h.rk(9)}-IMG_0903'))) - const Offset(12, 20));
+    await tester.tap(find.byKey(ValueKey('frame-${h.rk(9)}-IMG_0903')));
     await tester.pump();
     expect(h.ui.focus, (roll: h.rk(9), name: 'IMG_0903'));
     expect(sel.of(r), {'IMG_0902', 'IMG_0903'});
@@ -599,86 +598,6 @@ void _tests(String lang) {
     await _end(tester);
   });
 
-  /// The tones of two papers as the core gives them: the usual one's, and a lighter black on the other.
-  Map<String, dynamic> tones(String usual, String other) => {
-        usual: [for (var c = 0; c < 3; c++) [for (var i = 0; i < 256; i++) i]],
-        other: [for (var c = 0; c < 3; c++) [for (var i = 0; i < 256; i++) 40 + i * 200 / 255]],
-      };
-
-  testWidgets('[$lang] phone: the paper beside the timer; the choice of one, the frame printed on it; a slide has none', (tester) async {
-    setScreen(tester, 390, 844);
-    final h = await _start(tester, lang);
-    h.engine.tonesOf = (film) => film == 'hp5' ? tones('ilford-multigrade-iv-rc', 'kodak-ektalure') : tones('kodak-portra-endura', 'kodak-endura-premier');
-    final r = h.rollNo(12)!;
-    h.ui.phoneRoll = r.key;
-    h.c.setFilm(r, 'hp5');
-    await settle(tester, rounds: 3);
-    final card = find.byKey(const ValueKey('paper-card'));
-    expect(find.bySemanticsLabel('${l.paper}: ${l.likeName('Ilford Multigrade IV RC')}'), findsOneWidget);
-    await tester.ensureVisible(card);
-    await tester.tap(card);
-    await tester.pumpAndSettle();
-    await settle(tester, rounds: 4);
-    expect(find.text(l.paperSheetTitle), findsOneWidget);
-    // the papers of black-and-white film, all of them and only them; the usual one picked and marked
-    final papers = h.c.papersOf(h.rollNo(12)!);
-    expect(papers.length, 9);
-    expect(find.byType(PaperBox), findsNWidgets(papers.length + 1), reason: 'and the one on the enlarger');
-    expect(find.text(l.paperStandard), findsOneWidget);
-    expect(find.text(l.papersForMono), findsOneWidget);
-    expect(find.text(l.chooseLike('Multigrade IV RC')), findsOneWidget);
-    // one picked: its name, what it is like, its button; nothing is chosen yet
-    final box = find.byKey(const ValueKey('paper-kodak-ektalure'));
-    await tester.ensureVisible(box);
-    await tester.pumpAndSettle();
-    await tester.tap(box);
-    await tester.pump();
-    await settle(tester, rounds: 2);
-    expect(find.text('Kodak Ektalure'), findsOneWidget);
-    expect(find.textContaining(l.surfaceLustreFibre), findsOneWidget);
-    expect(find.text(l.whiteCream), findsOneWidget);
-    expect(tester.widgetList<RawImage>(find.descendant(of: find.byKey(const ValueKey('paper-print')), matching: find.byType(RawImage))).single.image,
-        isNotNull, reason: 'the frame printed on it');
-    expect(h.c.selection.paper, isEmpty);
-    await tester.tap(find.text(l.chooseLike('Ektalure')));
-    await tester.pumpAndSettle();
-    expect(find.byType(PaperSheet), findsNothing);
-    expect(h.c.selection.paper, {r.key: 'kodak-ektalure'});
-    expect(h.ui.toastText, l.willDevelopAs(r.label, l.filmOnPaper(l.likeName('Ilford HP5 Plus'), 'Kodak Ektalure')));
-    expect(find.bySemanticsLabel('${l.paper}: ${l.likeName('Kodak Ektalure')}'), findsOneWidget);
-    for (var i = 0; i < 10 && h.engine.previewOptions.last.isEmpty; i++) {
-      await settle(tester, rounds: 2);
-    }
-    expect(h.engine.previewOptions.last, {'paper': 'kodak-ektalure'}, reason: 'the enlarger shows the frame on it');
-    // closed without the button: nothing changes
-    await tester.ensureVisible(card);
-    await tester.tap(card);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('paper-kodak-azo')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('paper-kodak-azo')));
-    await tester.pump();
-    Navigator.of(tester.element(find.byType(SheetHandle).last)).pop();
-    await tester.pumpAndSettle();
-    expect(h.c.selection.paper, {r.key: 'kodak-ektalure'});
-    // a colour negative: its own papers, the choice for black and white gone
-    h.c.setFilm(h.rollNo(12)!, 'portra400');
-    await settle(tester, rounds: 2);
-    expect(find.bySemanticsLabel('${l.paper}: ${l.likeName('Kodak Portra Endura')}'), findsOneWidget);
-    // a slide: no paper, on the enlarger or in the roll's ⋯
-    h.c.setFilm(h.rollNo(12)!, 'velvia50');
-    await settle(tester, rounds: 2);
-    expect(card, findsNothing);
-    expect(find.byKey(const ValueKey('timer')), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('roll-more')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('roll-more')));
-    await tester.pumpAndSettle();
-    expect(find.text(l.otherFilmMenu), findsOneWidget);
-    expect(find.text(l.paperSheetTitle), findsNothing);
-    await _end(tester);
-  });
-
   // the longest names, with “similar to” above them: every overflow fails
   for (final (w, ht, scale) in const [(320.0, 568.0, 1.0), (360.0, 640.0, 1.3), (1280.0, 800.0, 1.0), (800.0, 1280.0, 1.0)]) {
     testWidgets('[$lang] the names fit ${w.round()} × ${ht.round()}, text × $scale', (tester) async {
@@ -729,37 +648,47 @@ void _tests(String lang) {
 
   // every overflow fails: the narrowest phones, a phone lying down, the tablet both ways, and large text
   for (final (w, ht, scale) in const [(320.0, 568.0, 1.0), (360.0, 640.0, 1.3), (390.0, 844.0, 2.0), (915.0, 412.0, 1.0), (1280.0, 800.0, 1.0), (800.0, 1280.0, 1.0)]) {
-    testWidgets('[$lang] the choice of paper fits ${w.round()} × ${ht.round()}, text × $scale', (tester) async {
+    testWidgets('[$lang] the filters and the papers fit ${w.round()} × ${ht.round()}, text × $scale', (tester) async {
       setScreen(tester, w, ht);
       final h = await _start(tester, lang);
       final r = h.rollNo(12)!;
       h.ui.phoneRoll = r.key;
-      for (final (film, papers, last) in [('hp5', 9, 'foma-fomabrom-variant'), ('portra400', 5, 'fujifilm-fujiflex')]) {
-        tester.platformDispatcher.textScaleFactorTestValue = 1;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      for (final (film, filters, papers) in [('hp5', 8, 9), ('portra400', 0, 5)]) {
+        // the size is the lists' alone: the other parts of the page are not what is looked at here
+        h.c.setLookMode(h.rollNo(12)!, LookMode.frame);
         h.c.setFilm(h.rollNo(12)!, film);
         await settle(tester, rounds: 1);
-        final card = find.byKey(const ValueKey('paper-card'));
-        await tester.ensureVisible(card);
-        await tester.pumpAndSettle();
-        await tester.tap(card);
-        await tester.pumpAndSettle();
-        // the size is the sheet's alone: the other screens are not what is looked at here
-        tester.platformDispatcher.textScaleFactorTestValue = scale;
-        await tester.pumpAndSettle();
-        expect(find.descendant(of: find.byType(PaperSheet), matching: find.byType(PaperBox)), findsNWidgets(papers));
-        for (final p in h.c.papersOf(h.rollNo(12)!)) {
-          final box = find.byKey(ValueKey('paper-${p.key}'));
-          await tester.ensureVisible(box);
+        final now = h.rollNo(12)!, frame = now.usable.first.name;
+        h.ui.setFocus(now.key, frame);
+        expect([h.c.filtersOf(now).length, h.c.papersOf(now).length], [filters, papers]);
+        for (final (part, keys) in [
+          ('filter', [if (filters > 0) 'filter-none', for (final f in h.c.filtersOf(now)) 'filter-${f.key}']),
+          ('paper', [for (final p in h.c.papersOf(now)) 'paper-${p.key}']),
+        ]) {
+          if (keys.isEmpty) continue;
+          await tap(find.byKey(ValueKey('look-$part')));
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
           await tester.pumpAndSettle();
-          await tester.tap(box);
-          await tester.pump();
+          // each is chosen in turn; the list stays, and every name is all there
+          for (final k in keys) {
+            await tap(find.byKey(ValueKey(k)));
+          }
+          expect(find.byKey(const ValueKey('look-list')), findsOneWidget);
+          tester.platformDispatcher.textScaleFactorTestValue = 1;
+          await tester.pumpAndSettle();
+          await tap(find.byKey(ValueKey('look-$part')));
         }
-        await tester.tap(find.byKey(const ValueKey('paper-apply')));
-        await tester.pumpAndSettle();
-        expect(h.c.selection.paper[r.key], last);
-        tester.platformDispatcher.textScaleFactorTestValue = 1;
+        final look = h.c.lookOf(now, frame);
+        expect([look.filter?.key, look.paper?.key], [filters > 0 ? 'collodion' : null, h.c.papersOf(now).last.key]);
       }
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await _end(tester);
     });
   }

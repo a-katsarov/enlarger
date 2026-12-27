@@ -28,15 +28,29 @@ import 'support/fake_engine.dart';
 import 'support/prints.dart';
 
 final films = FilmCatalog.parse(File('test/fixtures/films.json').readAsStringSync(),
-    tablesTxt: File('test/fixtures/TABLES.txt').readAsStringSync());
+    tablesTxt: File('test/fixtures/TABLES.txt').readAsStringSync(),
+    papersJson: File('assets/data/papers.json').readAsStringSync(),
+    filtersJson: File('assets/data/filters.json').readAsStringSync());
 final cases = jsonDecode(File('../desktop/tests/print_dirs.json').readAsStringSync()) as Map<String, dynamic>;
 
 const roll = '001-2026-12-05';
 
+/// The versions of a case; the later one in it was made later.
+List<PrintDir> versionsOf(List<dynamic> versions) => [
+      for (final (i, v) in versions.cast<Map<String, dynamic>>().indexed)
+        () {
+          final dir = v['dir'] as String;
+          final p = dir.isEmpty ? (tag: v['tag'] as String, k: 0) : parsePrintDir(roll, dir)!;
+          return PrintDir(TreePath.join(roll, dir), p.tag, p.k, {for (final n in v['names'] as List) n as String: DateTime(2026, 12, 5, i)});
+        }(),
+    ];
+
 void main() {
   group('the rules, on the desktop\'s cases', () {
     for (final c in (cases['tags'] as List).cast<Map<String, dynamic>>()) {
-      test('tag ${c['tag']}', () => expect(printTag(c['film'] as String, c['profile'] as String, c['paper'] as String? ?? ''), c['tag']));
+      test('tag ${c['tag']}, ${c['profile']} ${c['filter'] ?? ''}', () {
+        expect(printTag(c['film'] as String, c['profile'] as String, c['paper'] as String? ?? '', c['filter'] as String? ?? ''), c['tag']);
+      });
     }
     for (final c in (cases['names'] as List).cast<Map<String, dynamic>>()) {
       test('name ${c['name']}', () {
@@ -45,23 +59,38 @@ void main() {
         if (got != null) expect(printDirName(c['roll'] as String, got.tag, got.k), c['name']);
       });
     }
+    // the catalogue is the core's own: the description is what the core writes
+    final core = FilmCatalog.parse(File('assets/data/films.json').readAsStringSync(), papersJson: File('assets/data/papers.json').readAsStringSync());
+    for (final c in (cases['titles'] as List).cast<Map<String, dynamic>>()) {
+      test('title ${c['desc']}', () => expect(core.byTitle(c['desc'] as String)?.key, c['film']));
+    }
+    for (final c in (cases['shown'] as List).cast<Map<String, dynamic>>()) {
+      test('shown: ${c['about'] ?? c['versions']}', () {
+        final dir = framePrint(versionsOf(c['versions'] as List), c['film'] as String, c['frame'] as String, anyFilm: true);
+        expect(dir, c['dir'] == null ? isNull : TreePath.join(roll, c['dir'] as String));
+      });
+    }
     for (final c in (cases['plans'] as List).cast<Map<String, dynamic>>()) {
       for (final (mode, name) in [(PrintMode.skip, 'skip'), (PrintMode.newVersion, 'new'), (PrintMode.replace, 'replace')]) {
         test('$name: ${c['about']}', () {
-          final versions = [
-            for (final v in (c['versions'] as List).cast<Map<String, dynamic>>())
-              () {
-                final dir = v['dir'] as String;
-                final p = dir.isEmpty ? (tag: v['tag'] as String, k: 0) : parsePrintDir(roll, dir)!;
-                return PrintDir(TreePath.join(roll, dir), p.tag, p.k, {for (final n in v['names'] as List) n as String: null});
-              }(),
-          ];
+          final versions = versionsOf(c['versions'] as List);
           expect(
               planPrints(roll, c['tag'] as String, versions, (c['frames'] as List).cast<String>(), mode: mode, anyFilm: c['any_film'] == true),
               {for (final e in (c[name] as Map<String, dynamic>).entries) e.key: TreePath.join(roll, e.value as String)});
         });
       }
     }
+  });
+
+  test('“as any film” is not through a filter; another paper is, as it always was', () {
+    PrintDir made(String tag, DateTime at) => PrintDir('$roll/$roll-$tag', tag, 1, {'A': at});
+    final filtered = [made('hp5__f25', DateTime(2026, 12, 3)), made('hp5__collodion_on_kodak_ektalure', DateTime(2026, 12, 4))];
+    final paper = made('hp5_on_kodak_ektalure', DateTime(2026, 12, 2));
+    expect(framePrint(filtered, 'portra400', 'A', anyFilm: true), isNull);
+    expect(framePrint([...filtered, paper], 'portra400', 'A', anyFilm: true), paper.dir);
+    expect(framePrint(filtered, 'hp5__f25', 'A'), filtered.first.dir);
+    expect(planPrints(roll, 'hp5', filtered, ['A'], anyFilm: true), {'A': '$roll/$roll-hp5'});
+    expect(planPrints(roll, 'hp5', [...filtered, paper], ['A'], anyFilm: true), isEmpty);
   });
 
   late Directory root;
@@ -198,6 +227,9 @@ void main() {
       final t = await card(2);
       await print('$roll/$roll-hp5/IMG_0001.jpg', when: '2026:12:05 10:01:00');
       expect((await CardOps(library: library).deletePlan(t, [1])).single.undeveloped, 1);
+      // nor one developed only through a filter: the photo is there
+      await print('$roll/$roll-hp5__f25/IMG_0002.jpg', when: '2026:12:05 10:02:00');
+      expect((await CardOps(library: library).deletePlan(t, [1])).single.undeveloped, 0);
     });
 
     test('rolls with only their prints: each version a roll of its own', () async {
@@ -297,7 +329,7 @@ void main() {
       await open(1);
       final s = c.selection;
       s.toggleFrame(r(), 'IMG_0001');
-      expect((s.toDevelopAgain(r()).single.name, s.newVersionOf(r())), ('IMG_0001', '$roll-portra400-2'));
+      expect([s.toDevelopAgain(r()).single.name, s.newVersionsOf(r())], ['IMG_0001', {'$roll-portra400-2'}]);
       s.again = PrintMode.replace;
       await run();
       expect(prints(), ['$roll/$roll-portra400/IMG_0001.jpg']);

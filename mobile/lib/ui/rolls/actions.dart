@@ -79,7 +79,7 @@ class RollActions {
 
   // ---------------------------------------------------------------- pictures
 
-  /// What opens [f] full screen as the enlarger shows it: its print as the film and on the paper chosen for [r] now, else
+  /// What opens [f] full screen as the enlarger shows it: its print as the film, filter and paper chosen for it now, else
   /// the preview shown in its place. Null when it has neither. A print does not say its exposure (app.js viewOf). A
   /// correction of the frame's own is used up as it is developed, so one there now came after the print; the whole
   /// roll's stays after developing and says nothing.
@@ -97,7 +97,8 @@ class RollActions {
           frame: f,
           film: film.key,
           ev: _c.selection.totalEv(r, f.name),
-          paper: _c.otherPaperOf(r)?.key,
+          filter: _c.lookOf(r, f.name).filter?.key,
+          paper: _c.lookOf(r, f.name).paper?.key,
           date: _c.settings.date,
           size: EnlargerController.previewLongEdge,
           first: true,

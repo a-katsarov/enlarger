@@ -3,9 +3,10 @@
 //
 // The contact sheet as a file: one JPEG with every print of
 // the roll as a small picture, its number under it, and a line with the roll, the film and the date; beside the
-// prints (in the gallery on Android) and named as their folder, NNN-YYYY-MM-DD-portra400-contact.jpg. Drawn with
-// Flutter's own canvas; Android encodes it as JPEG (SystemChannel.kt). Where the system cannot, it is kept
-// as PNG.
+// prints (in the gallery on Android) and named as their folder, NNN-YYYY-MM-DD-portra400-contact.jpg. A roll whose frames
+// have filters or papers of their own has its prints in several folders and one sheet for them all, in the roll's folder,
+// NNN-YYYY-MM-DD-contact.jpg. Drawn with Flutter's own canvas; Android encodes it as JPEG (SystemChannel.kt). Where the
+// system cannot, it is kept as PNG.
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -22,12 +23,18 @@ import '../theme.dart';
 String contactSheetName(String dir, {String ext = 'jpg'}) => '${TreePath.name(dir)}-contact.$ext';
 
 /// Makes [r]'s contact sheet from its prints in [dir], one version's folder in the library (and [made], prints
-/// just made that the last reading of the rolls may not know yet), and puts it there; returns its path, or null
-/// when there are no prints.
+/// just made that the last reading of the rolls may not know yet), and puts it there; in the roll's own folder: from
+/// each frame's print as it is chosen now, whatever folder it is in. Returns its path, or null when there are no prints.
 Future<String?> makeContactSheet(EnlargerController c, Roll r, String dir, AppLocalizations l,
     {String? filmTitle, Set<String> made = const {}}) async {
-  String jpgOf(Frame f) => c.library.printPath(dir, '${f.name}.jpg');
-  final prints = [for (final f in r.frames) if (made.contains(jpgOf(f)) || r.prints.any((v) => v.dir == dir && v.has(f.name))) f];
+  final all = dir == r.dirName && r.frameTags.isNotEmpty;
+  String jpgOf(Frame f) => all
+      ? made.where((p) => p.startsWith('${r.dirPath}/') && p.endsWith('/${f.name}.jpg')).firstOrNull ?? f.jpgPath
+      : c.library.printPath(dir, '${f.name}.jpg');
+  final prints = [
+    for (final f in r.frames)
+      if (made.contains(jpgOf(f)) || (all ? f.developed : r.prints.any((v) => v.dir == dir && v.has(f.name)))) f,
+  ];
   if (prints.isEmpty) return null;
   const cols = 6, cellW = 360.0, cellH = 240.0, gap = 24.0, head = 110.0, numH = 44.0;
   final rows = (prints.length + cols - 1) ~/ cols;

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
-// A frame printed on every paper of its film's kind, for the choice of paper: developed once, on the usual paper (the
-// enlarger's own preview, often there already), and brought to the others by their tones (the core's mfdev_papers),
-// which differ from a frame developed on them by less than half a level. The date in the corner does not go through the
-// paper: the core lays it over the finished print, and by the tones it comes out up to some 20 levels off. So with it the
-// large picture is developed on the paper looked at; in the small ones its digits are a few pixels high. And that preview
-// as a small picture, for the box on the enlarger.
+// The small pictures by the choice of filter and paper. The frame printed on every paper of its film's kind: developed
+// once, on the usual paper (the enlarger's own preview, often there already), and brought to the others by their tones
+// (the core's mfdev_papers), which differ from a frame developed on them by less than half a level. The date in the corner
+// does not go through the paper, so by the tones its digits come out up to some 20 levels off: here they are a few pixels
+// high. And the enlarger's previews as small pictures: a filter is a step before the film, so the frame through each is
+// developed on its own.
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -20,126 +20,95 @@ import '../ui_state.dart';
 import 'loader.dart';
 import 'thumb.dart';
 
-/// The pictures of one choice of paper; dispose of it with the sheet.
+/// The pictures of one open choice of paper; dispose of it with the list.
 class PaperPrints extends ChangeNotifier {
   final EnlargerController c;
   final LifoLoader<Uint8List> previews;
 
-  /// The width the boxes' pictures and the large one are made at, in pixels.
-  final int smallWidth, largeWidth;
-  PaperPrints(this.c, this.previews, {this.smallWidth = 300, this.largeWidth = 1080});
+  /// The width the boxes' pictures are made at, in pixels.
+  final int width;
+  PaperPrints(this.c, this.previews, {this.width = 200});
 
   Map<String, PaperTones> _tones = const {};
-  _Pixels? _small, _large;
-  final Map<String, ui.Image> _smallOf = {}, _largeOf = {};
+  String? _film;
+  _Pixels? _src;
+  Map<String, ui.Image> _of = {};
   final Set<String> _making = {};
   String? _key;
-  bool _disposed = false;
-
-  /// With the date: the preview of the frame on a paper, and those asked for and not here yet.
-  ({String key, Future<Uint8List> Function() make}) Function(String paper)? _dated;
-  final Set<String> _asked = {};
-
-  /// The frame is being developed.
-  bool get waiting => _key != null;
+  bool _waiting = false, _disposed = false;
 
   /// The tones of paper [key], once the core gave them.
   PaperTones? tones(String key) => _tones[key];
 
-  /// Loads [frame]'s print as [film] with [ev] on the usual paper, and the papers' tones.
-  Future<void> load(Frame? frame, String film, double ev) async {
+  /// Shows [frame] shot through [filter] as [film] with [ev]; the pictures before stay until it is developed.
+  Future<void> show(Frame? frame, String film, double ev, {String? filter}) async {
     const size = EnlargerController.previewLongEdge;
     final date = c.settings.date;
-    final key = frame == null ? null : PreviewThumb.keyFor(frame, film, ev, size, date: date);
+    final key = frame == null ? null : PreviewThumb.keyFor(frame, film, ev, size, filter: filter, date: date);
+    if (key == _key && film == _film) return;
+    if (_waiting) previews.release(_key!);
+    _waiting = false;
     _key = key;
-    try {
-      _tones = await c.paperTones(film);
-    } catch (e) {
-      debugPrint('papers: $e');
-    }
-    _tell();
-    if (frame == null || key == null || _disposed) return;
-    if (date) {
-      _dated = (paper) => (
-            key: PreviewThumb.keyFor(frame, film, ev, size, paper: paper, date: true),
-            make: () => c.preview(frame, film: film, ev: ev, paper: paper, date: true, longEdge: size),
-          );
-    }
-    final jpg = await previews.request(key, () => c.preview(frame, film: film, ev: ev, date: date, longEdge: size), first: true);
-    _key = null;
-    if (jpg == null || _disposed) {
+    if (film != _film) {
+      _film = film;
+      try {
+        final tones = await c.paperTones(film);
+        if (_film != film) return;
+        _tones = tones;
+      } catch (e) {
+        debugPrint('papers: $e');
+      }
       _tell();
-      return;
     }
-    try {
-      _small = await _decode(jpg, smallWidth);
-      _tell();
-      _large = await _decode(jpg, largeWidth);
-      _tell();
-    } catch (e) {
-      debugPrint('papers: $e');
-    }
-  }
-
-  /// The frame printed on [p], small or [large]; null while it is made.
-  ui.Image? on(Paper p, {bool large = false}) {
-    final made = large ? _largeOf : _smallOf, src = large ? _large : _small;
-    final img = made[p.key];
-    // without a paper's tones (a core that knows no papers) its picture is the usual one's
-    if (img == null && src != null && _making.add('${p.key}|$large')) {
-      unawaited(_make(p.key, src, made).then((_) => large && !p.reference ? _develop(p.key) : null));
-    }
-    return img;
-  }
-
-  /// The large picture on [paper] developed on it, in place of the one by its tones, when it has the date. It is the
-  /// preview the enlarger shows once this paper is chosen.
-  Future<void> _develop(String paper) async {
-    final it = _dated?.call(paper);
-    if (it == null || _disposed) return;
-    _asked.add(it.key);
-    final jpg = await previews.request(it.key, it.make, first: true);
-    _asked.remove(it.key);
+    if (frame == null || key == null || _disposed || _key != key || _waiting) return;
+    _waiting = true;
+    final jpg = await previews.request(key, () => c.preview(frame, film: film, ev: ev, filter: filter, date: date, longEdge: size), first: true);
+    if (_key != key) return;
+    _waiting = false;
     if (jpg == null || _disposed) return;
     try {
-      final img = await _image(jpg, largeWidth);
-      if (_disposed) {
-        img.dispose();
-        return;
-      }
-      final before = _largeOf[paper];
-      _largeOf[paper] = img;
+      final src = await _decode(jpg, width);
+      if (_disposed || _key != key) return;
+      final before = _of;
+      _src = src;
+      _of = {};
+      _making.clear();
       _tell();
-      before?.dispose();
+      for (final i in before.values) {
+        i.dispose();
+      }
     } catch (e) {
       debugPrint('papers: $e');
     }
   }
 
-  Future<void> _make(String key, _Pixels src, Map<String, ui.Image> into) async {
+  /// The frame printed on [p]; null while it is made.
+  ui.Image? on(Paper p) {
+    final src = _src;
+    if (_of[p.key] == null && src != null && _making.add(p.key)) unawaited(_make(p.key, src));
+    return _of[p.key];
+  }
+
+  Future<void> _make(String key, _Pixels src) async {
+    // without a paper's tones (a core that knows no papers) its picture is the usual one's
     final t = _tones[key];
     final done = Completer<ui.Image>();
     ui.decodeImageFromPixels(t == null ? src.rgba : t.apply(src.rgba), src.w, src.h, ui.PixelFormat.rgba8888, done.complete);
     final img = await done.future;
-    if (_disposed) {
+    if (_disposed || !identical(src, _src)) {
       img.dispose();
       return;
     }
-    into[key] = img;
+    _of[key] = img;
     _tell();
   }
 
-  static Future<ui.Image> _image(Uint8List jpg, int width) async {
+  static Future<_Pixels> _decode(Uint8List jpg, int width) async {
     final buffer = await ui.ImmutableBuffer.fromUint8List(jpg);
     final codec = await ui.instantiateImageCodecWithSize(buffer,
         getTargetSize: (w, h) => w <= width ? const ui.TargetImageSize() : ui.TargetImageSize(width: width));
     final img = (await codec.getNextFrame()).image;
     codec.dispose();
-    return img;
-  }
-
-  static Future<_Pixels> _decode(Uint8List jpg, int width) async {
-    final img = await _image(jpg, width);
     try {
       return _Pixels(img.width, img.height, (await img.toByteData())!.buffer.asUint8List());
     } finally {
@@ -154,9 +123,8 @@ class PaperPrints extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    if (_key != null) previews.release(_key!);
-    _asked.forEach(previews.release);
-    for (final i in [..._smallOf.values, ..._largeOf.values]) {
+    if (_waiting) previews.release(_key!);
+    for (final i in _of.values) {
       i.dispose();
     }
     super.dispose();
@@ -169,15 +137,32 @@ class _Pixels {
   const _Pixels(this.w, this.h, this.rgba);
 }
 
-/// The enlarger's preview of a frame once more, small: the picture on the box of the paper it is printed on. It asks
-/// for the very preview the enlarger shows (the loader makes it once); nothing until it is there.
+/// The enlarger's preview of a frame once more, small: the picture on the box of its filter and its paper. It asks for
+/// the very preview the enlarger shows (the loader makes it once); the one before, or [before], until it is there.
 class PreviewPicture extends StatefulWidget {
   final Frame frame;
   final String film;
   final double ev;
-  final String? paper;
+  final String? filter, paper;
   final bool date;
-  const PreviewPicture({super.key, required this.frame, required this.film, required this.ev, this.paper, this.date = false});
+
+  /// Made before the other previews waiting (the enlarger's own).
+  final bool first;
+
+  /// Only a preview made already is shown, none is asked for.
+  final bool onlyMade;
+  final Widget before;
+  const PreviewPicture(
+      {super.key,
+      required this.frame,
+      required this.film,
+      required this.ev,
+      this.filter,
+      this.paper,
+      this.date = false,
+      this.first = true,
+      this.onlyMade = false,
+      this.before = const SizedBox.expand()});
 
   @override
   State<PreviewPicture> createState() => _PreviewPictureState();
@@ -205,19 +190,23 @@ class _PreviewPictureState extends State<PreviewPicture> {
   void _want() {
     const size = EnlargerController.previewLongEdge;
     final w = widget;
-    final key = PreviewThumb.keyFor(w.frame, w.film, w.ev, size, paper: w.paper, date: w.date);
-    if (key == _key) return;
+    final key = PreviewThumb.keyFor(w.frame, w.film, w.ev, size, filter: w.filter, paper: w.paper, date: w.date);
+    if (key == _key && !w.onlyMade && (_waiting || _bytes != null)) return;
     final u = Ui.read(context);
-    _loader = u.ui.previews;
-    if (_key != null && _waiting) _loader!.release(_key!);
-    _key = key;
+    final loader = _loader = u.ui.previews;
+    if (_waiting) loader.release(_key!);
     _waiting = false;
-    if (_loader!.has(key)) {
-      _bytes = _loader!.peek(key) ?? _bytes;
+    _key = key;
+    if (loader.has(key) || w.onlyMade) {
+      final made = loader.peek(key);
+      _bytes = w.onlyMade ? made : made ?? _bytes;
       return;
     }
     _waiting = true;
-    _loader!.request(key, () => u.c.preview(w.frame, film: w.film, ev: w.ev, paper: w.paper, date: w.date, longEdge: size), first: true).then((v) {
+    loader
+        .request(key, () => u.c.preview(w.frame, film: w.film, ev: w.ev, filter: w.filter, paper: w.paper, date: w.date, longEdge: size),
+            first: w.first)
+        .then((v) {
       if (!mounted || _key != key) return;
       setState(() {
         _waiting = false;
@@ -228,17 +217,19 @@ class _PreviewPictureState extends State<PreviewPicture> {
 
   @override
   void dispose() {
-    if (_key != null && _waiting) _loader?.release(_key!);
+    if (_waiting) _loader?.release(_key!);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => _bytes == null
-      ? const SizedBox.expand()
+      ? widget.before
       : Image.memory(_bytes!,
           fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
           cacheWidth: 240,
           gaplessPlayback: true,
           filterQuality: FilterQuality.medium,
-          errorBuilder: (_, _, _) => const SizedBox.expand());
+          errorBuilder: (_, _, _) => widget.before);
 }

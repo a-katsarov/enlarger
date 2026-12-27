@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
-// The date in the corner (the settings' “Date stamp”) in the previews: the frame on the enlarger, full screen and the
-// papers' pictures show it as soon as it is switched on, and nothing is developed again when it is off.
+// The date in the corner (the settings' “Date stamp”) in the previews: the frame on the enlarger, full screen and on the
+// boxes under it shows it as soon as it is switched on, and nothing is developed again when it is off.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mfilm_enlarger/domain/models.dart';
 import 'package:mfilm_enlarger/ui/media/paper_prints.dart';
 import 'package:mfilm_enlarger/ui/media/thumb.dart';
 import 'package:mfilm_enlarger/ui/phone/enlarger_screen.dart';
-import 'package:mfilm_enlarger/ui/phone/paper_sheet.dart';
+import 'package:mfilm_enlarger/ui/widgets/paper_box.dart';
 
 import 'harness.dart';
 
@@ -65,7 +65,7 @@ void main() {
   });
 
   for (final date in [true, false]) {
-    testWidgets('the choice of paper ${date ? 'with the date develops the frame on the paper looked at' : 'without the date develops nothing more'}', (tester) async {
+    testWidgets('the list of papers develops nothing more ${date ? 'with' : 'without'} the date; the paper chosen is developed as the print will be', (tester) async {
       late Harness h;
       setScreen(tester, 390, 844);
       await tester.runAsync(() async => h = await Harness.create());
@@ -79,18 +79,24 @@ void main() {
       h.ui.setFocus(roll.key, frame.name);
       h.c.setFilm(roll, 'hp5');
       await tester.runAsync(() => h.c.updateSettings(h.c.settings.copyWith(date: date)));
-      await settle(tester, rounds: 6);
-      final card = find.byKey(const ValueKey('paper-card'));
-      await tester.ensureVisible(card);
-      await tester.tap(card);
+      for (var i = 0; i < 40 && (i < 2 || find.byKey(const ValueKey('preview-pending')).evaluate().isNotEmpty); i++) {
+        await settle(tester, rounds: 2);
+      }
+      final row = find.byKey(const ValueKey('look-paper'));
+      await tester.ensureVisible(row);
+      final asked = h.engine.previewOptions..clear();
+      await tester.tap(row);
       await tester.pumpAndSettle();
       await settle(tester, rounds: 6);
-      expect(find.byType(PaperSheet), findsOneWidget);
-      final asked = h.engine.previewOptions..clear();
+      final list = find.byKey(const ValueKey('look-list'));
+      expect(find.descendant(of: list, matching: find.byType(PaperBox)), findsNWidgets(9));
+      expect(asked, isEmpty, reason: 'the frame is there, on the usual paper; the others are its tones');
 
-      /// How dark the darkest of the large picture is: on the made-up papers no less than their black.
-      Future<int> black() async {
-        final img = tester.widget<RawImage>(find.descendant(of: find.byKey(const ValueKey('paper-print')), matching: find.byType(RawImage))).image!;
+      /// How dark the darkest of the small picture on [paper] is: on the made-up papers no less than their black.
+      Future<int> black(String paper) async {
+        final img = tester
+            .widget<RawImage>(find.descendant(of: find.byKey(ValueKey('paper-$paper')), matching: find.byType(RawImage)))
+            .image!;
         final px = await tester.runAsync(() async => (await img.toByteData())!.buffer.asUint8List());
         var least = 255;
         for (var i = 0; i < px!.length; i += 4) {
@@ -101,23 +107,17 @@ void main() {
         return least;
       }
 
-      Future<void> look(String paper) async {
-        final box = find.byKey(ValueKey('paper-$paper'));
-        await tester.ensureVisible(box);
-        await tester.pumpAndSettle();
-        await tester.tap(box);
-        await tester.pump();
-        await settle(tester, rounds: 6);
-      }
-
-      Map<String, Object?> on(String paper) => {'paper': paper, 'date': true, 'when': frame.when};
-      await look('kodak-ektalure');
-      expect(asked, date ? [on('kodak-ektalure')] : isEmpty);
-      expect(await black(), date ? lessThan(30) : greaterThanOrEqualTo(40), reason: 'the engine\'s own picture, or the usual one by the tones');
-      await look('kodak-azo');
-      await look('ilford-multigrade-iv-rc');
-      await look('kodak-ektalure');
-      expect(asked, date ? [on('kodak-ektalure'), on('kodak-azo')] : isEmpty, reason: 'each paper once, the usual one not at all');
+      expect(await black('ilford-multigrade-iv-rc'), lessThan(40));
+      expect(await black('kodak-ektalure'), inInclusiveRange(40, 79));
+      expect(await black('kodak-azo'), greaterThanOrEqualTo(80));
+      await tester.ensureVisible(find.byKey(const ValueKey('paper-kodak-ektalure')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('paper-kodak-ektalure')));
+      await tester.pumpAndSettle();
+      await settle(tester, rounds: 6);
+      expect(asked, [
+        {'paper': 'kodak-ektalure', if (date) ...{'date': true, 'when': frame.when}}
+      ], reason: 'once, for the enlarger, the box and the strip');
       await tester.pumpWidget(const SizedBox());
       await settle(tester, rounds: 2);
     });
@@ -129,6 +129,6 @@ void main() {
         jpgPath: '/x/IMG_0001.jpg', developed: false, kept: false);
     final plain = PreviewThumb.keyFor(f, 'hp5', 0, 1296);
     expect(plain, '/x/IMG_0001.CR2|hp5|0.00|1296', reason: 'as before when the date is off');
-    expect(PreviewThumb.keyFor(f, 'hp5', 0, 1296, date: true), isNot(plain));
+    expect({plain, for (final k in [PreviewThumb.keyFor(f, 'hp5', 0, 1296, date: true), PreviewThumb.keyFor(f, 'hp5', 0, 1296, filter: '25')]) k}, hasLength(3));
   });
 }

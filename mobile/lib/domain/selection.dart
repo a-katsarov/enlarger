@@ -5,6 +5,7 @@
 // the rolls marked “Develop again”, and the list's two switches. Plain state; the controller notifies.
 import '../storage/storage_tree.dart';
 import 'develop_queue.dart';
+import 'look.dart';
 import 'models.dart';
 import 'print_dirs.dart';
 
@@ -35,15 +36,14 @@ class Selection {
   /// of the old prints. For the next run only: after it, a new version again.
   PrintMode again = PrintMode.newVersion;
 
-  /// Roll's key -> the frames [filmChanged] chose by itself, dropped when the film or the paper is changed once more.
-  final Map<String, Set<String>> _byFilm = {};
-
   /// Roll's key -> another film to develop it as (develop.py --film); the roll's own film if absent.
   final Map<String, String> film = {};
 
-  /// Roll's key -> another paper to print it on (a key of papers.json); the usual one of its film's kind if absent.
-  /// Only a paper of the film it is developed as: the controller drops it when the film changes to another kind.
-  final Map<String, String> paper = {};
+  /// [Roll.lookKey] -> the filter and the paper chosen for it, for all of it or frame by frame. They outlive the source and
+  /// the app ([LookStore]), and a change of the film: what does not suit it is not used ([FilmCatalog.chosen]).
+  final Map<String, RollLook> looks = {};
+
+  RollLook look(Roll r) => looks.putIfAbsent(r.lookKey, RollLook.new);
 
   RollFilter filter = RollFilter.todo;
   RollPlace place = RollPlace.all;
@@ -60,16 +60,15 @@ class Selection {
   String filmOf(Roll r) => film[r.key] ?? r.film;
 
   /// After a fresh scan: only the roll on the enlarger is chosen ([onEnlarger]: the newest with something to
-  /// develop), not every new roll on the card; “To develop”, or “All” when there is nothing new (app.js setData).
+  /// develop), not every new roll on the card; “To develop”, or “All” when there is nothing new (app.js setData). The
+  /// filters and papers chosen before stay.
   void reset(List<Roll> rolls) {
     frames.clear();
     ev.clear();
     rollEv.clear();
     redo.clear();
     film.clear();
-    paper.clear();
     again = PrintMode.newVersion;
-    _byFilm.clear();
     chooseOnly(onEnlarger(rolls));
     filter = rolls.any((r) => r.undeveloped.isNotEmpty) ? RollFilter.todo : RollFilter.all;
   }
@@ -130,14 +129,33 @@ class Selection {
     }
   }
 
-  /// [r]'s frames are shown as another film's, or on another paper, now: a developed one chosen is developed again. With nothing chosen,
-  /// the frames developed before but not as this film are; on a roll never developed, all of them.
+  /// [r]'s frames are shown as another film's, through another filter or on another paper now (app.js afterDevAs). Frames
+  /// chosen to be developed for the first time are done with when they have a print so already. With nothing chosen, the
+  /// frames developed before but not so are; on a roll never developed, all of them.
   void filmChanged(Roll r) {
-    final s = of(r), auto = _byFilm.remove(r.key);
-    if (auto != null && s.length == auto.length && s.containsAll(auto)) s.clear();
-    if (s.isEmpty && canDevelop(r)) {
-      s.addAll([for (final f in r.undeveloped) if (r.untouched || r.printed(f)) f.name]);
-      if (s.isNotEmpty) _byFilm[r.key] = {...s};
+    final s = of(r);
+    if (!redo.contains(r.key)) s.removeAll([for (final f in r.usable) if (f.developed) f.name]);
+    if (s.isEmpty && canDevelop(r)) s.addAll([for (final f in r.undeveloped) if (r.untouched || r.printed(f)) f.name]);
+    _syncRedo(r);
+  }
+
+  /// The frames [changed] of [r] have another filter or paper now (looks_ui.js afterLooks): one with no print so is chosen,
+  /// one that has it is done with, unless the roll is developed again. [ticks]: what was chosen before, when the change is
+  /// taken back.
+  void lookChanged(Roll r, Set<String> changed, {Set<String>? ticks}) {
+    if (changed.isEmpty || !canDevelop(r)) return;
+    if (ticks == null && changed.length == r.usable.length) {
+      filmChanged(r);
+      return;
+    }
+    final s = of(r), again = redo.contains(r.key);
+    for (final f in r.usable) {
+      if (!changed.contains(f.name)) continue;
+      if (ticks == null ? !f.developed : ticks.contains(f.name)) {
+        s.add(f.name);
+      } else if (ticks != null || !again) {
+        s.remove(f.name);
+      }
     }
     _syncRedo(r);
   }
@@ -152,9 +170,19 @@ class Selection {
   /// The frames that will be developed again: chosen, and already developed as the film.
   List<Frame> toDevelopAgain(Roll r) => toDevelop(r).where(r.hasOwnPrint).toList();
 
-  /// The folder a new version of what is chosen on [r] goes to ([PrintMode.newVersion]), by its own name.
-  String newVersionOf(Roll r) => TreePath.name(
-      planPrints(r.dirName, r.shownTag ?? r.film, r.prints, [for (final f in toDevelop(r)) f.name], mode: PrintMode.newVersion).values.first);
+  /// The folders new versions of what is chosen on [r] go to ([PrintMode.newVersion]), by their own names: one, or one for
+  /// each filter and paper among the frames developed again.
+  Set<String> newVersionsOf(Roll r) {
+    final byTag = <String, List<String>>{};
+    for (final f in toDevelop(r)) {
+      byTag.putIfAbsent(r.tagOf(f.name), () => []).add(f.name);
+    }
+    final again = {for (final f in toDevelopAgain(r)) r.tagOf(f.name)};
+    return {
+      for (final MapEntry(key: tag, value: names) in byTag.entries)
+        if (again.contains(tag)) TreePath.name(planPrints(r.dirName, tag, r.prints, names, mode: PrintMode.newVersion).values.first),
+    };
+  }
 
   /// Chooses or unchooses one frame (a developed one too: it is then developed again).
   void toggleFrame(Roll r, String name) {
@@ -287,7 +315,7 @@ class Selection {
           roll: r,
           only: only,
           film: film[r.key],
-          paper: paper[r.key],
+          look: look(r).copy(),
           frameEv: {for (final n in only) if (totalEv(r, n) != 0) n: totalEv(r, n)},
           mode: redo.contains(r.key) ? again : PrintMode.skip));
     }

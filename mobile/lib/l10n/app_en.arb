@@ -1110,7 +1110,7 @@
       "dir": {"type": "String"}
     }
   },
-  "againNewHintMany": "The old photos stay. Each roll gets a new folder.",
+  "againNewHintMany": "The old photos stay. The new ones go to new folders.",
   "againReplaceHint": "The old photos of these frames will be lost.",
   "developWith": "Develop with {film}",
   "@developWith": {
@@ -1807,11 +1807,6 @@
   },
   "paperBandMono": "Black-and-white paper",
   "paperBandColour": "Colour paper",
-  "paperSheetTitle": "On which paper?",
-  "paperStandard": "standard",
-  "@paperStandard": {
-    "description": "Mark on the paper the film is printed on when none is chosen"
-  },
   "filmOnPaper": "{film} on a paper like {paper}",
   "@filmOnPaper": {
     "description": "A film printed on another paper than the standard one",
@@ -1824,33 +1819,6 @@
       }
     }
   },
-  "paperContrast": "Contrast",
-  "paperBlack": "Depth of the black",
-  "paperTone": "Tone",
-  "paperWhite": "The white",
-  "toneNeutral": "neutral",
-  "toneWarm": "warm",
-  "toneCool": "slightly cool",
-  "toneBrown": "brownish",
-  "whitePure": "pure white",
-  "whiteWarm": "warm white",
-  "whiteCream": "cream",
-  "surfaceGloss": "gloss",
-  "surfaceGlossFibre": "gloss · fibre base",
-  "surfaceLustreFibre": "fine lustre · fibre base",
-  "surfaceSupergloss": "super gloss",
-  "paperScaleOf": "{value} of 5",
-  "@paperScaleOf": {
-    "description": "Read aloud for the contrast and the depth of the black",
-    "placeholders": {
-      "value": {
-        "type": "int"
-      }
-    }
-  },
-  "paperHint": "By the maker's curves. A real print depends on the developer and the darkroom too.",
-  "papersForMono": "Papers for black-and-white film. Colour negatives have their own.",
-  "papersForColour": "Papers for colour negative film. Black-and-white films have their own.",
   "saysMultigradeIvRc": "Normal, neutral",
   "saysMultigradeFbClassic": "Contrasty, with more grain",
   "saysMultigradeFbWarmtone": "Warm tone, deep black",
@@ -1864,5 +1832,85 @@
   "saysSupraEndura": "A little more saturated",
   "saysEnduraPremier": "Contrasty, the most saturated",
   "saysEktacolorEdge": "Saturated, a lighter black",
-  "saysFujiflex": "Contrasty, mirror gloss"
+  "saysFujiflex": "Contrasty, mirror gloss",
+  "filter": "Filter",
+  "lookRoll": "Whole roll",
+  "lookByFrame": "Frame by frame",
+  "lookByFrameShort": "frame by frame",
+  "lookAll": "{count, plural, =1{One choice for the 1 frame} other{One choice for all {count} frames}}",
+  "@lookAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lookOnlyFrame": "Filter and paper: frame {no} only",
+  "@lookOnlyFrame": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "lookOnlyFramePaper": "Paper: frame {no} only",
+  "@lookOnlyFramePaper": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "lookFilmForRoll": "for the whole roll",
+  "lookApply": "Apply to the whole roll",
+  "lookApplied": "{count, plural, =1{Applied to the 1 frame} other{Applied to all {count} frames}}",
+  "@lookApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "undo": "Undo",
+  "lookKept": "The frame-by-frame choice is kept ({count, plural, =1{1 frame} other{{count} frames}}), but not used now.",
+  "@lookKept": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rollExposure": "Roll exposure",
+  "filterNone": "no filter",
+  "filterYellow": "yellow",
+  "filterDeepYellow": "deep yellow",
+  "filterOrange": "orange",
+  "filterRed": "red",
+  "filterYellowGreen": "yellow-green",
+  "filterGreen": "green",
+  "filterBlue": "blue",
+  "filterCollodion": "like wet collodion",
+  "filterNamed": "{colour} filter",
+  "@filterNamed": {
+    "placeholders": {
+      "colour": {
+        "type": "String"
+      }
+    }
+  },
+  "saysFilterNone": "The picture as it is now.",
+  "saysFilterYellow": "A darker sky, clouds stand out.",
+  "saysFilterDeepYellow": "A darker sky still.",
+  "saysFilterOrange": "Dark sky, lighter skin.",
+  "saysFilterRed": "Very dark sky, light skin.",
+  "saysFilterYellowGreen": "Lighter leaves, a slightly darker sky.",
+  "saysFilterGreen": "Light leaves, dark reds.",
+  "saysFilterBlue": "Pale sky, dark leaves.",
+  "saysFilterCollodion": "Like wet collodion.",
+  "filterBoxTop": "Colour filter",
+  "filterBoxBand": "For B&W film",
+  "filterBoxNone1": "No",
+  "filterBoxNone2": "Filter",
+  "filterBoxCollodion1": "Wet",
+  "filterBoxCollodion2": "Plate"
 }

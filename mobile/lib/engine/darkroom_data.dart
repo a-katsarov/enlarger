@@ -20,7 +20,7 @@ class DarkroomData {
     return '$tmp/mfilm_darkroom_data';
   }
 
-  /// A number for the names and the contents of [blobs]. Every byte counts, eight at a time: the data is some 7 MB and is
+  /// A number for the names and the contents of [blobs]. Every byte counts, eight at a time: the data is some 12 MB and is
   /// read at each start. One change anywhere always gives another number (each step can be undone).
   static int fingerprint(Map<String, ByteData> blobs) {
     var h = 0xcbf29ce484222325;

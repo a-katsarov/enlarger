@@ -52,12 +52,8 @@ class Paper {
   /// The paper the films of its kind are printed on when none is chosen.
   final bool reference;
 
-  /// How contrasty it is and how deep its black, 1..5.
-  final int contrast, black;
-
-  /// The colour of its greys (neutral, warm, cool, brown), of its white (white, warm, cream), its surface (gloss,
-  /// gloss_fibre, lustre_fibre, supergloss): the UI puts them in words. '' when there is nothing to say.
-  final String tone, white, surface;
+  /// The colour of its white (white, warm, cream); '' when there is nothing to say.
+  final String white;
   final PaperBoxLook box;
 
   const Paper({
@@ -66,11 +62,7 @@ class Paper {
     required this.brand,
     required this.name,
     this.reference = false,
-    this.contrast = 3,
-    this.black = 3,
-    this.tone = '',
     this.white = '',
-    this.surface = '',
     this.box = const PaperBoxLook(),
   });
 
@@ -85,18 +77,13 @@ class Paper {
     final key = j['key'];
     final kind = switch (j['kind']) { 'bw' => PaperKind.mono, 'colour' => PaperKind.colour, _ => null };
     if (key is! String || key.isEmpty || kind == null) return null;
-    int step(Object? v) => v is num ? v.round().clamp(1, 5) : 3;
     return Paper(
       key: key,
       kind: kind,
       brand: '${j['brand'] ?? ''}',
       name: '${j['name'] ?? key}',
       reference: j['reference'] == true,
-      contrast: step(j['contrast']),
-      black: step(j['black']),
-      tone: '${j['tone'] ?? ''}',
       white: '${j['white'] ?? ''}',
-      surface: '${j['surface'] ?? ''}',
       box: j['box'] is Map<String, dynamic> ? PaperBoxLook.fromJson(j['box'] as Map<String, dynamic>) : const PaperBoxLook(),
     );
   }

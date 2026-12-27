@@ -6,6 +6,13 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+final _paper = RegExp(r' on a paper like .*$', caseSensitive: false);
+final _filter = RegExp(r' (?:through an? [a-z]+(?:[ -][a-z]+)? filter|like wet collodion)$', caseSensitive: false);
+
+/// The film's part of a print's [description], without the filter and the paper the core says after it: "Enlarger, like
+/// ILFORD HP5 Plus" of "Enlarger, like ILFORD HP5 Plus through a yellow-green filter on a paper like KODAK Ektalure".
+String filmPartOf(String description) => description.trim().replaceFirst(_paper, '').replaceFirst(_filter, '');
+
 /// The JPEG's IFD0 ImageDescription (tag 0x010E), from its first bytes; null if there is none.
 String? jpegDescription(Uint8List head) {
   if (head.length < 4 || head[0] != 0xFF || head[1] != 0xD8) return null;

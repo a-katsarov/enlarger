@@ -1282,7 +1282,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get againNewHintMany =>
-      'The old photos stay. Each roll gets a new folder.';
+      'The old photos stay. The new ones go to new folders.';
 
   @override
   String get againReplaceHint => 'The old photos of these frames will be lost.';
@@ -2185,77 +2185,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paperBandColour => 'Colour paper';
 
   @override
-  String get paperSheetTitle => 'On which paper?';
-
-  @override
-  String get paperStandard => 'standard';
-
-  @override
   String filmOnPaper(String film, String paper) {
     return '$film on a paper like $paper';
   }
-
-  @override
-  String get paperContrast => 'Contrast';
-
-  @override
-  String get paperBlack => 'Depth of the black';
-
-  @override
-  String get paperTone => 'Tone';
-
-  @override
-  String get paperWhite => 'The white';
-
-  @override
-  String get toneNeutral => 'neutral';
-
-  @override
-  String get toneWarm => 'warm';
-
-  @override
-  String get toneCool => 'slightly cool';
-
-  @override
-  String get toneBrown => 'brownish';
-
-  @override
-  String get whitePure => 'pure white';
-
-  @override
-  String get whiteWarm => 'warm white';
-
-  @override
-  String get whiteCream => 'cream';
-
-  @override
-  String get surfaceGloss => 'gloss';
-
-  @override
-  String get surfaceGlossFibre => 'gloss · fibre base';
-
-  @override
-  String get surfaceLustreFibre => 'fine lustre · fibre base';
-
-  @override
-  String get surfaceSupergloss => 'super gloss';
-
-  @override
-  String paperScaleOf(int value) {
-    return '$value of 5';
-  }
-
-  @override
-  String get paperHint =>
-      'By the maker\'s curves. A real print depends on the developer and the darkroom too.';
-
-  @override
-  String get papersForMono =>
-      'Papers for black-and-white film. Colour negatives have their own.';
-
-  @override
-  String get papersForColour =>
-      'Papers for colour negative film. Black-and-white films have their own.';
 
   @override
   String get saysMultigradeIvRc => 'Normal, neutral';
@@ -2298,4 +2230,148 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saysFujiflex => 'Contrasty, mirror gloss';
+
+  @override
+  String get filter => 'Filter';
+
+  @override
+  String get lookRoll => 'Whole roll';
+
+  @override
+  String get lookByFrame => 'Frame by frame';
+
+  @override
+  String get lookByFrameShort => 'frame by frame';
+
+  @override
+  String lookAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'One choice for all $count frames',
+      one: 'One choice for the 1 frame',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lookOnlyFrame(String no) {
+    return 'Filter and paper: frame $no only';
+  }
+
+  @override
+  String lookOnlyFramePaper(String no) {
+    return 'Paper: frame $no only';
+  }
+
+  @override
+  String get lookFilmForRoll => 'for the whole roll';
+
+  @override
+  String get lookApply => 'Apply to the whole roll';
+
+  @override
+  String lookApplied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Applied to all $count frames',
+      one: 'Applied to the 1 frame',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String lookKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count frames',
+      one: '1 frame',
+    );
+    return 'The frame-by-frame choice is kept ($_temp0), but not used now.';
+  }
+
+  @override
+  String get rollExposure => 'Roll exposure';
+
+  @override
+  String get filterNone => 'no filter';
+
+  @override
+  String get filterYellow => 'yellow';
+
+  @override
+  String get filterDeepYellow => 'deep yellow';
+
+  @override
+  String get filterOrange => 'orange';
+
+  @override
+  String get filterRed => 'red';
+
+  @override
+  String get filterYellowGreen => 'yellow-green';
+
+  @override
+  String get filterGreen => 'green';
+
+  @override
+  String get filterBlue => 'blue';
+
+  @override
+  String get filterCollodion => 'like wet collodion';
+
+  @override
+  String filterNamed(String colour) {
+    return '$colour filter';
+  }
+
+  @override
+  String get saysFilterNone => 'The picture as it is now.';
+
+  @override
+  String get saysFilterYellow => 'A darker sky, clouds stand out.';
+
+  @override
+  String get saysFilterDeepYellow => 'A darker sky still.';
+
+  @override
+  String get saysFilterOrange => 'Dark sky, lighter skin.';
+
+  @override
+  String get saysFilterRed => 'Very dark sky, light skin.';
+
+  @override
+  String get saysFilterYellowGreen => 'Lighter leaves, a slightly darker sky.';
+
+  @override
+  String get saysFilterGreen => 'Light leaves, dark reds.';
+
+  @override
+  String get saysFilterBlue => 'Pale sky, dark leaves.';
+
+  @override
+  String get saysFilterCollodion => 'Like wet collodion.';
+
+  @override
+  String get filterBoxTop => 'Colour filter';
+
+  @override
+  String get filterBoxBand => 'For B&W film';
+
+  @override
+  String get filterBoxNone1 => 'No';
+
+  @override
+  String get filterBoxNone2 => 'Filter';
+
+  @override
+  String get filterBoxCollodion1 => 'Wet';
+
+  @override
+  String get filterBoxCollodion2 => 'Plate';
 }

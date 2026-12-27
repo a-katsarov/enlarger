@@ -6,13 +6,12 @@
 // band with the kind of paper. Its colours recall the maker's; there is no maker's logo, lettering or arrangement. The
 // same drawing as the desktop window's (gui/app.css .pp-box). Drawn on a canvas 100 wide and scaled, so it looks the
 // same at any size; the phone's text size does not change what is printed on a box. And the words the app says of a paper.
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/papers.dart';
 import '../l10n.dart';
 import '../theme.dart';
+import 'board.dart';
 import 'similar_to.dart';
 
 /// The bare white of a paper, without its tones from the core.
@@ -41,29 +40,6 @@ String paperSays(AppLocalizations l, Paper p) => switch (p.key) {
       _ => '',
     };
 
-String paperSurface(AppLocalizations l, Paper p) => switch (p.surface) {
-      'gloss' => l.surfaceGloss,
-      'gloss_fibre' => l.surfaceGlossFibre,
-      'lustre_fibre' => l.surfaceLustreFibre,
-      'supergloss' => l.surfaceSupergloss,
-      _ => '',
-    };
-
-String paperToneWord(AppLocalizations l, Paper p) => switch (p.tone) {
-      'neutral' => l.toneNeutral,
-      'warm' => l.toneWarm,
-      'cool' => l.toneCool,
-      'brown' => l.toneBrown,
-      _ => '',
-    };
-
-String paperWhiteWord(AppLocalizations l, Paper p) => switch (p.white) {
-      'white' => l.whitePure,
-      'warm' => l.whiteWarm,
-      'cream' => l.whiteCream,
-      _ => '',
-    };
-
 class PaperBox extends StatelessWidget {
   final Paper paper;
 
@@ -77,85 +53,25 @@ class PaperBox extends StatelessWidget {
   final bool small;
   const PaperBox(this.paper, {super.key, this.picture, this.white, this.small = false});
 
-  /// The box's width to its height: the face 4:5 and the edge under it.
-  static const w = 100.0, face = 125.0, edge = 7.0;
-  static const aspect = w / (face + edge);
+  /// The box's width to its height.
+  static const aspect = Board.w / (Board.face + Board.edge);
 
   @override
-  Widget build(BuildContext context) {
-    final ground = Color(paper.box.ground);
-    return ExcludeSemantics(
-      child: MediaQuery.withNoTextScaling(
-        child: AspectRatio(
-          aspectRatio: aspect,
-          child: FittedBox(
-            child: SizedBox(
-              width: w,
-              height: face + edge,
-              child: DecoratedBox(
-                decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x80000000), offset: Offset(0, 3), blurRadius: 6)]),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(1.6),
-                  child: Stack(children: [
-                    // the face: light from the top left, a thin bright edge
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      height: face,
-                      child: ClipRect(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(color: ground),
-                          child: Stack(fit: StackFit.expand, children: [
-                            ..._face(context.l10n),
-                            const DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment(-.42, -1),
-                                  end: Alignment(.42, 1),
-                                  colors: [Color(0x2BFFFFFF), Color(0x00FFFFFF), Color(0x00000000), Color(0x21000000)],
-                                  stops: [0, .4, .4, 1],
-                                ),
-                                border: Border.fromBorderSide(BorderSide(color: Color(0x1AFFFFFF), width: .6)),
-                              ),
-                            ),
-                            const RepaintBoundary(child: CustomPaint(painter: _BoardGrain())),
-                          ]),
-                        ),
-                      ),
-                    ),
-                    // the bottom edge, darker
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: face,
-                      height: edge,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: Color.lerp(const Color(0xFF000000), ground, .72)),
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: MediaQuery.withNoTextScaling(
+          child: AspectRatio(
+            aspectRatio: aspect,
+            child: FittedBox(child: Board(color: Color(paper.box.ground), children: _face(context.l10n))),
           ),
         ),
-      ),
-    );
-  }
+      );
 
   /// The face, in units of a hundredth of the box's width.
   List<Widget> _face(AppLocalizations l) {
     final b = paper.box;
     final ink = Color(b.ink);
-    TextStyle style(String family, double size, {double spacing = 0, FontWeight weight = FontWeight.w800, Color? color}) => TextStyle(
-        fontFamily: family,
-        fontWeight: weight,
-        fontSize: size,
-        height: 1,
-        leadingDistribution: TextLeadingDistribution.even,
-        letterSpacing: spacing * size,
-        color: color ?? ink);
+    TextStyle style(String family, double size, {double spacing = 0, FontWeight weight = FontWeight.w800, Color? color}) =>
+        boardText(family, size, color ?? ink, spacing: spacing, weight: weight);
     // a long name is written smaller, on one line
     Widget line(String s, TextStyle st, {required double top, required double height, double right = 5}) => Positioned(
           left: 7,
@@ -200,7 +116,7 @@ class PaperBox extends StatelessWidget {
       Positioned(
         left: 0,
         right: 0,
-        top: face - 17,
+        top: Board.face - 17,
         height: 12.5,
         child: Container(
           color: Color(b.band),
@@ -215,23 +131,4 @@ class PaperBox extends StatelessWidget {
       ),
     ];
   }
-}
-
-/// A fine grain of cardboard over the box: the same specks every time, faint.
-class _BoardGrain extends CustomPainter {
-  const _BoardGrain();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = math.Random(11);
-    final light = Paint()..color = const Color(0x12FFFFFF);
-    final dark = Paint()..color = const Color(0x14000000);
-    final n = (size.width * size.height / 5).round();
-    for (var i = 0; i < n; i++) {
-      canvas.drawRect(Rect.fromLTWH(r.nextDouble() * size.width, r.nextDouble() * size.height, .6, .6), r.nextBool() ? light : dark);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BoardGrain oldDelegate) => false;
 }

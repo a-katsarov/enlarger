@@ -187,8 +187,12 @@ class Roll {
   /// The versions of its prints, as every film it was developed as, the oldest first (none for a [rawless] one).
   final List<PrintDir> prints;
 
-  /// The film (and paper) chosen for it, as its prints' folders name it ([printTag]); null: none chosen, its own.
+  /// The film (and filter and paper) chosen for it, as its prints' folders name it ([printTag]); null: none chosen, its
+  /// own.
   final String? shownTag;
+
+  /// The frames whose filter or paper is another than the roll's now, by their names: their [shownTag].
+  final Map<String, String?> frameTags;
 
   /// Loaded by hand (another make's photos, no roll log): kept in the app's files, developed with the film's
   /// white balance, never rewound, put back or deleted from the card from here.
@@ -215,12 +219,18 @@ class Roll {
     this.beside = false,
     this.prints = const [],
     this.shownTag,
+    this.frameTags = const {},
     this.manual = false,
   });
 
-  /// The roll with its frames' prints as the film and paper chosen for it, [tag] ([printTag]). With none chosen (null): each
-  /// frame's newest print as the roll's own film, else the one made last as any film (gui_api.scan, app.js).
-  Roll shownAs(String? tag) => rawless
+  /// The key its choice of filter and paper is kept by ([LookStore]): its number and when it was loaded, the same whatever
+  /// folder it gets.
+  String get lookKey => '$label $loaded';
+
+  /// The roll with its frames' prints as the film, filter and paper chosen for it, [tag] ([printTag]), or for a frame,
+  /// [frameTags]. With none chosen (null): each frame's newest print as the roll's own film, else the one made last as any
+  /// film (gui_api.scan, app.js).
+  Roll shownAs(String? tag, [Map<String, String?> frameTags = const {}]) => rawless
       ? this
       : Roll(
           number: number,
@@ -234,13 +244,14 @@ class Roll {
           dirName: dirName,
           dirPath: dirPath,
           bytes: bytes,
-          frames: [for (final f in frames) _shownAs(f, tag)],
+          frames: [for (final f in frames) _shownAs(f, frameTags.containsKey(f.name) ? frameTags[f.name] : tag)],
           onCard: onCard,
           origin: origin,
           keptRoll: keptRoll,
           logs: logs,
           prints: prints,
           shownTag: tag,
+          frameTags: frameTags,
           manual: manual,
         );
 
@@ -250,8 +261,11 @@ class Roll {
     return f.withPrint('$dirPath${dir.substring(dirName.length)}/${f.name}.jpg', developed: at != null);
   }
 
-  /// [f] has a print as the very film the roll will be developed as (not only as another one).
-  bool hasOwnPrint(Frame f) => framePrint(prints, shownTag ?? film, f.name) != null;
+  /// What the print of frame [name] is developed as, as its folder names it.
+  String tagOf(String name) => (frameTags.containsKey(name) ? frameTags[name] : shownTag) ?? film;
+
+  /// [f] has a print as the very film, filter and paper it will be developed as (not only as others).
+  bool hasOwnPrint(Frame f) => framePrint(prints, tagOf(f.name), f.name) != null;
 
   /// [f] has a print, as any film.
   bool printed(Frame f) => rawless ? f.developed : prints.any((v) => v.has(f.name));

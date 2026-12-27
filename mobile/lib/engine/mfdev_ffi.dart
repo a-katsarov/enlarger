@@ -78,6 +78,8 @@ class MfdevLib {
             : null,
         // the papers a film can be printed on (core: mfdev_papers)
         _papers = l.providesSymbol('mfdev_papers') ? l.lookupFunction<_PapersC, _PapersD>('mfdev_papers') : null,
+        // the colour filters a black-and-white film can be shot through (core: mfdev_filters)
+        _filters = l.providesSymbol('mfdev_filters') ? l.lookupFunction<_PapersC, _PapersD>('mfdev_filters') : null,
         // the print's size from the RAW's tags (core: mfdev_frame_size)
         _frameSize = l.providesSymbol('mfdev_frame_size') ? l.lookupFunction<_FrameSizeC, _FrameSizeD>('mfdev_frame_size') : null;
 
@@ -120,6 +122,7 @@ class MfdevLib {
   final _PreviewOptsD? _previewPrefetch;
   final _FrameSizeD? _frameSize;
   final _PapersD? _papers;
+  final _PapersD? _filters;
 
   /// The print [raw] gives, from its tags: (w, h, border), the frame before the border and the half size and the
   /// border's width on each side; null when it cannot be told or the core is older. Blocks while the core opens the
@@ -141,6 +144,12 @@ class MfdevLib {
 
   /// The tones of a film's print on every paper of its kind; the job's info is the core's JSON.
   int papers(Pointer<Void> job, String optionsJson) => _withStr(optionsJson, (o) => _papers!(job, o));
+
+  /// The core knows colour filters (mfdev_filters, and the option "filter").
+  bool get hasFilters => _filters != null;
+
+  /// The filters a film can be shot through; the job's info is the core's JSON.
+  int filters(Pointer<Void> job, String optionsJson) => _withStr(optionsJson, (o) => _filters!(job, o));
 
   /// The core can read a frame ahead for its preview (mfdev_preview_prefetch).
   bool get hasPrefetch => _previewPrefetch != null;

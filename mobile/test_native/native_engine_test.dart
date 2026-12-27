@@ -13,7 +13,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mfilm_enlarger/engine/engine.dart';
+import 'package:mfilm_enlarger/domain/films.dart';
+import 'package:mfilm_enlarger/domain/look.dart';
 import 'package:mfilm_enlarger/domain/papers.dart';
+import 'package:mfilm_enlarger/domain/print_exif.dart';
 import 'package:mfilm_enlarger/domain/print_format.dart';
 import 'package:mfilm_enlarger/engine/native_engine.dart';
 
@@ -112,6 +115,43 @@ void main() {
     expect(PaperTones.fromJson(t['kodak-ektalure'])!.r.first, greaterThan(20), reason: 'a lighter black');
     expect(await engine.paperTones('velvia50'), isEmpty, reason: 'a slide');
     await expectLater(engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'paper': 'kodak-endura-premier'}), throwsException);
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a colour filter gives the mfdev bytes; none, or on a colour film, the same print as without', () async {
+    final want = await cliOut(
+        ['preview', raw, '${tmp.path}/pf.jpg', '--film', 'hp5', '--long-edge', '700', '--filter', '25', '--paper', 'kodak-ektalure'], '${tmp.path}/pf.jpg');
+    expect(await engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'filter': '25', 'paper': 'kodak-ektalure'}), want);
+    final plain = await engine.preview(raw, 'hp5', 0, longEdge: 700);
+    expect(await engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'paper': 'kodak-ektalure'}), isNot(want));
+    expect(await engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'filter': Look.noFilter}), plain);
+    expect(await engine.preview(raw, 'portra400', 0, longEdge: 700, options: {'filter': '25'}), await engine.preview(raw, 'portra400', 0, longEdge: 700));
+    await expectLater(engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'filter': '29'}), throwsException);
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('the filters the app offers for each film are the core\'s own', () async {
+    final films = FilmCatalog.parse(File('$data/films.json').readAsStringSync(), filtersJson: File('$data/filters.json').readAsStringSync());
+    for (final f in films.films) {
+      expect([for (final x in await engine.filters(f.key)) (x['key'], x['name'], x['number'], x['factor'])],
+          [for (final x in films.filters.forFilm(f)) (x.key, x.name, x.number, x.factor)], reason: f.key);
+    }
+    expect(await engine.filters('hp5'), hasLength(8));
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a print through a filter says so after the film, and the film is read back from it', () async {
+    final films = FilmCatalog.parse(File('$data/films.json').readAsStringSync(), papersJson: File('$data/papers.json').readAsStringSync());
+    for (final (extra, says) in [
+      ({'filter': '25', 'paper': 'kodak-ektalure'}, ' through a red filter on a paper like KODAK Ektalure'),
+      ({'filter': '21'}, ' through an orange filter'),
+      ({'filter': 'collodion'}, ' like wet collodion'),
+      (const <String, Object?>{}, ''),
+    ]) {
+      final out = '${tmp.path}/says.jpg';
+      final last = (await run(engine, raw, out, DevelopOptions(filmKey: 'hp5', half: true, filmNote: films['hp5']!.exifTitle, extra: extra))).last;
+      expect(last.error, isNull);
+      final desc = jpegDescription(await File(out).readAsBytes());
+      expect(desc, 'Enlarger, like ILFORD HP5 Plus$says');
+      expect(films.byTitle(desc!)?.key, 'hp5');
+    }
   }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
 
   test('the date in the corner gives the mfdev bytes; not asked for, the preview without it', () async {

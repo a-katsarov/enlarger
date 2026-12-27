@@ -1988,7 +1988,7 @@ abstract class AppLocalizations {
   /// No description provided for @againNewHintMany.
   ///
   /// In en, this message translates to:
-  /// **'The old photos stay. Each roll gets a new folder.'**
+  /// **'The old photos stay. The new ones go to new folders.'**
   String get againNewHintMany;
 
   /// No description provided for @againReplaceHint.
@@ -3299,137 +3299,11 @@ abstract class AppLocalizations {
   /// **'Colour paper'**
   String get paperBandColour;
 
-  /// No description provided for @paperSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'On which paper?'**
-  String get paperSheetTitle;
-
-  /// Mark on the paper the film is printed on when none is chosen
-  ///
-  /// In en, this message translates to:
-  /// **'standard'**
-  String get paperStandard;
-
   /// A film printed on another paper than the standard one
   ///
   /// In en, this message translates to:
   /// **'{film} on a paper like {paper}'**
   String filmOnPaper(String film, String paper);
-
-  /// No description provided for @paperContrast.
-  ///
-  /// In en, this message translates to:
-  /// **'Contrast'**
-  String get paperContrast;
-
-  /// No description provided for @paperBlack.
-  ///
-  /// In en, this message translates to:
-  /// **'Depth of the black'**
-  String get paperBlack;
-
-  /// No description provided for @paperTone.
-  ///
-  /// In en, this message translates to:
-  /// **'Tone'**
-  String get paperTone;
-
-  /// No description provided for @paperWhite.
-  ///
-  /// In en, this message translates to:
-  /// **'The white'**
-  String get paperWhite;
-
-  /// No description provided for @toneNeutral.
-  ///
-  /// In en, this message translates to:
-  /// **'neutral'**
-  String get toneNeutral;
-
-  /// No description provided for @toneWarm.
-  ///
-  /// In en, this message translates to:
-  /// **'warm'**
-  String get toneWarm;
-
-  /// No description provided for @toneCool.
-  ///
-  /// In en, this message translates to:
-  /// **'slightly cool'**
-  String get toneCool;
-
-  /// No description provided for @toneBrown.
-  ///
-  /// In en, this message translates to:
-  /// **'brownish'**
-  String get toneBrown;
-
-  /// No description provided for @whitePure.
-  ///
-  /// In en, this message translates to:
-  /// **'pure white'**
-  String get whitePure;
-
-  /// No description provided for @whiteWarm.
-  ///
-  /// In en, this message translates to:
-  /// **'warm white'**
-  String get whiteWarm;
-
-  /// No description provided for @whiteCream.
-  ///
-  /// In en, this message translates to:
-  /// **'cream'**
-  String get whiteCream;
-
-  /// No description provided for @surfaceGloss.
-  ///
-  /// In en, this message translates to:
-  /// **'gloss'**
-  String get surfaceGloss;
-
-  /// No description provided for @surfaceGlossFibre.
-  ///
-  /// In en, this message translates to:
-  /// **'gloss · fibre base'**
-  String get surfaceGlossFibre;
-
-  /// No description provided for @surfaceLustreFibre.
-  ///
-  /// In en, this message translates to:
-  /// **'fine lustre · fibre base'**
-  String get surfaceLustreFibre;
-
-  /// No description provided for @surfaceSupergloss.
-  ///
-  /// In en, this message translates to:
-  /// **'super gloss'**
-  String get surfaceSupergloss;
-
-  /// Read aloud for the contrast and the depth of the black
-  ///
-  /// In en, this message translates to:
-  /// **'{value} of 5'**
-  String paperScaleOf(int value);
-
-  /// No description provided for @paperHint.
-  ///
-  /// In en, this message translates to:
-  /// **'By the maker\'s curves. A real print depends on the developer and the darkroom too.'**
-  String get paperHint;
-
-  /// No description provided for @papersForMono.
-  ///
-  /// In en, this message translates to:
-  /// **'Papers for black-and-white film. Colour negatives have their own.'**
-  String get papersForMono;
-
-  /// No description provided for @papersForColour.
-  ///
-  /// In en, this message translates to:
-  /// **'Papers for colour negative film. Black-and-white films have their own.'**
-  String get papersForColour;
 
   /// No description provided for @saysMultigradeIvRc.
   ///
@@ -3514,6 +3388,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contrasty, mirror gloss'**
   String get saysFujiflex;
+
+  /// No description provided for @filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filter;
+
+  /// No description provided for @lookRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole roll'**
+  String get lookRoll;
+
+  /// No description provided for @lookByFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame by frame'**
+  String get lookByFrame;
+
+  /// No description provided for @lookByFrameShort.
+  ///
+  /// In en, this message translates to:
+  /// **'frame by frame'**
+  String get lookByFrameShort;
+
+  /// No description provided for @lookAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One choice for the 1 frame} other{One choice for all {count} frames}}'**
+  String lookAll(int count);
+
+  /// No description provided for @lookOnlyFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter and paper: frame {no} only'**
+  String lookOnlyFrame(String no);
+
+  /// No description provided for @lookOnlyFramePaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper: frame {no} only'**
+  String lookOnlyFramePaper(String no);
+
+  /// No description provided for @lookFilmForRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'for the whole roll'**
+  String get lookFilmForRoll;
+
+  /// No description provided for @lookApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to the whole roll'**
+  String get lookApply;
+
+  /// No description provided for @lookApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Applied to the 1 frame} other{Applied to all {count} frames}}'**
+  String lookApplied(int count);
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @lookKept.
+  ///
+  /// In en, this message translates to:
+  /// **'The frame-by-frame choice is kept ({count, plural, =1{1 frame} other{{count} frames}}), but not used now.'**
+  String lookKept(int count);
+
+  /// No description provided for @rollExposure.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll exposure'**
+  String get rollExposure;
+
+  /// No description provided for @filterNone.
+  ///
+  /// In en, this message translates to:
+  /// **'no filter'**
+  String get filterNone;
+
+  /// No description provided for @filterYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'yellow'**
+  String get filterYellow;
+
+  /// No description provided for @filterDeepYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'deep yellow'**
+  String get filterDeepYellow;
+
+  /// No description provided for @filterOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'orange'**
+  String get filterOrange;
+
+  /// No description provided for @filterRed.
+  ///
+  /// In en, this message translates to:
+  /// **'red'**
+  String get filterRed;
+
+  /// No description provided for @filterYellowGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'yellow-green'**
+  String get filterYellowGreen;
+
+  /// No description provided for @filterGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'green'**
+  String get filterGreen;
+
+  /// No description provided for @filterBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'blue'**
+  String get filterBlue;
+
+  /// No description provided for @filterCollodion.
+  ///
+  /// In en, this message translates to:
+  /// **'like wet collodion'**
+  String get filterCollodion;
+
+  /// No description provided for @filterNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{colour} filter'**
+  String filterNamed(String colour);
+
+  /// No description provided for @saysFilterNone.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture as it is now.'**
+  String get saysFilterNone;
+
+  /// No description provided for @saysFilterYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'A darker sky, clouds stand out.'**
+  String get saysFilterYellow;
+
+  /// No description provided for @saysFilterDeepYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'A darker sky still.'**
+  String get saysFilterDeepYellow;
+
+  /// No description provided for @saysFilterOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark sky, lighter skin.'**
+  String get saysFilterOrange;
+
+  /// No description provided for @saysFilterRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Very dark sky, light skin.'**
+  String get saysFilterRed;
+
+  /// No description provided for @saysFilterYellowGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter leaves, a slightly darker sky.'**
+  String get saysFilterYellowGreen;
+
+  /// No description provided for @saysFilterGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Light leaves, dark reds.'**
+  String get saysFilterGreen;
+
+  /// No description provided for @saysFilterBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Pale sky, dark leaves.'**
+  String get saysFilterBlue;
+
+  /// No description provided for @saysFilterCollodion.
+  ///
+  /// In en, this message translates to:
+  /// **'Like wet collodion.'**
+  String get saysFilterCollodion;
+
+  /// No description provided for @filterBoxTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour filter'**
+  String get filterBoxTop;
+
+  /// No description provided for @filterBoxBand.
+  ///
+  /// In en, this message translates to:
+  /// **'For B&W film'**
+  String get filterBoxBand;
+
+  /// No description provided for @filterBoxNone1.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get filterBoxNone1;
+
+  /// No description provided for @filterBoxNone2.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filterBoxNone2;
+
+  /// No description provided for @filterBoxCollodion1.
+  ///
+  /// In en, this message translates to:
+  /// **'Wet'**
+  String get filterBoxCollodion1;
+
+  /// No description provided for @filterBoxCollodion2.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate'**
+  String get filterBoxCollodion2;
 }
 
 class _AppLocalizationsDelegate

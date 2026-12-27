@@ -17,6 +17,8 @@ import '../storage/storage_tree.dart';
 import '../storage/tree_index.dart';
 import 'card_ops.dart';
 import 'films.dart';
+import 'filters.dart';
+import 'look.dart';
 import 'models.dart';
 import 'papers.dart';
 import 'print_dirs.dart';
@@ -33,8 +35,8 @@ class DevelopJob {
   /// Develop as this film instead of the roll's own (develop.py --film).
   final String? film;
 
-  /// Print on this paper (a key of papers.json, of the film's kind) instead of the film's usual one.
-  final String? paper;
+  /// The colour filter each frame is shot through and the paper it is printed on (null: none, the usual one).
+  final RollLook? look;
 
   /// Frame name -> its exposure correction in stops; frames without one are developed at 0.
   final Map<String, double> frameEv;
@@ -46,7 +48,7 @@ class DevelopJob {
   final PrintMode mode;
 
   const DevelopJob(
-      {required this.roll, this.only = const {}, this.film, this.paper, this.frameEv = const {}, this.mode = PrintMode.skip});
+      {required this.roll, this.only = const {}, this.film, this.look, this.frameEv = const {}, this.mode = PrintMode.skip});
 }
 
 /// A frame the run will develop.
@@ -219,7 +221,7 @@ class DevelopQueue {
       final raws = identical(library.raws, library.prints) ? prints : TreeIndex(library.raws);
       final keeper = RawKeeper(library);
       final keep = settings.keepRaw && card != null;
-      final work = <(DevelopJob, PlannedFrame, Film, Paper?)>[];
+      final work = <(DevelopJob, PlannedFrame, Film, ColourFilter?, Paper?)>[];
       // what to do, as develop.py works it out
       for (final j in jobs) {
         final r = j.roll;
@@ -253,16 +255,27 @@ class DevelopQueue {
           }
           able.add(fr);
         }
-        // each frame's folder. With no other film or paper chosen, a roll developed as another film before is developed
+        // each frame's folder: by its filter and paper, those of one folder planned together. With no other film, filter
+        // or paper chosen, a roll developed as another film before is developed
         final own = resolve?.call(film.key);
-        final paper = films.papers.other(film, j.paper);
-        final where = planPrints(r.dirName, printTag(own?.base ?? film.key, own == null ? '' : film.name, paper?.key ?? ''),
-            await printDirs(r.dirName, prints, films, r.film), [for (final fr in able) fr.name],
-            mode: j.mode, anyFilm: j.film == null && paper == null);
+        final looks = {for (final fr in able) fr.name: films.chosen(film, j.look ?? RollLook(), fr.name)};
+        final byTag = <String, List<String>>{};
+        for (final MapEntry(key: name, value: k) in looks.entries) {
+          final tag = printTag(own?.base ?? film.key, own == null ? '' : film.name, k.paper?.key ?? '', k.filter?.key ?? '');
+          byTag.putIfAbsent(tag, () => []).add(name);
+        }
+        final versions = await printDirs(r.dirName, prints, films, r.film);
+        final where = <String, String>{};
+        for (final MapEntry(key: tag, value: names) in byTag.entries) {
+          final k = looks[names.first]!;
+          where.addAll(planPrints(r.dirName, tag, versions, names,
+              mode: j.mode, anyFilm: j.film == null && k.filter == null && k.paper == null));
+        }
         for (final fr in able) {
           final dir = where[fr.name];
           if (dir == null) continue;
-          work.add((j, PlannedFrame(r.key, r.number, fr.no, fr.name, fr, dir, library.printPath(dir, '${fr.name}.jpg'), j.mode), film, paper));
+          final pf = PlannedFrame(r.key, r.number, fr.no, fr.name, fr, dir, library.printPath(dir, '${fr.name}.jpg'), j.mode);
+          work.add((j, pf, film, looks[fr.name]!.filter, looks[fr.name]!.paper));
         }
         if (keep && where.isNotEmpty && onCard && !r.manual) {
           // the roll's log beside its RAW copies, so it opens without the card
@@ -277,7 +290,7 @@ class DevelopQueue {
       var failed = 0, developed = 0;
       await workDir.create(recursive: true);
       for (var i = 0; i < work.length && !stopped && !finishing; i++) {
-        final (j, pf, film, paper) = work[i];
+        final (j, pf, film, filter, paper) = work[i];
         final r = j.roll, fr = pf.frame;
         final t0 = DateTime.now();
         ctl.add(FrameStarted(pf, i, work.length));
@@ -315,7 +328,7 @@ class DevelopQueue {
           final own = resolve?.call(film.key);
           final opts = DevelopOptions(
             filmKey: own?.base ?? film.key,
-            extra: {...?own?.options, if (r.manual) 'film_wb': true, 'paper': ?paper?.key},
+            extra: {...?own?.options, if (r.manual) 'film_wb': true, 'filter': ?filter?.key, 'paper': ?paper?.key},
             ev: j.evOf(fr.name),
             half: settings.half,
             quality: settings.quality,

@@ -65,6 +65,15 @@ class NativeDarkroomEngine implements DarkroomEngine {
     return (jsonDecode(r.info) as Map<String, dynamic>)['papers'] as Map<String, dynamic>? ?? const {};
   }
 
+  /// The colour filters the core has for [filmKey] (mfdev_filters), each {"key", "name", "number", "factor"}. The app
+  /// reads the same list from filters.json at once (domain/filters.dart); the two are held together by the tests.
+  Future<List<Map<String, dynamic>>> filters(String filmKey) async {
+    if (!_lib.hasFilters) return const [];
+    final r = await _runJob(_Req(_Kind.filters, '', opts: jsonEncode({'film': filmKey, 'data_dir': _dir})));
+    if (r.status != 0) throw Exception('filters: ${r.error}');
+    return ((jsonDecode(r.info) as Map<String, dynamic>)['filters'] as List? ?? const []).cast<Map<String, dynamic>>();
+  }
+
   @override
   Future<FrameSize?> frameSize(String rawPath) async {
     final s = await _frameSizeInIsolate(rawPath);
@@ -227,7 +236,7 @@ Future<(int, int, int)?> _frameSizeInIsolate(String raw) => Isolate.run(() => Mf
 Future<int> _prefetchInIsolate(int addr, String raw, String opts) =>
     Isolate.run(() => MfdevLib.instance.previewPrefetch(Pointer<Void>.fromAddress(addr), raw, opts));
 
-enum _Kind { develop, preview, previewOpts, lutCheck, papers, embedded }
+enum _Kind { develop, preview, previewOpts, lutCheck, papers, filters, embedded }
 
 class _Req {
   _Req(this.kind, this.raw, {this.out = '', this.opts = '', this.film = '', this.ev = 0, this.longEdge = 0,
@@ -258,6 +267,8 @@ _JobResult _work(_Req req) {
         status = lib.lutCheck(job, req.raw, req.film);
       case _Kind.papers:
         status = lib.papers(job, req.opts);
+      case _Kind.filters:
+        status = lib.filters(job, req.opts);
       case _Kind.embedded:
         status = lib.embeddedJpeg(job, req.raw) < 0 ? -1 : 0;
     }

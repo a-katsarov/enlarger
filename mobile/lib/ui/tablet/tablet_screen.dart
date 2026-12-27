@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 //
 // The enlarger on a tablet, as the desktop window has it: the rolls as their film boxes on the left, the roll on the
-// enlarger in the middle (its frame large, its frames under it), and on the right the timer, the film, the paper,
-// the pace, the extras and “Expose N frames”. In portrait the right column goes under the frames.
+// enlarger in the middle (its frame large, its frames under it), and on the right the timer, the filter, the film and the
+// paper (phone/look_rows.dart), the size, the pace, the extras and “Expose N frames”. In portrait the filter, the film and
+// the paper go under the frame, as on the phone, and the rest of the right column under the frames.
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -17,8 +18,7 @@ import '../develop/panels.dart' show startDeveloping;
 import '../format.dart';
 import '../l10n.dart';
 import '../phone/enlarger_screen.dart';
-import '../phone/film_sheet.dart';
-import '../phone/paper_sheet.dart';
+import '../phone/look_rows.dart';
 import '../phone/roll_sheet.dart';
 import '../phone/sheet.dart';
 import '../theme.dart';
@@ -175,7 +175,7 @@ class _RollCard extends StatelessWidget {
       if (r.manual) l.manualShort,
       if (film == null && !r.broken) l.unknownFilm,
       if (s.film.containsKey(r.key) && film != null) developedAs(l, film),
-      if (c.otherPaperOf(r) case final paper?) l.onPaperLike(paper.name),
+      ...lookSays(l, u, r),
       if (s.rollEvOf(r) != 0) l.rollStops(stops(s.rollEvOf(r))),
     ];
     return Semantics(
@@ -250,19 +250,26 @@ class _HeadButton extends StatelessWidget {
       );
 }
 
-class _Centre extends StatelessWidget {
+class _Centre extends StatefulWidget {
   final Roll? r;
   final Frame? f;
 
-  /// Portrait: the timer and the paper go under the frames.
+  /// Portrait: the right column is here too.
   final bool side;
   const _Centre(this.r, this.f, {required this.side});
+
+  @override
+  State<_Centre> createState() => _CentreState();
+}
+
+class _CentreState extends State<_Centre> {
+  final _frame = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
     final u = Ui.of(context);
     final l = context.l10n;
-    final r = this.r;
+    final _Centre(:r, :f, :side) = widget;
     if (r == null) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -351,8 +358,10 @@ class _Centre extends StatelessWidget {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               head,
               ?note,
-              Padding(padding: const EdgeInsets.only(top: 6), child: Center(child: EnlargerFrame(r, f, width: cons.maxWidth))),
-              const SizedBox(height: 22),
+              Padding(padding: const EdgeInsets.only(top: 6), child: Center(child: EnlargerFrame(r, f, key: _frame, width: cons.maxWidth))),
+              const SizedBox(height: 14),
+              LookRows(r, f, above: _frame, columns: 2),
+              const SizedBox(height: 14),
               frames,
               const SizedBox(height: 14),
               _Side(r, f, inline: true),
@@ -366,7 +375,7 @@ class _Centre extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------- the timer, the film, the paper, “Expose”
+// ---------------------------------------------------------------- the timer, the filter, the film, the paper, “Expose”
 
 class _Side extends StatelessWidget {
   final Roll? r;
@@ -383,7 +392,7 @@ class _Side extends StatelessWidget {
       if (r != null && !r.broken) ...[
         _Timer(r, f),
         const SizedBox(height: 14),
-        if (paperOffered(Ui.of(context), r)) ...[PaperCard(r, f), const SizedBox(height: 8)],
+        if (!inline) ...[LookRows(r, f), const SizedBox(height: 8)],
         _RollFacts(r),
       ],
       const _Paper(),
@@ -458,7 +467,7 @@ class _Timer extends StatelessWidget {
   }
 }
 
-/// Film, the whole roll's correction, where the photos go: each with its “Change”.
+/// The whole roll's correction, with its “Change”, and where the photos go.
 class _RollFacts extends StatelessWidget {
   final Roll r;
   const _RollFacts(this.r);
@@ -469,8 +478,7 @@ class _RollFacts extends StatelessWidget {
     final c = u.c;
     final s = c.selection;
     final l = context.l10n;
-    final film = c.films[s.filmOf(r)];
-    Widget row(String k, String v, {VoidCallback? onTap, Key? key}) => Padding(
+    Widget row(String k, String v, {VoidCallback? onTap}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(k, style: const TextStyle(fontSize: 13.5, color: C.soft)),
@@ -481,7 +489,6 @@ class _RollFacts extends StatelessWidget {
                 child: onTap == null
                     ? Text(v, textAlign: TextAlign.right, style: const TextStyle(fontSize: 13.5, color: C.ink))
                     : InkWell(
-                        key: key,
                         onTap: onTap,
                         child: Text('$v · ${l.change.toLowerCase()}',
                             textAlign: TextAlign.right,
@@ -492,8 +499,7 @@ class _RollFacts extends StatelessWidget {
           ]),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      row(l.loadRollFilm, film == null ? l.unknownFilm : likeFilm(l, film), key: const ValueKey('tablet-film'), onTap: s.canDevelop(r) ? () => openFilmSheet(context, r) : null),
-      row(l.wholeRoll, stops(s.rollEvOf(r)), onTap: rollEvOn(s, r) ? () => openRollEv(context, r) : null),
+      row(l.rollExposure, stops(s.rollEvOf(r)), onTap: rollEvOn(s, r) ? () => openRollEv(context, r) : null),
       row(l.photosGoTo, c.library.displayPath),
     ]);
   }
