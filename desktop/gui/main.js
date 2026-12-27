@@ -509,12 +509,12 @@ app.whenReady().then(() => {
     return res || { error: 'reopen_failed', detail: r.err };
   });
 
-  // the exposure preview: chosen frames developed small, in groups of one film and one exposure, one group after
+  // the exposure preview: chosen frames developed small, in groups of one film, exposure and date, one group after
   // another, by the preview process (previewServer); a newer request stops the one still running
   ipcMain.handle('preview', async (_e, { groups }) => {
     if (!Array.isArray(groups)) return false;
-    // each group: { files, film (a stock film's key or 'custom:<id>'), ev, key, filmWb, large, profile }; its events go back
-    // with film: key (the page's name for this film, its profile's state too), else film
+    // each group: { files, film (a stock film's key or 'custom:<id>'), ev, key, filmWb, date, large, profile }; its events go
+    // back with film: key (the page's name for this film, its profile's state too), else film
     const ask = [];
     for (const g of groups) {
       const { files, film, ev } = g || {};

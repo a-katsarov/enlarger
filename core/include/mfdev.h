@@ -47,6 +47,8 @@ MFDEV_API int64_t mfdev_job_result_size(mfdev_job* job);
  *    "seed": null, "frame_name": "", "data_dir": null, "film_def": null,
  *    "lut": "", "lut_input": "", "lut_max_size": 256}
  * film_def: a films.json entry to develop as in place of the "film" key's (e.g. other values)
+ * date: the date in the frame's corner, as the camera's back exposes it; when: that date ("YYYY-MM-DD ..."),
+ * "" the RAW's capture time
  * lut, lut_input: an own LUT in place of the film's colour table (see mfdev_lut_check)
  * returns 0 on success, -1 on failure (mfdev_job_error), -2 if cancelled */
 MFDEV_API int32_t mfdev_develop(mfdev_job* job, const char* raw_path, const char* out_path,
@@ -67,8 +69,8 @@ MFDEV_API int32_t mfdev_embedded_jpeg(mfdev_job* job, const char* raw_path);
  * tools/filmcheck.py, which develop a frame read once as many films and try other settings ---- */
 
 /* darkroom.linear: the RAW as scene-linear sRGB, h x w x 3 float32, kept in the job
- * (mfdev_job_pixels); what was found ({"clip", "wb", "has_wb", "black", "white"}) in
- * mfdev_job_info. demosaic: "AHD", "DHT", "AAHD", "VNG", "PPG" or "LINEAR". */
+ * (mfdev_job_pixels); what was found ({"clip", "wb", "has_wb", "black", "white", "orientation": how the
+ * camera was held, EXIF 1, 3, 6 or 8}) in mfdev_job_info. demosaic: "AHD", "DHT", "AAHD", "VNG", "PPG" or "LINEAR". */
 MFDEV_API int32_t mfdev_linear(mfdev_job* job, const char* raw_path, const char* demosaic);
 
 /* mfdev_linear with a film's white balance in place of the camera's: light of kelvin (K) comes
@@ -181,7 +183,7 @@ MFDEV_API const char* mfdev_profile_limits(void);
 
 /* the preview (as mfdev_preview) with all its settings in one JSON object:
  *   {"film": "portra400", "ev": 0, "long_edge": 0, "lut": "", "lut_input": "", "lut_max_size": 256,
- *    "data_dir": null, + the profile keys above}
+ *    "date": false, "when": "", "data_dir": null, + the profile keys above}
  * The JPEG is in mfdev_job_result, the print's pixels (h x w x 3 uint8) in mfdev_job_pixels. */
 MFDEV_API int32_t mfdev_preview_opts(mfdev_job* job, const char* raw_path, const char* options_json);
 

@@ -73,6 +73,11 @@ test('the preview: a film, a profile kept, one being made, a roll loaded by hand
   // to be looked at over the whole window: made large
   assert.deepStrictEqual(prof.previewArgs({ film: 'hp5@kodak-azo', filmWb: true, large: true }, [KEPT], lutPath),
     ['--film', 'hp5', '--paper', 'kodak-azo', '--film-wb', '--large']);
+  // the day for the frame's corner; none, or not one: without it
+  assert.deepStrictEqual(prof.previewArgs({ film: 'hp5', date: '2026-12-06', large: true }, [KEPT], lutPath), ['--film', 'hp5', '--date', '2026-12-06', '--large']);
+  // as the log has it, read as the core reads it for the print (2026-1-6: the first ten letters of a day it does not read)
+  for (const date of ['2026:12:06', '2026/12/06', '2026-13-45']) assert.deepStrictEqual(prof.previewArgs({ film: 'hp5', date }, [KEPT], lutPath), ['--film', 'hp5', '--date', date]);
+  for (const date of ['', undefined, '--out', '2026-1-6 1', '--out=/a/b']) assert.deepStrictEqual(prof.previewArgs({ film: 'hp5', date }, [KEPT], lutPath), ['--film', 'hp5']);
   assert.deepStrictEqual(prof.previewArgs({ film: 'custom:' + ID }, [KEPT], lutPath).slice(0, 6),
     ['--film', 'portra400', '--lut', lutPath(LUT), '--lut-input', 'slog3sg3']);
   assert.ok(!prof.previewArgs({ film: 'custom:' + ID }, [KEPT], lutPath).some((a) => a.startsWith('--profile-name')));

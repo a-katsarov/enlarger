@@ -919,7 +919,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dateStampSub =>
-      'The date in the lower right corner, in orange, as the camera prints it.';
+      'The date as the camera puts it on the film: small, in white with an orange glow, all white on black and white film. It turns with the frame.';
 
   @override
   String photosToDevelop(int count) {

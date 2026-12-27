@@ -116,6 +116,46 @@ test('developed, then given another exposure: the preview at it opens, and the m
   await opensPrint(w, 'IMG_A.jpg', `Print · ${portra}`);
 }));
 
+test('the date in the corner shows as soon as it is switched on, and large; off again nothing is made anew', only, () => at('UP_C', 20, async (w) => {
+  const box = '#paper [data-k="date"]', shown = () => w.run(`document.querySelector('${SHEET} img').dataset.pv`);
+  const come = () => w.until(`!document.querySelector('${SHEET}.waiting') && document.querySelector('${SHEET} img').src.includes('UP_C.CR2')`);
+  const plain = await shown();
+  await w.run('T.asked.length = 0');
+  await w.run(`document.querySelector('${box}').click()`);
+  assert.notStrictEqual(await shown(), plain);
+  await come();
+  assert.deepStrictEqual(await w.run('T.asked.map((a) => [a.film, a.date, a.file])'), [['portra400', '2026-12-01', 'UP_C.CR2']]);
+  await w.click(await w.at(SHEET));
+  await w.until("document.querySelector('.view.sharp')");
+  assert.deepStrictEqual(await w.run('T.asked.slice(1).map((a) => [a.large, a.date])'), [[true, '2026-12-01']]);
+  await w.key('Escape');
+  await w.run(`document.querySelector('${box}').click()`);
+  assert.strictEqual(await shown(), plain);
+  await w.sleep(400);
+  assert.strictEqual(await w.run('T.asked.length'), 2);
+}));
+
+test('the date switched: the prints in view on the strip are made with it too, not the whole roll', only, () => at('IMG_A', 20, async (w) => {
+  const strip = () => w.run("[...document.querySelectorAll('#strip .sf[data-name]')].map((e) => [e.dataset.name, decodeURIComponent(e.querySelector('img').src).split('/').pop(), (e.querySelector('img').dataset.pv || '').includes('#date')])");
+  await w.go('IMG_B', 20);
+  await w.go('UP_C', 20);
+  await w.run("(() => { const r = curRoll(); afterEv(r, r.frames.map((f) => f.name)); })()");
+  assert.deepStrictEqual(await strip(), [['IMG_A', 'IMG_A.CR2', false], ['IMG_B', 'IMG_B.CR2', false], ['UP_C', 'UP_C.CR2', false], ['gone_D', 'gone_D.CR2-thumb', false]]);
+  // the strip narrowed: IMG_A is scrolled out of it, gone_D was never looked at
+  await w.run(`(() => {
+    const s = document.querySelector('#strip'), box = (n) => s.querySelector('[data-name="' + n + '"]').getBoundingClientRect();
+    s.style.alignSelf = 'flex-start';
+    s.style.width = box('UP_C').right - box('IMG_B').left + 'px';
+    s.scrollLeft += box('IMG_B').left - s.getBoundingClientRect().left;
+  })()`);
+  await w.run('T.asked.length = 0');
+  await w.run("document.querySelector('#paper [data-k=\"date\"]').click()");
+  await w.until("T.asked.length > 1 && document.querySelector('#strip [data-name=\"IMG_B\"] img').dataset.pv in S.pv");
+  await w.sleep(400);
+  assert.deepStrictEqual(await w.run('T.asked.map((a) => [a.file, a.date])'), [['UP_C.CR2', '2026-12-01'], ['IMG_B.CR2', '2026-12-01']]);
+  assert.deepStrictEqual(await strip(), [['IMG_A', 'IMG_A.CR2-thumb', false], ['IMG_B', 'IMG_B.CR2', true], ['UP_C', 'UP_C.CR2', true], ['gone_D', 'gone_D.CR2-thumb', false]]);
+}));
+
 test('a film this version does not know and no print: nothing to open, and nothing says so', only, () => at('IMG_U', 18, async (w) => {
   assert.ok(!(await w.has(`${SHEET}[title], ${SHEET}[tabindex], ${SHEET} .sign`)));
   await w.click(await w.at(SHEET));

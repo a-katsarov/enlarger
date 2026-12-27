@@ -485,6 +485,16 @@ bool film_wb_mul(const float rgb_cam[3][4], const float pre_mul[4], const double
 }
 
 namespace {
+// LibRaw's flip as the EXIF orientation
+int exif_orientation(int flip) {
+  switch (flip) {
+    case 3: return 3;
+    case 5: return 8;
+    case 6: return 6;
+    default: return 1;
+  }
+}
+
 RGBf linear_here(const std::string& path, int demosaic, LinearInfo& info,
                  const std::function<bool(double)>& progress, double kelvin, bool half) {
   std::unique_ptr<LibRaw, LibRawDeleter> lr(new LibRaw(0));
@@ -600,6 +610,7 @@ RGBf linear_here(const std::string& path, int demosaic, LinearInfo& info,
   info.has_wb = has_wb;
   info.black = black;
   info.white = white;
+  info.orientation = exif_orientation(flip);
   return lin;
 }
 }  // namespace
@@ -614,16 +625,6 @@ void on_raw_thread(F&& f) {
 #else
   RawThread::get().run(f);
 #endif
-}
-
-// LibRaw's flip as the EXIF orientation
-int exif_orientation(int flip) {
-  switch (flip) {
-    case 3: return 3;
-    case 5: return 8;
-    case 6: return 6;
-    default: return 1;
-  }
 }
 }  // namespace
 

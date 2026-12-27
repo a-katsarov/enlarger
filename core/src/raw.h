@@ -20,6 +20,7 @@ struct LinearInfo {
   double wb[3] = {0, 0, 0};
   bool has_wb = false;
   double black = 0, white = 0;
+  int orientation = 1;  // how the camera was held (EXIF 1, 3, 6 or 8); the picture is upright already
 };
 
 // "AHD", "DHT", "AAHD", "VNG", "PPG", "LINEAR" -> LibRaw user_qual (rawpy.DemosaicAlgorithm)

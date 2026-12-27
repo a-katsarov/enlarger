@@ -904,7 +904,9 @@ def main(argv=None):
     ap.add_argument("--half", action="store_true", help="half size each way (2592 x 1728), as the camera's Large")
     ap.add_argument("--dust", action="store_true", help="dust and hairs on the film (off by default)")
     ap.add_argument("--border", action="store_true", help="the film's black edge round the frame, as a scan of the strip")
-    ap.add_argument("--date", action="store_true", help="the date in the corner, as the camera stamps it")
+    ap.add_argument("--date", action="store_true",
+                    help="the day each frame was shot in its corner, as a compact camera's back exposes it on the film: small, "
+                         "in white with an orange glow, all white on black and white film")
     ap.add_argument("--keep-raw", action="store_true",
                     help="keep a copy of each RAW and the roll's log in the roll's folder (NNN-YYYY-MM-DD/RAW/)")
     ap.add_argument("--contact-sheet", action="store_true",

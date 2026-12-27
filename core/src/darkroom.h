@@ -31,7 +31,8 @@ struct Knobs {
 struct DevelopParams {
   double ev_offset = 0.0;
   bool dust = false, border = false;
-  std::string when;  // the date to stamp ("YYYY-MM-DD ..."); empty = no stamp
+  std::string when;  // the date to expose on the film ("YYYY-MM-DD ..."); empty = none
+  double date_colour = 1;  // how much of its colour the date keeps on colour film: what an own LUT leaves (lut_colour)
   bool has_seed = false;
   uint64_t seed = 0;
   Knobs knobs;

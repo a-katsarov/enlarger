@@ -411,7 +411,7 @@ class PaperCard extends StatelessWidget {
           small: true,
           picture: f == null || !f.usable
               ? null
-              : PreviewPicture(frame: f, film: film, ev: c.selection.totalEv(r, f.name), paper: c.otherPaperOf(r)?.key)),
+              : PreviewPicture(frame: f, film: film, ev: c.selection.totalEv(r, f.name), paper: c.otherPaperOf(r)?.key, date: c.settings.date)),
     );
     final change = Text(l.change.toLowerCase(),
         style: const TextStyle(fontSize: 12, height: 1.3, color: C.accentHi, decoration: TextDecoration.underline, decorationColor: C.accentHi));

@@ -7,7 +7,10 @@ small DNG written here through the core."""
 import io
 import json
 import os
+import shutil
 import struct
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -522,6 +525,100 @@ def test_a_large_preview_beside_the_small_one(tmp_path, orientation, size):
         assert max(im.size) == gui_api.PREVIEW_W
     assert Path(large).name.startswith("pv-")           # main.js takes the old ones away by this name (prunePreviews)
     assert server.reads.bytes <= gui_api.PREVIEW_FRAME_BYTES    # only the small one's read stays in memory
+
+
+@pytest.mark.parametrize("orientation", [1, 6])
+def test_the_date_in_the_corner_of_a_preview(tmp_path, orientation):
+    from PIL import Image
+    raw = small_dng(tmp_path / "DSC_0005.DNG", orientation=orientation)
+    say = Lines()
+    server = gui_api.PreviewServer(tmp_path / "pv", say, gui_api.PreviewReads(1, 10**9))
+    args = ["--film", "gold200", "--no-grain"]
+    server.handle({"cmd": "preview", "id": 1, "groups": [
+        {"files": [raw], "args": [*args, *more], "film": "gold200", "ev": 0}
+        for more in ([], ["--date", "2026-12-06"], ["--date", "2026-12-07"], [], ["--date", "tomorrow"])]})
+    assert wait_for(lambda: say.done(1), 60)
+    plain, dated, next_day, again, bad = say.of("DSC_0005.DNG")
+    names = [o["preview"] for o in (plain, dated, next_day)]
+    assert len(set(names)) == 3 and again["preview"] == names[0]        # each kept under a name of its own
+    assert "bad options" in bad["error"] and "tomorrow" in bad["error"]
+    a, b = (np.asarray(Image.open(p), np.int16) for p in names[:2])
+    ys, xs = np.nonzero((b - a)[..., 0] > 40)
+    mm = 36 / 1296
+    if orientation == 1:                                                 # the film's bottom right corner ...
+        near = (a.shape[1] - xs.max()) * mm, (a.shape[0] - ys.max()) * mm
+    else:                                                                # ... upright: bottom left, read downwards
+        near = (a.shape[0] - ys.max()) * mm, xs.min() * mm
+    assert 3.3 < near[0] < 3.7 and 1.9 < near[1] < 2.3
+    # the phone's is the same print
+    _, phone = darkroom.preview_jpeg(raw, {"film": "gold200", "long_edge": 1296, "no_grain": True, "date": True,
+                                           "when": "2026-12-06 10:20:30"})
+    _, bare = darkroom.preview_jpeg(raw, {"film": "gold200", "long_edge": 1296, "no_grain": True})
+    _, films = develop.load_films()
+    film = films["gold200"]
+    table = darkroom.Profile(darkroom.load_table(darkroom.table_path(film)), no_grain=True)
+    desk, _ = darkroom.develop(raw, darkroom.Film.of(film), table, linear_image=gui_api.read_small(raw), when="2026-12-06")
+    assert np.array_equal(desk, phone) and not np.array_equal(bare, phone)
+
+
+def test_a_print_and_its_preview_read_the_logs_date_alike(tmp_path):
+    raw = small_dng(tmp_path / "DSC_0006.DNG")
+    _, films = develop.load_films()
+    no_grain = darkroom.Profile(darkroom.load_table(darkroom.table_path(films["gold200"])), no_grain=True)
+
+    def frame(day):
+        out = tmp_path / "print.jpg"
+        darkroom.develop_frame(raw, str(out), films["gold200"], half=True, lut=no_grain, date=bool(day), when=f"{day} 10:20:30")
+        return out.read_bytes()
+
+    def small(day):
+        ap = gui_api.argparse.ArgumentParser()
+        gui_api.add_preview_args(ap)
+        a = ap.parse_args(["--film", "gold200", "--no-grain", *(["--date", day] if day else [])])
+        say = Lines()
+        gui_api.preview_lines([raw], a, ap, tmp_path / "pv", say)
+        return Path(say.of("DSC_0006.DNG")[0]["preview"]).read_bytes()
+
+    bare, dated = (frame(""), small("")), (frame("2026-12-06"), small("2026-12-06"))
+    assert bare[0] != dated[0] and bare[1] != dated[1]
+    for day in ("2026:12:06", "2026/12/06"):
+        assert (frame(day), small(day)) == dated, day
+    for day in ("2026-13-45", "2026-02-29", "0000-00-00"):          # no day of the calendar: on neither
+        assert (frame(day), small(day)) == bare, day
+
+
+def test_a_preview_kept_by_another_version_is_made_again(tmp_path, monkeypatch):
+    raw = small_dng(tmp_path / "DSC_0007.DNG")
+    lib = Path(darkroom._lib._name)
+    other = tmp_path / ("other" + lib.suffix)
+    other.write_bytes(lib.read_bytes() + b"\0")                     # the core of another version, for all its name says
+
+    def shown(core):
+        r = subprocess.run([sys.executable, gui_api.__file__, "preview", str(tmp_path / "pv"), "--film", "gold200", "--no-grain", raw],
+                           env={**os.environ, "MFDEV_LIB": str(core)}, capture_output=True, text=True, timeout=60)
+        return json.loads(r.stdout)["preview"]
+
+    first = shown(lib)
+    Path(first).write_bytes(b"kept")
+    assert shown(lib) == first and Path(first).read_bytes() == b"kept"   # the same version: made once
+    again = shown(other)
+    assert again != first and Path(again).read_bytes() != b"kept"
+
+    # and with other data: the table of any film
+    def name():
+        darkroom.made_by.cache_clear()
+        return gui_api.preview(raw, "gold200", 0, tmp_path / "pv").name
+
+    try:
+        before = name()
+        shutil.copytree(darkroom.DATA, tmp_path / "data")
+        monkeypatch.setattr(darkroom, "DATA", tmp_path / "data")
+        assert name() == before
+        table = darkroom.table_path(develop.load_films()[1]["gold200"])
+        table.write_bytes(table.read_bytes()[:-1] + b"\1")
+        assert name() != before
+    finally:
+        darkroom.made_by.cache_clear()
 
 
 # ------------------------------------------------------------------ the print's size under the easel

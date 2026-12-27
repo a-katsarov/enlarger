@@ -388,7 +388,7 @@ const focusFrame = (r) => (S.focus && S.focus.roll === rid(r) ? r.frames.find((f
 // the frames of the roll in the enlarger: the one on the easel always shows its print (with the film and the
 // exposure, gui_api.py preview), and so does one with its own correction or with its print here already
 function showPv(r, fr) {
-  return isFocus(r, fr.name) || !!frameEv(r, fr.name) || !!S.pv[pvKeyOf(r, fr)];
+  return isFocus(r, fr.name) || !!frameEv(r, fr.name) || !!S.pv[pvKeyOf(r, fr)] || pvAgain.has(pvKeyOf(r, fr));
 }
 
 // ------------------------------------------------------------------ previews and thumbnails
@@ -396,12 +396,28 @@ function showPv(r, fr) {
 S.pv = {};
 S.pvLast = {};                          // cr2 -> the preview last shown for it, at any exposure
 // a print is kept by the film it was made as (a profile's with its state: pvFilm), its paper when that is not the
-// film's usual one, the frame and the exposure
+// film's usual one, whether it has its date in the corner, the frame and the exposure
 const pvKey = (cr2, ev, film) => `${film || ''}|${cr2}|${(+ev).toFixed(2)}`;
-const pvName = (r, paper = rollPaper(r)) => pvFilm(rollFilmKey(r)) + (paper ? `@${paper}` : '');
+const pvDated = () => (S.settings.date ? '#date' : '');
+const pvName = (r, paper = rollPaper(r)) => pvFilm(rollFilmKey(r)) + (paper ? `@${paper}` : '') + pvDated();
+// the day for the frame's corner, as develop.py --date takes it from the roll's log; '' when it is not asked for
+const pvDay = (fr) => (S.settings.date ? String(fr.when || '').slice(0, 10) : '');
 const pvKeyOf = (r, fr, paper = rollPaper(r)) => pvKey(fr.cr2, totalEv(r, fr.name), pvName(r, paper));
 // the film and, after an @, the paper: how a print and a job name what they are made as (profiles.js splitPaper)
 const devKey = (film, paper) => film + (paper ? `@${paper}` : '');
+// the prints in view on the strip when the date was switched, by the keys they have now: they are made again, those out of
+// view only when they are looked at
+let pvAgain = new Set();
+function printsInView(r) {
+  const strip = $('#strip');
+  if (!strip) return [];
+  const b = strip.getBoundingClientRect();
+  const shown = $$('#strip .sf[data-name]').filter((el) => {
+    const e = el.getBoundingClientRect();
+    return el.querySelector('img[data-pv]') && e.right > b.left && e.left < b.right;
+  }).map((el) => el.dataset.name);
+  return r.frames.filter((f) => shown.includes(f.name));
+}
 const pvOnlyShown = new Set();          // prints asked for only to show the other papers (paperPicker)
 window.dr.onPreview((d) => {
   const k = pvKey(d.cr2, d.ev, d.film);
@@ -424,7 +440,7 @@ let pvTimer = null;
 function requestPreviews() {
   clearTimeout(pvTimer);
   pvTimer = setTimeout(() => {
-    // the frame on the easel first, then the others of its roll; one run per film and exposure
+    // the frame on the easel first, then the others of its roll; one run per film, exposure and day
     const r = curRoll();
     // while the picture is open large nothing else is asked for: it would stop the large one (closeView asks again)
     if (!r || !canDevelop(r) || S.screen !== 'enlarger' || viewOpen()) return;
@@ -433,13 +449,13 @@ function requestPreviews() {
     fs.sort((a, b) => isFocus(r, b.name) - isFocus(r, a.name));
     const groups = [];
     for (const f of fs) {
-      const ev = totalEv(r, f.name), first = isFocus(r, f.name);
-      let g = groups.find((x) => !x.first && !first && x.ev === ev);
-      if (!g) groups.push(g = { film, key, ev, files: [], first, filmWb: !!r.manual });
+      const ev = totalEv(r, f.name), date = pvDay(f), first = isFocus(r, f.name);
+      let g = groups.find((x) => !x.first && !first && x.ev === ev && x.date === date);
+      if (!g) groups.push(g = { film, key, ev, files: [], first, filmWb: !!r.manual, date });
       g.files.push(f.cr2);
     }
     // a roll loaded by hand (another make) at the film's white balance, as develop.py develops it
-    if (groups.length) window.dr.preview(groups.map(({ film: fm, key: k, ev, files, filmWb }) => ({ film: fm, key: k, ev, files, filmWb })));
+    if (groups.length) window.dr.preview(groups.map(({ film: fm, key: k, ev, files, filmWb, date }) => ({ film: fm, key: k, ev, files, filmWb, date })));
     prefetchRoll(r);
   }, 250);
 }
@@ -1074,7 +1090,7 @@ function stripFrame(r, fr) {
   let img;
   if (r.rawless) img = thumbImg(fr.jpg);
   else if (can && showPv(r, fr) && S.pv[pvKeyOf(r, fr)]) img = `<img src="${S.pv[pvKeyOf(r, fr)]}" data-pv="${esc(pvKeyOf(r, fr))}" alt="">`;
-  else if (can && frameEv(r, fr.name)) img = `<img data-pv="${esc(pvKeyOf(r, fr))}" data-thumb="${esc(fr.cr2)}" src="${S.pvLast[fr.cr2] || S.thumbs[fr.cr2] || ''}" alt="">`;
+  else if (can && (frameEv(r, fr.name) || pvAgain.has(pvKeyOf(r, fr)))) img = `<img data-pv="${esc(pvKeyOf(r, fr))}" data-thumb="${esc(fr.cr2)}" src="${S.pvLast[fr.cr2] || S.thumbs[fr.cr2] || ''}" alt="">`;
   else img = thumbImg(fr.cr2);
   return `<div class="sf ${on ? 'on' : ''} ${focus ? 'focus' : ''} ${fr.developed ? 'dev' : ''}" data-act="focus-frame" data-name="${esc(fr.name)}" title="${esc(shot)}">
     <span class="img">${img}
@@ -1349,7 +1365,7 @@ function paperPicker(r) {
   if (fr && fr.state === 'ok') {
     const ev = totalEv(r, fr.name);
     const groups = [pick, ...list.filter((p) => p !== pick)].map(otherPaper).filter((p) => !S.pv[pvKeyOf(r, fr, p)])
-      .map((p) => ({ film: devKey(rollFilmKey(r), p), key: pvName(r, p), ev, files: [fr.cr2], filmWb: !!r.manual }));
+      .map((p) => ({ film: devKey(rollFilmKey(r), p), key: pvName(r, p), ev, files: [fr.cr2], filmWb: !!r.manual, date: pvDay(fr) }));
     for (const g of groups) if (g.key !== pvName(r)) pvOnlyShown.add(pvKey(fr.cr2, ev, g.key));
     clearTimeout(pvTimer);
     if (groups.length) window.dr.preview(groups);
@@ -1558,11 +1574,11 @@ function profileDlg(p, { base: onBase = null, back = null, frame = null } = {}) 
     pvT = setTimeout(() => {
       const el = $('#pf-frame', root);
       if (!el) return;
-      const pl = payload(), key = 'draft:' + hashText(JSON.stringify(pl));
+      const pl = payload(), key = 'draft:' + hashText(JSON.stringify(pl)) + pvDated();
       const ev = totalEv(fr0.r, fr0.fr.name), k = pvKey(fr0.fr.cr2, ev, key);
       const last = S.pvLast[fr0.fr.cr2] || S.thumbs[fr0.fr.cr2] || '';
       el.innerHTML = `<div class="sheet ${S.pv[k] ? '' : 'waiting'}"><img data-pv="${esc(k)}" src="${S.pv[k] || last}" alt=""><i class="pv-spin"></i></div>`;
-      if (!S.pv[k]) window.dr.preview([{ files: [fr0.fr.cr2], film: d.base, key, ev, profile: pl, filmWb: !!fr0.r.manual }]);
+      if (!S.pv[k]) window.dr.preview([{ files: [fr0.fr.cr2], film: d.base, key, ev, profile: pl, filmWb: !!fr0.r.manual, date: pvDay(fr0.fr) }]);
     }, 450);
   }
   look();
@@ -2597,7 +2613,7 @@ function pictureView(r, fr, from = document.activeElement) {
   } else {
     bigIm.onload = sharp;
     pvOnlyShown.add(bigKey);
-    const g = { film: devKey(rollFilmKey(r), rollPaper(r)), ev: totalEv(r, fr.name), files: [fr.cr2], filmWb: !!r.manual };
+    const g = { film: devKey(rollFilmKey(r), rollPaper(r)), ev: totalEv(r, fr.name), files: [fr.cr2], filmWb: !!r.manual, date: pvDay(fr) };
     const ask = [...(S.pv[small] ? [] : [{ ...g, key: pvName(r) }]), ...(S.pv[bigKey] ? [] : [{ ...g, key: big, large: true }])];
     clearTimeout(pvTimer);
     if (ask.length) Promise.resolve(window.dr.preview(ask)).then(waited, waited);
@@ -2743,7 +2759,18 @@ function bindCommon() {
       case 'pick-out': pickOut(); break;
       case 'half': S.settings.half = b.dataset.v === '1'; saveSettings(); drawPaper(); drawEaselCap(); break;
       case 'speed': S.settings.speed = b.dataset.v; saveSettings(); drawPaper(); break;
-      case 'extra': { const k = b.dataset.k; S.settings[k] = !S.settings[k]; saveSettings(); drawPaper(); drawEaselCap(); break; }
+      case 'extra': {
+        const k = b.dataset.k, dated = k === 'date' && canDevelop(r), seen = dated ? printsInView(r) : [];
+        S.settings[k] = !S.settings[k];
+        saveSettings();
+        drawPaper();
+        drawEaselCap();
+        if (dated) {                                             // the previews with the date, or without it
+          pvAgain = new Set(seen.map((f) => pvKeyOf(r, f)));
+          afterEv(r, r.frames.map((f) => f.name));
+        }
+        break;
+      }
       case 'expose': startDeveloping(); break;
       case 'keep-roll': if (r) keepRoll(r); break;
       case 'open-folder': if (r) window.dr.openPath(printsDir(r)); break;

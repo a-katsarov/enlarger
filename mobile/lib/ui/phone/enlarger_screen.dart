@@ -230,6 +230,7 @@ class EnlargerFrame extends StatelessWidget {
           film: v.film!.key,
           ev: u.c.selection.totalEv(r, f.name),
           paper: u.c.otherPaperOf(r)?.key,
+          date: u.c.settings.date,
           size: EnlargerController.previewLongEdge,
           first: true,
           spinner: false);

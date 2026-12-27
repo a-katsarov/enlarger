@@ -23,7 +23,7 @@ struct FrameOptions {
   double ev = 0;
   bool half = false, dust = false, border = false, date = false;
   int quality = 95;
-  std::string when;            // the date to stamp; empty = the RAW's capture time
+  std::string when;            // the date to expose with date; empty = the RAW's capture time
   std::string film_note;       // EXIF description; empty = "Enlarger, like KODAK Portra 400", and the paper
   std::string frame_name;      // the RAW's own name when raw is a copy named otherwise (grain seed)
   bool has_seed = false;
@@ -59,11 +59,13 @@ bool preview_prefetch(const std::string& raw, const std::string& film_key, int l
                       const std::string& data_dir, const Profile& profile = Profile(),
                       const std::function<bool(double)>& progress = {});
 
-// lut / lut_input: an own LUT (lut.h) in place of the film's colour table; empty = the film's
+// lut / lut_input: an own LUT (lut.h) in place of the film's colour table; empty = the film's.
+// date, when: the date in the corner as in the print (FrameOptions)
 std::vector<uint8_t> preview_jpeg(const std::string& raw, const std::string& film_key, double ev,
                                   int long_edge, const std::string& data_dir,
                                   const Progress& progress = {}, RGB8* out_pixels = nullptr,
                                   const std::string& lut = "", const std::string& lut_input = "",
-                                  const Profile& profile = Profile(), int lut_max_size = CUBE_MAX_3D);
+                                  const Profile& profile = Profile(), int lut_max_size = CUBE_MAX_3D,
+                                  bool date = false, const std::string& when = "");
 
 }  // namespace mf

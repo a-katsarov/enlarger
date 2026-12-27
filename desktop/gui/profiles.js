@@ -92,8 +92,9 @@ function filmArgs(key, list, lutPath, { name = true } = {}) {
 
 // gui_api.py preview's --film and options for a group of the page's: its film or profile, or a profile being made or
 // changed (g.profile, not kept yet: its .cube may still be the file chosen, lutFile, read where it is); and the
-// film's white balance for a roll loaded by hand (filmWb); large: made large, to be looked at over the whole window.
-// null when there is nothing to develop it as.
+// film's white balance for a roll loaded by hand (filmWb); date: the day for its corner as the roll's log has
+// it, YYYY-MM-DD (or with : or /, as the core reads it for the print), or ''; large: made large, to be looked at over the
+// whole window. null when there is nothing to develop it as.
 function previewArgs(g, list, lutPath, newId = () => '0'.repeat(16)) {
   let a;
   if (g.profile) {
@@ -107,7 +108,7 @@ function previewArgs(g, list, lutPath, newId = () => '0'.repeat(16)) {
     a = ['--film', p.base, ...profileArgs({ ...p, lut }, file)];
   } else a = filmArgs(g.film, list, lutPath, { name: false });
   if (!a || !a.length) return null;
-  return [...a, ...(g.filmWb ? ['--film-wb'] : []), ...(g.large ? ['--large'] : [])];
+  return [...a, ...(g.filmWb ? ['--film-wb'] : []), ...(/^\d{4}\D\d\d\D\d\d$/.test(g.date) ? ['--date', g.date] : []), ...(g.large ? ['--large'] : [])];
 }
 
 // the LUTs of the version before own profiles (settings.luts: { id, name, film, input, size, title }, a .cube in

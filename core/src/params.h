@@ -133,8 +133,38 @@ constexpr double BORDER_W = 70;
 constexpr int BORDER_BLACK = 14;
 constexpr double BORDER_CORNER = 22;
 
-// ---- extras: add_stamp() -------------------------------------------------------------
-constexpr unsigned char STAMP_RGB[3] = {255, 142, 44};
+// ---- extras: add_date(), the date a camera's back exposes on the film ----------------
+// Its place, in mm of a frame DATE_FRAME long: the digits' height, and how far the date is from the right and the
+// bottom edge of the frame as the film lies in the camera.
+constexpr double DATE_FRAME = 36.0;
+constexpr double DATE_HEIGHT = 0.72;
+constexpr double DATE_RIGHT = 3.5, DATE_BOTTOM = 2.1;
+constexpr double DATE_GRID = 72;            // its shape is worked out at this many pixels a mm at least (a preview has fewer)
+// What it looks like, all of it: an orange glow and white digits over it. Another look is other numbers in DATE_LOOK.
+// Lengths are in heights of a digit; softness and spreads are a gaussian's sigma, in mm; colours are R G B.
+struct DateLook {
+  double width, gap, lean;                  // a digit; a segment's tip from the corner; the top's lean to the right
+  double pitch, space, apostrophe;          // a digit to the next, the empty space between two numbers, the apostrophe to the year
+  // the glow: the digits lit through wide slots, spread
+  double glow_slot, glow_spread;
+  double glow_full;                         // how much of the light is left where the glow counts as full (never more)
+  double glow_light[3];                     // what it adds: laid on with Screen
+  double glow_takes[3];                     // what it takes from a light ground: laid on with Multiply
+  double glow_opacity;
+  // the digits: narrower slots, a little soft, solid from one share of the light in a slot to another, and soft again
+  double digit_slot, digit_light, digit_from, digit_to, digit_soft;
+  double digit_colour[3];                   // laid on as it is (Normal)
+  double digit_grain, digit_grain_soft;     // and the share of the picture's grain in it: what is finer than this, mm
+  double digit_opacity;
+};
+constexpr DateLook DATE_LOOK = {
+    0.58, 0.044, 0.10,
+    0.82, 0.50, 0.45,
+    0.156, 0.0781, 0.453, {0.85, 0.3825, 0.051}, {0.0, 0.306, 0.54}, 0.7,
+    0.111, 0.0218, 0.2, 0.7, 0.022, {255, 252, 245}, 0.3, 0.03, 0.7};
+// On black and white film the date is white light alone, in the same shapes: white digits, and round them a white glow of
+// this opacity, laid on with Screen, which takes nothing from the ground. 0: the digits with no glow.
+constexpr double DATE_BW_GLOW = 0.7;
 
 // ---- develop.py / gui_api.py ---------------------------------------------------------
 constexpr int JPEG_QUALITY = 95;            // develop.py --quality default

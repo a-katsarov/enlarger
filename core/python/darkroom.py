@@ -25,6 +25,8 @@ core/build/host/libmfdev.so (core/tools/build_host.sh; libmfdev.dylib on macOS, 
 on Windows). The data (films.json, tables/): DATA.
 """
 import ctypes
+import functools
+import hashlib
 import json
 import os
 import sys
@@ -106,6 +108,17 @@ _lib = _load()
 
 def version():
     return _lib.mfdev_version().decode()
+
+
+@functools.lru_cache(maxsize=None)
+def made_by():
+    """What this process's pictures come out of, as a short hash of the bytes themselves: the core loaded, every file of
+    the data (DATA) and the constants above. A core built anew or another table, paper or grain gives another, so
+    a picture kept on the disk can be told from one made before the change."""
+    h = hashlib.sha1(repr([globals()[k] for k in KNOBS]).encode())
+    for p in [Path(_lib._name), *sorted(p for p in DATA.rglob("*") if p.is_file())]:
+        h.update(f"|{p.name}|{p.stat().st_size}|".encode() + p.read_bytes())
+    return h.hexdigest()[:20]
 
 
 def set_threads(n):
@@ -348,7 +361,7 @@ def knobs():
 def develop(path, film, lut, demosaic="AHD", seed=None, rows=256, ev_offset=0.0, dust=False, border=False,
             when=None, linear_image=None, frame_name=None, frame=None, cancel=None):
     """The print: H x W x 3 uint8, and what was found on the way. ev_offset makes it brighter or
-    darker than the scanner judged, in stops. dust, border and when (the date to stamp,
+    darker than the scanner judged, in stops. dust, border and when (the date for the corner,
     "YYYY-MM-DD ...") are the extras. linear_image, if given, is the frame already read, (lin, info)
     as linear() returns them, so a frame can be developed as many films without reading the RAW
     each time. frame: measuring a crop, (frame_w, frame_h, crop_x, crop_y) of its whole frame. path still names the frame: its grain comes from it (or from seed, or frame_name:

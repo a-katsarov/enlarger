@@ -89,6 +89,17 @@ static std::string fmt_info(int w, int h, double secs, const LinearInfo& li, dou
   return b;
 }
 
+// the date for the frame's corner when none is given: when the RAW was shot, else the file's
+static std::string frame_date(const std::string& raw, const RawTags& tags) {
+  const std::string shot = capture_time(tags);
+  return shot.empty() ? file_mtime_local(raw) : shot;
+}
+
+// how much of its colour the date in the corner has: what the own LUT (lut, when own names one) leaves of the film's
+static double date_colour(const std::string& data_dir, const Film& film, const std::string& own, const Table& lut) {
+  return own.empty() || film.mono ? 1 : lut_colour(lut, load_table(table_path(data_dir, film)));
+}
+
 std::string develop_frame(const std::string& raw, const std::string& out_jpg, const FrameOptions& o,
                           const Progress& progress, const Dumper* dump, RGB8* out_pixels) {
   auto t0 = std::chrono::steady_clock::now();
@@ -114,8 +125,8 @@ std::string develop_frame(const std::string& raw, const std::string& out_jpg, co
   if (other_paper) dp.paper = &paper;
   if (o.date) {
     dp.when = o.when;
-    if (dp.when.empty()) dp.when = capture_time(tags);
-    if (dp.when.empty()) dp.when = file_mtime_local(raw);
+    if (dp.when.empty()) dp.when = frame_date(raw, tags);
+    dp.date_colour = date_colour(o.data_dir, film, o.lut, lut);
   }
   dp.has_seed = o.has_seed;
   dp.seed = o.seed;
@@ -229,7 +240,8 @@ RGBf preview_linear(const std::string& raw, int long_edge, double kelvin, Linear
 std::vector<uint8_t> preview_jpeg(const std::string& raw, const std::string& film_key, double ev,
                                   int long_edge, const std::string& data_dir,
                                   const Progress& progress, RGB8* out_pixels, const std::string& lut_file,
-                                  const std::string& lut_input, const Profile& profile, int lut_max_size) {
+                                  const std::string& lut_input, const Profile& profile, int lut_max_size,
+                                  bool date, const std::string& when) {
   Film film = load_film(data_dir, film_key);
   Table lut = film_or_lut_table(table_path(data_dir, film), lut_file, lut_input, lut_max_size);
   const double kelvin = profile_kelvin(profile, film);
@@ -241,6 +253,10 @@ std::vector<uint8_t> preview_jpeg(const std::string& raw, const std::string& fil
   pv_small(raw, long_edge, kelvin, &lin, info, [&](double f) { return !progress || progress(0.6 * f, "raw"); });
   DevelopParams dp;
   dp.ev_offset = ev;
+  if (date) {
+    dp.when = when.empty() ? frame_date(raw, read_raw_tags(raw)) : when;
+    dp.date_colour = date_colour(data_dir, film, lut_file, lut);
+  }
   if (other_paper) dp.paper = &paper;
   DevelopResult res;
   RGB8 rgb = develop(raw, lin, info, film, lut, dp, res, [&](double f, const char* st) {
@@ -305,8 +321,8 @@ std::string linear_info_json(const mf::LinearInfo& li) {
   char b[256];
   std::snprintf(b, sizeof b,
                 "{\"clip\": %.17g, \"wb\": [%.17g, %.17g, %.17g], \"has_wb\": %s, \"black\": %.17g, "
-                "\"white\": %.17g}",
-                li.clip, li.wb[0], li.wb[1], li.wb[2], li.has_wb ? "true" : "false", li.black, li.white);
+                "\"white\": %.17g, \"orientation\": %d}",
+                li.clip, li.wb[0], li.wb[1], li.wb[2], li.has_wb ? "true" : "false", li.black, li.white, li.orientation);
   return b;
 }
 
@@ -419,6 +435,7 @@ int32_t mfdev_develop_linear(mfdev_job* job, const char* frame, const float* lin
     for (int c = 0; c < 3; c++) li.wb[c] = c < (int)ij["wb"].arr.size() ? ij["wb"].arr[c].num : 0.0;
     li.black = ij.number("black", 0);
     li.white = ij.number("white", 0);
+    li.orientation = (int)ij.number("orientation", 1);
     mf::Film film = mf::Film::of(mf::Json::parse(film_json ? film_json : "{}"));
     mf::Json o = mf::Json::parse(options && *options ? options : "{}");
     const mf::Profile profile = mf::profile_from_json(o);
@@ -432,6 +449,7 @@ int32_t mfdev_develop_linear(mfdev_job* job, const char* frame, const float* lin
     dp.dust = o.boolean("dust", false);
     dp.border = o.boolean("border", false);
     dp.when = o.string("when", "");
+    if (!dp.when.empty()) dp.date_colour = mf::date_colour(o.string("data_dir", data_dir()), film, o.string("lut", ""), lut);
     // a crop of a larger frame: whole numbers, the frame at least the picture, the crop inside the frame
     auto whole = [&](const char* k, double lo, double hi) {
       const double v = o.number(k, 0);
@@ -617,7 +635,8 @@ int32_t mfdev_preview_opts(mfdev_job* job, const char* raw, const char* options)
     job->result = mf::preview_jpeg(raw, o.string("film", ""), o.number("ev", 0), (int)o.number("long_edge", 0),
                                    o.string("data_dir", data_dir()), job_progress(job), &job->print, o.string("lut", ""),
                                    o.string("lut_input", ""), mf::profile_from_json(o),
-                                   (int)o.number("lut_max_size", mf::CUBE_MAX_3D));
+                                   (int)o.number("lut_max_size", mf::CUBE_MAX_3D), o.boolean("date", false),
+                                   o.string("when", ""));
   });
 }
 

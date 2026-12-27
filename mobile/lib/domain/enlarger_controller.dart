@@ -892,14 +892,20 @@ class EnlargerController extends ChangeNotifier {
   static const previewLongEdge = 1296;
 
   /// The print a frame will make, small (the exposure preview), as [film] and [ev] stops, on [paper] (the key of
-  /// another paper than the usual one; null: that one); JPEG bytes.
+  /// another paper than the usual one; null: that one), with its [date] in the corner as a develop puts it; JPEG bytes.
   /// A RAW on the card is staged on the phone first (and then developed from there).
   ///
   /// Waits while a develop runs: the two would share the CPU and the memory (the desktop has them in
   /// separate processes), and the develop comes first.
-  Future<Uint8List> preview(Frame f, {required String film, double ev = 0, String? paper, int longEdge = previewLongEdge}) async {
+  Future<Uint8List> preview(Frame f,
+      {required String film, double ev = 0, String? paper, bool date = false, int longEdge = previewLongEdge}) async {
     final (:base, options: filmOptions) = _previewFilm(f, film);
-    final options = {...filmOptions, 'paper': ?paper};
+    final options = {
+      ...filmOptions,
+      'paper': ?paper,
+      if (date) 'date': true,
+      if (date && f.when.trim().isNotEmpty) 'when': f.when, // the roll log's, as the develop queue gives it
+    };
     film = base;
     for (var run = _run; run != null; run = _run) {
       await _developIdle.future;

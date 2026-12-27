@@ -3,8 +3,10 @@
 //
 // A frame printed on every paper of its film's kind, for the choice of paper: developed once, on the usual paper (the
 // enlarger's own preview, often there already), and brought to the others by their tones (the core's mfdev_papers),
-// which differ from a frame developed on them by less than half a level. And that preview as a small picture, for the
-// box on the enlarger.
+// which differ from a frame developed on them by less than half a level. The date in the corner does not go through the
+// paper: the core lays it over the finished print, and by the tones it comes out up to some 20 levels off. So with it the
+// large picture is developed on the paper looked at; in the small ones its digits are a few pixels high. And that preview
+// as a small picture, for the box on the enlarger.
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -34,6 +36,10 @@ class PaperPrints extends ChangeNotifier {
   String? _key;
   bool _disposed = false;
 
+  /// With the date: the preview of the frame on a paper, and those asked for and not here yet.
+  ({String key, Future<Uint8List> Function() make}) Function(String paper)? _dated;
+  final Set<String> _asked = {};
+
   /// The frame is being developed.
   bool get waiting => _key != null;
 
@@ -43,7 +49,8 @@ class PaperPrints extends ChangeNotifier {
   /// Loads [frame]'s print as [film] with [ev] on the usual paper, and the papers' tones.
   Future<void> load(Frame? frame, String film, double ev) async {
     const size = EnlargerController.previewLongEdge;
-    final key = frame == null ? null : PreviewThumb.keyFor(frame, film, ev, size);
+    final date = c.settings.date;
+    final key = frame == null ? null : PreviewThumb.keyFor(frame, film, ev, size, date: date);
     _key = key;
     try {
       _tones = await c.paperTones(film);
@@ -52,7 +59,13 @@ class PaperPrints extends ChangeNotifier {
     }
     _tell();
     if (frame == null || key == null || _disposed) return;
-    final jpg = await previews.request(key, () => c.preview(frame, film: film, ev: ev, longEdge: size), first: true);
+    if (date) {
+      _dated = (paper) => (
+            key: PreviewThumb.keyFor(frame, film, ev, size, paper: paper, date: true),
+            make: () => c.preview(frame, film: film, ev: ev, paper: paper, date: true, longEdge: size),
+          );
+    }
+    final jpg = await previews.request(key, () => c.preview(frame, film: film, ev: ev, date: date, longEdge: size), first: true);
     _key = null;
     if (jpg == null || _disposed) {
       _tell();
@@ -73,8 +86,34 @@ class PaperPrints extends ChangeNotifier {
     final made = large ? _largeOf : _smallOf, src = large ? _large : _small;
     final img = made[p.key];
     // without a paper's tones (a core that knows no papers) its picture is the usual one's
-    if (img == null && src != null && _making.add('${p.key}|$large')) unawaited(_make(p.key, src, made));
+    if (img == null && src != null && _making.add('${p.key}|$large')) {
+      unawaited(_make(p.key, src, made).then((_) => large && !p.reference ? _develop(p.key) : null));
+    }
     return img;
+  }
+
+  /// The large picture on [paper] developed on it, in place of the one by its tones, when it has the date. It is the
+  /// preview the enlarger shows once this paper is chosen.
+  Future<void> _develop(String paper) async {
+    final it = _dated?.call(paper);
+    if (it == null || _disposed) return;
+    _asked.add(it.key);
+    final jpg = await previews.request(it.key, it.make, first: true);
+    _asked.remove(it.key);
+    if (jpg == null || _disposed) return;
+    try {
+      final img = await _image(jpg, largeWidth);
+      if (_disposed) {
+        img.dispose();
+        return;
+      }
+      final before = _largeOf[paper];
+      _largeOf[paper] = img;
+      _tell();
+      before?.dispose();
+    } catch (e) {
+      debugPrint('papers: $e');
+    }
   }
 
   Future<void> _make(String key, _Pixels src, Map<String, ui.Image> into) async {
@@ -90,12 +129,17 @@ class PaperPrints extends ChangeNotifier {
     _tell();
   }
 
-  static Future<_Pixels> _decode(Uint8List jpg, int width) async {
+  static Future<ui.Image> _image(Uint8List jpg, int width) async {
     final buffer = await ui.ImmutableBuffer.fromUint8List(jpg);
     final codec = await ui.instantiateImageCodecWithSize(buffer,
         getTargetSize: (w, h) => w <= width ? const ui.TargetImageSize() : ui.TargetImageSize(width: width));
     final img = (await codec.getNextFrame()).image;
     codec.dispose();
+    return img;
+  }
+
+  static Future<_Pixels> _decode(Uint8List jpg, int width) async {
+    final img = await _image(jpg, width);
     try {
       return _Pixels(img.width, img.height, (await img.toByteData())!.buffer.asUint8List());
     } finally {
@@ -111,6 +155,7 @@ class PaperPrints extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     if (_key != null) previews.release(_key!);
+    _asked.forEach(previews.release);
     for (final i in [..._smallOf.values, ..._largeOf.values]) {
       i.dispose();
     }
@@ -131,7 +176,8 @@ class PreviewPicture extends StatefulWidget {
   final String film;
   final double ev;
   final String? paper;
-  const PreviewPicture({super.key, required this.frame, required this.film, required this.ev, this.paper});
+  final bool date;
+  const PreviewPicture({super.key, required this.frame, required this.film, required this.ev, this.paper, this.date = false});
 
   @override
   State<PreviewPicture> createState() => _PreviewPictureState();
@@ -159,7 +205,7 @@ class _PreviewPictureState extends State<PreviewPicture> {
   void _want() {
     const size = EnlargerController.previewLongEdge;
     final w = widget;
-    final key = PreviewThumb.keyFor(w.frame, w.film, w.ev, size, paper: w.paper);
+    final key = PreviewThumb.keyFor(w.frame, w.film, w.ev, size, paper: w.paper, date: w.date);
     if (key == _key) return;
     final u = Ui.read(context);
     _loader = u.ui.previews;
@@ -171,7 +217,7 @@ class _PreviewPictureState extends State<PreviewPicture> {
       return;
     }
     _waiting = true;
-    _loader!.request(key, () => u.c.preview(w.frame, film: w.film, ev: w.ev, paper: w.paper, longEdge: size), first: true).then((v) {
+    _loader!.request(key, () => u.c.preview(w.frame, film: w.film, ev: w.ev, paper: w.paper, date: w.date, longEdge: size), first: true).then((v) {
       if (!mounted || _key != key) return;
       setState(() {
         _waiting = false;

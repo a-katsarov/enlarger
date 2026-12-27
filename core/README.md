@@ -126,6 +126,25 @@ matrix LibRaw renders with, made grey. Where a frame clips is found for
 directories, or through LibRaw where a make keeps them elsewhere. `tools/check_brands.py` develops sample RAWs
 of each make (public domain, from raw.pixls.us) and compares them with the camera's own JPEG.
 
+## The date in the corner
+
+The options `"date"` and `"when"` put the date there as the back of a compact camera exposes it on the film: `'26 12  6`,
+seven-segment digits 0.72 mm high on a frame 36 mm long, 3.5 mm from the right edge and 2.1 mm from the bottom one of the
+frame as it lies in the camera. So its share of the picture is the same at any size, in the preview and with the film
+border round it; it turns with a frame shot with the camera on its side (bottom left and read downwards, or top right
+and read upwards), and a crop cuts it. The size and the place are after measurements of published photographs from several
+cameras, 1986 to 2005; the shape of the digits is after them by eye.
+
+It is laid over the finished picture, grain and paper too: an orange glow (Screen, and Multiply for what it takes from a
+light ground), over it white digits with a soft edge, both at 70 %. The colours were chosen by eye. On black and white
+film it is white light alone: the glow has the same shape and softness and is white, at 70 % too (`DATE_BW_GLOW`), laid on
+with Screen, and takes nothing from the ground, so no pixel is darker than without the date. It is in the tones of the
+paper and gets no lighter than the paper's white, so on a white ground it fades away, as on real film. With an own LUT on
+colour film the date keeps the share of its colour that the LUT leaves of the film's own (`lut_colour()`): it is that of
+black and white film with a black-and-white LUT, and half-way to it with one of half the colour. What is no day of the
+calendar is not printed. On a slide the dust lies dark over it. `date_shape()` in `darkroom.cpp` makes the shape,
+`date_on()` lays it on, and all that it looks like is the numbers of `DATE_LOOK` and `DATE_BW_GLOW` in `params.h`.
+
 ## Checks
 
 - `tools/test_host.sh`: the core's own checks that need no RAW (`cli/mfdev_test.cpp`, `tools/test_lut.py`);

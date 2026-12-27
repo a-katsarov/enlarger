@@ -92,6 +92,10 @@ std::shared_ptr<const Table> lut_table(const std::string& path, const std::strin
 Table film_or_lut_table(const std::string& table_path, const std::string& lut, const std::string& lut_input,
                         int max_size = CUBE_MAX_3D);
 
+// how much of the colour of the film's own table an own LUT leaves: 1 all of it (or more), 0 none (a black-and-white
+// LUT, toned or not)
+double lut_colour(const Table& lut, const Table& own);
+
 // what the apps show of a checked .cube: {"title", "kind": "3d"|"1d", "size", "domain_min",
 // "domain_max", "bytes"}
 std::string cube_info_json(const Cube& c);

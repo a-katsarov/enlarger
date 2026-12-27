@@ -13,10 +13,11 @@
                                              delete rolls from the card (only rewound or broken ones):
                                              their logs, RAW files, RAW+JPEG JPEGs and the camera's prints
 
-    gui_api.py preview CACHE --film KEY [--ev E] [--large] [PROFILE] FILE...
+    gui_api.py preview CACHE --film KEY [--ev E] [--date DAY] [--large] [PROFILE] FILE...
                                              each frame developed small (PREVIEW_W on its longer side; --large:
                                              PREVIEW_LARGE_W) as the film, with the exposure correction (the
-                                             roll's and the frame's, added up) and, for an own profile on the
+                                             roll's and the frame's, added up), DAY in its corner as develop.py
+                                             --date puts it there and, for an own profile on the
                                              film, its options (develop.py's: --lut FILE
                                              --lut-input FORMAT --grain-size X --grain-amount X --halation X
                                              --softness X --kelvin K --no-grain --film-wb): what the print will
@@ -480,32 +481,31 @@ def delete(card, numbers, out, dry):
 # the preview's longer side, upright frames too, as on the phone: a quarter of the RAW's width. The grain and the
 # softness are scaled with the frame's width (darkroom.develop), so they keep their size against the picture
 PREVIEW_W = 1296
-# in the previews' names: made from the RAW read at half size (darkroom.preview_linear) and PREVIEW_W on the longer
-# side, so a print kept from before (the RAW read whole, an upright frame 1296 wide) is made again
-PV_READ = "half-long"
-
-
 # the longer side of a preview looked at over the whole window (--large): sharp there on a screen of 2560 pixels, and the
 # most the RAW read at half size gives (5184 / 2 = 2592); beyond it the RAW is read whole, which takes three times as long
 PREVIEW_LARGE_W = 2560
 
 
-def preview(cr2, film_key, ev, cache, lut=None, lut_input=None, adjust=None, small=None, cancel=None, large=False):
+def preview(cr2, film_key, ev, cache, lut=None, lut_input=None, adjust=None, small=None, cancel=None, large=False,
+            date=None):
     """A small print of cr2 as film_key, ev stops brighter or darker; with lut (a .cube file, read as
     lut_input) in place of the film's colour table, and adjust, an own profile's changes to the film
-    (darkroom.Profile's keys: develop.profile_adjust). Kept in cache (pv-*.jpg), so it is made once.
+    (darkroom.Profile's keys: develop.profile_adjust). Kept in cache (pv-*.jpg), so it is made once; its name says
+    what made it too (darkroom.made_by), so after an update it is made again and the old picture is never shown.
     The RAW read small (the slow part) comes from small(path, kelvin, cancel) when given (the preview
     server's frames kept in memory, PreviewReads.get), else it is read here (darkroom.preview_linear, at
     half size, as the phone reads it); kelvin is the white balance it is read at: the camera's (None), or
     the profile's (its kelvin, or the film's with film_wb). cancel (darkroom.Cancel) stops it: it raises
     darkroom.Cancelled. large: PREVIEW_LARGE_W on its longer side; its RAW is read here and not kept in memory
-    (four times the small one's), only the preview is kept."""
+    (four times the small one's), only the preview is kept. date: the day for the frame's corner, "YYYY-MM-DD"; a
+    preview with it is kept beside the one without."""
     from PIL import Image
 
     cache = Path(cache)
     cache.mkdir(parents=True, exist_ok=True)
     st = os.stat(cr2)
-    key = hashlib.sha1(f"{os.path.abspath(cr2)}|{st.st_size}|{int(st.st_mtime)}|{PV_READ}".encode()).hexdigest()[:20]
+    width = PREVIEW_LARGE_W if large else PREVIEW_W
+    key = hashlib.sha1(f"{os.path.abspath(cr2)}|{st.st_size}|{int(st.st_mtime)}|{width}|{darkroom.made_by()}".encode()).hexdigest()[:20]
     data, films = develop.load_films()
     film = films[film_key]
     own, lut_tag = preview_lut(lut, lut_input)
@@ -515,12 +515,12 @@ def preview(cr2, film_key, ev, cache, lut=None, lut_input=None, adjust=None, sma
         table = darkroom.Profile(table, **adjust)
         lut_tag += "-p" + hashlib.sha1(json.dumps(adjust, sort_keys=True).encode()).hexdigest()[:10]
     kelvin = table.kelvin(film) if isinstance(table, darkroom.Profile) else None
-    out = cache / f"pv-{key}-{film_key}{lut_tag}{'-large' if large else ''}-{ev:+.2f}.jpg"
+    out = cache / f"pv-{key}-{film_key}{lut_tag}{'-large' if large else ''}{f'-d{date}' if date else ''}-{ev:+.2f}.jpg"
     if out.exists():
         return out
     lin, info = read_small(str(cr2), kelvin, cancel, PREVIEW_LARGE_W) if large else (small or read_small)(str(cr2), kelvin, cancel)
     rgb, _ = darkroom.develop(str(cr2), darkroom.Film.of(film), table, ev_offset=ev, linear_image=(lin, info),
-                              cancel=cancel)
+                              when=date, cancel=cancel)
     tmp = out.with_suffix(".part")
     Image.fromarray(rgb, "RGB").save(tmp, "JPEG", quality=88)
     os.replace(tmp, out)
@@ -542,10 +542,20 @@ def preview_kelvin(film_key, adjust):
     return darkroom.Profile(darkroom.load_table(darkroom.table_path(film)), **adjust).kelvin(film)
 
 
+def _day(s):
+    """The day as YYYY-MM-DD (it goes into the preview's name); a roll log may have it with : or / too. Whether it is one
+    of the calendar the core says: the print and its preview have it, or neither."""
+    m = re.fullmatch(r"([0-9]{4})[^0-9]([0-9]{2})[^0-9]([0-9]{2})", s)
+    if not m:
+        raise argparse.ArgumentTypeError(f"{s}: give YYYY-MM-DD")
+    return "-".join(m.groups())
+
+
 def add_preview_args(ap):
     """The film, the exposure and the own profile of a preview (gui_api.py preview, and each group of serve's)."""
     ap.add_argument("--film", required=True)
     ap.add_argument("--ev", type=float, default=0.0)
+    ap.add_argument("--date", type=_day, metavar="DAY", help="this day (YYYY-MM-DD) in the frame's corner")
     ap.add_argument("--large", action="store_true", help=f"{PREVIEW_LARGE_W} pixels on its longer side, not {PREVIEW_W}")
     develop.add_profile_args(ap)
 
@@ -564,6 +574,8 @@ def preview_lines(files, a, ap, cache, say, small=None, cancel=None):
     served = {"small": small, "cancel": cancel} if small or cancel else {}
     if a.large:
         served["large"] = True
+    if a.date:
+        served["date"] = a.date
     for p in files:
         if cancel is not None and cancel.cancelled:
             return
@@ -584,7 +596,7 @@ def preview_lines(files, a, ap, cache, say, small=None, cancel=None):
 # (prefetch) so a frame clicked shows in a moment. It reads JSON lines on stdin and answers JSON lines on stdout,
 # which works the same on Linux, Windows and macOS:
 #
-#   {"cmd": "preview", "id": N, "groups": [{"files": [...], "args": [--film, --ev, the profile's options], "film": K}]}
+#   {"cmd": "preview", "id": N, "groups": [{"files": [...], "args": [--film, --ev, --date, the profile's options], "film": K}]}
 #       each frame's preview, as gui_api.py preview gives it ({"cr2", "ev", "preview" | "error", "lut_error"?}),
 #       with "film": K (the window's name for the group's film); then {"event": "done", "id": N}. A newer request
 #       stops it: the frame being developed is cancelled in the core (darkroom.Cancel), a frame being read is read to

@@ -15,6 +15,7 @@
 
 #include "peak_rss.h"
 
+#include <array>
 #include <chrono>
 
 #include <cmath>
@@ -32,6 +33,7 @@
 #include "mfdev.h"
 #include "nprandom.h"
 #include "paper.h"
+#include "pil.h"
 #include "profile.h"
 #include "raw.h"
 
@@ -1047,6 +1049,413 @@ static void test_prefetch(const std::string& data, const std::string& tmp) {
   std::remove(path2.c_str());
 }
 
+// ------------------------------------------------------------------ the date in the corner
+
+// a flat W x H frame of scene light in the film's colours alone (no halation, softness, nor grain unless asked for); o: the date (when) and the other extras
+static RGB8 flat_print(const std::string& data, const char* key, int W, int H, float light, DevelopParams o, int orientation = 1, bool grain = false) {
+  Film f = load_film(data, key);
+  f.halation = f.soft = f.edge = 0;
+  if (!grain) f.grain = 0;
+  const Table lut = load_table(table_path(data, f));
+  RGBf img(W, H);
+  std::fill(img.d.begin(), img.d.end(), light);
+  LinearInfo li;
+  li.orientation = orientation;
+  if (!o.has_seed) o.has_seed = true, o.seed = 5;
+  if (!f.slide) o.ev_offset = -scanner_ev(img, f);
+  o.knobs.sensor_quiet = o.knobs.chroma_sigma = 0;               // nothing to clean
+  DevelopResult r;
+  return develop("frame", img, li, f, lut, o, r);
+}
+
+// where a, on a dark ground, differs from b by half the greatest difference in blue or more (the white digits: their orange
+// glow has next to none): how far that is from each edge of the picture, in mm of a frame 36 mm long
+struct DateBox {
+  double left = -1, top = -1, right = -1, bottom = -1, w = 0, h = 0;
+};
+static DateBox date_box(const RGB8& a, const RGB8& b) {
+  DateBox r;
+  if (a.w != b.w || a.h != b.h) return r;
+  int most = 0, x0 = a.w, x1 = -1, y0 = a.h, y1 = -1;
+  for (size_t i = 2; i < a.d.size(); i += 3) most = std::max(most, std::abs(a.d[i] - b.d[i]));
+  if (!most) return r;
+  for (int y = 0; y < a.h; y++)
+    for (int x = 0; x < a.w; x++)
+      if (2 * std::abs(a.row(y)[x * 3 + 2] - b.row(y)[x * 3 + 2]) >= most)
+        x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
+  const double mm = 36.0 / std::max(a.w, a.h);
+  r = {x0 * mm, y0 * mm, (a.w - 1 - x1) * mm, (a.h - 1 - y1) * mm, (x1 + 1 - x0) * mm, (y1 + 1 - y0) * mm};
+  return r;
+}
+
+// the date in the corner of a dark frame, read back as "'26 12  6": of each digit's place its seven strokes, lit or not, and
+// between them the ground, never lit; "" when there is none, a ? for a place that is no digit
+static std::string date_read(const std::string& data, const char* when) {
+  static const char* const STROKES[10] = {"abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"};
+  const P::DateLook& k = P::DATE_LOOK;
+  const int W = 2592, H = 1728;
+  const double ppm = W / 36.0, tall = 0.72 * ppm;
+  DevelopParams none, dated;
+  dated.when = when;
+  const RGB8 a = flat_print(data, "gold200", W, H, 0.02f, none), b = flat_print(data, "gold200", W, H, 0.02f, dated);
+  if (a.d == b.d) return "";
+  // lit at x, y of a digit's place (heights of a digit, from its left and its top): blue, which the glow has next to none of
+  const double top = H - 2.1 * ppm - tall, wide = k.apostrophe + 5 * k.pitch + 2 * (k.space - (k.pitch - k.width)) + k.width + k.lean;
+  double place = 0;
+  auto lit = [&](double x, double y) {
+    const int px = (int)(W - 3.5 * ppm + (place + x + k.lean * (1 - y) - wide) * tall), py = (int)(top + y * tall);
+    return b.row(py)[px * 3 + 2] - a.row(py)[px * 3 + 2] > 60;
+  };
+  const double m = k.digit_slot / 2, r = k.width - m;
+  const struct { char name; double x, y; } at[9] = {{'a', k.width / 2, m}, {'b', r, 0.27}, {'c', r, 0.73}, {'d', k.width / 2, 1 - m}, {'e', m, 0.73},
+                                                    {'f', m, 0.27}, {'g', k.width / 2, 0.5}, {'-', k.width / 2, 0.27}, {'-', k.width / 2, 0.73}};
+  std::string out = lit(0.04 + m, 0.07) ? "'" : "?";
+  for (int i = 0; i < 6; i++) {
+    place = k.apostrophe + i * k.pitch + i / 2 * (k.space - (k.pitch - k.width));
+    std::string strokes;
+    for (const auto& p : at)
+      if (lit(p.x, p.y)) strokes += p.name;
+    char c = strokes.empty() ? ' ' : '?';
+    for (int d = 0; d < 10; d++)
+      if (strokes == STROKES[d]) c = (char)('0' + d);
+    if (i == 2 || i == 4) out += ' ';
+    out += c;
+  }
+  return out;
+}
+
+// its size and place on the film, whatever the picture's size; as the camera was held; cut by a crop; the other extras
+static void test_date(const std::string& data, const std::string& tmp) {
+  DevelopParams none, dated;
+  dated.when = "2028-08-08 10:20:30";                            // every segment, and two places left empty
+  double wide = 0;
+  for (int W : {5184, 2592, 1296}) {
+    const int H = W / 3 * 2;
+    const RGB8 a = flat_print(data, "gold200", W, H, 0.02f, none), b = flat_print(data, "gold200", W, H, 0.02f, dated);
+    const DateBox d = date_box(a, b);
+    CHECK(near(d.h, 0.72, 0.06) && near(d.right, 3.5, 0.06) && near(d.bottom, 2.1, 0.05), "%d: %.3f high, %.3f from the right, %.3f from the bottom",
+          W, d.h, d.right, d.bottom);
+    CHECK(d.w > 3 && d.w < 6 && (!wide || near(d.w, wide, 0.03)), "%d: %.3f wide", W, d.w);
+    wide = d.w;
+    if (W != 2592) continue;
+    // half size, and with the film's border round it: the same place on the film
+    const DateBox h = date_box(pil::reduce2(a), pil::reduce2(b));
+    CHECK(near(h.h, d.h, 0.03) && near(h.right, d.right, 0.03) && near(h.bottom, d.bottom, 0.03), "half: %.3f, %.3f, %.3f", h.h, h.right, h.bottom);
+    DevelopParams o = dated;
+    o.border = true;
+    const RGB8 e = flat_print(data, "gold200", W, H, 0.02f, o);
+    const int m = border_width(W / P::FULL_W);
+    bool same = e.w == W + 2 * m;
+    for (int y = H * 3 / 4; same && y < H * 97 / 100; y++) same = std::memcmp(e.row(y + m) + (m + W * 3 / 4) * 3, b.row(y) + W * 3 / 4 * 3, W / 5 * 3) == 0;
+    CHECK(same, "with the border");
+    // a crop of the frame has the part of the date in it, or none
+    o = dated;
+    o.frame_w = W, o.frame_h = H, o.crop_x = W - 400, o.crop_y = H - 300;
+    const RGB8 c = flat_print(data, "gold200", 300, 200, 0.02f, o);
+    same = true;
+    int cut = 0;
+    for (int y = 0; y < 200; y++)
+      for (int x = 0; x < 900; x++) {
+        const size_t i = ((size_t)(y + o.crop_y) * W + o.crop_x) * 3 + x;
+        same = same && std::abs(c.row(y)[x] - b.d[i]) <= 1;      // (the crop's metering rounds apart)
+        cut += b.d[i] != a.d[i];
+      }
+    CHECK(same && cut > 1000, "a crop through the date: %d", cut);
+    o.crop_x = 0;
+    const RGB8 far = flat_print(data, "gold200", 300, 200, 0.02f, o);
+    o.when = "";
+    CHECK(far.d == flat_print(data, "gold200", 300, 200, 0.02f, o).d, "a crop beside the date");
+  }
+
+  // turned with the film: 6 bottom left and read downwards, 8 top right and read upwards, 3 top left upside down
+  const int W = 864, H = 576;
+  const RGB8 lying = flat_print(data, "gold200", W, H, 0.02f, dated);
+  for (int orientation : {6, 8, 3, 1}) {
+    const bool side = orientation != 3;                          // 1: a tall frame whose tag is not known, as 6
+    const int w = side ? H : W, h = side ? W : H;
+    const RGB8 a = flat_print(data, "gold200", w, h, 0.02f, none, orientation), b = flat_print(data, "gold200", w, h, 0.02f, dated, orientation);
+    const DateBox d = date_box(a, b);
+    if (orientation == 8) CHECK(near(d.right, 2.1, 0.05) && near(d.top, 3.5, 0.06), "8: %.3f %.3f", d.right, d.top);
+    else if (orientation == 3) CHECK(near(d.left, 3.5, 0.06) && near(d.top, 2.1, 0.05), "3: %.3f %.3f", d.left, d.top);
+    else CHECK(near(d.left, 2.1, 0.05) && near(d.bottom, 3.5, 0.06), "%d: %.3f %.3f", orientation, d.left, d.bottom);
+    int worst = 0;
+    for (int y = 0; y < H; y++)
+      for (int x = 0; x < W; x++) {
+        const int px = orientation == 3 ? W - 1 - x : orientation == 8 ? y : H - 1 - y, py = orientation == 3 ? H - 1 - y : orientation == 8 ? W - 1 - x : x;
+        for (int c = 0; c < 3; c++) worst = std::max(worst, std::abs(b.row(py)[px * 3 + c] - lying.row(y)[x * 3 + c]));
+      }
+    CHECK(worst <= 1, "%d: not the frame lying down, turned: %d", orientation, worst);
+  }
+
+  // nothing but the date changes, with dust and the border too; no date, no change
+  DevelopParams all;
+  all.dust = all.border = true;
+  const RGB8 a = flat_print(data, "gold200", W, H, 0.02f, all);
+  all.when = dated.when;
+  const RGB8 b = flat_print(data, "gold200", W, H, 0.02f, all);
+  int outside = 0;
+  for (int y = 0; y < a.h; y++)
+    for (int x = 0; x < a.w * 3; x++) outside += a.row(y)[x] != b.row(y)[x] && (y < a.h * 8 / 10 || x < a.w * 3 * 7 / 10);
+  CHECK(outside == 0 && a.d != b.d, "%d values beside the date", outside);
+  for (const char* when : {"2028-08", "today, or so", "2028-xx-08 10:00:00"}) {
+    all.when = when;
+    CHECK(flat_print(data, "gold200", W, H, 0.02f, all).d == a.d, "%s", when);
+  }
+
+  // the digits as they are seen, a leading 0 of the month and the day left empty; what is no day of the calendar
+  for (const auto& d : {std::array<const char*, 2>{"2001-12-23 10:20:30", "'01 12 23"}, {"2045-06-07", "'45  6  7"}, {"2089-10-30 08:00:00", "'89 10 30"},
+                        {"2026:12:06 10:20:30", "'26 12  6"}, {"2026/12/06", "'26 12  6"}, {"2024-02-29", "'24  2 29"}, {"2026-13-05", ""}, {"2026-00-05", ""},
+                        {"2026-12-00", ""}, {"2026-04-31", ""}, {"2026-02-29", ""}, {"2026-1-6 10:20:30", ""}}) {
+    const std::string seen = date_read(data, d[0]);
+    CHECK(seen == d[1], "%s is read as %s, not %s", d[0], seen.c_str(), d[1]);
+  }
+
+  // black and white: white light alone. On a dark, a mid and a light ground, with the film's grain and without it, on the
+  // usual paper and on a neutral, a warm and a cool one, nothing is darker than without the date, nor made whiter than the
+  // paper's white; it has the paper's own tones, and the lighter the ground the less there is of it
+  for (const char* key : {"hp5", "tmax400"}) {
+    const Film film = load_film(data, key);
+    const Table table = load_table(table_path(data, film));
+    for (const char* paper : {"", "kodak-polymax-fine-art", "kodak-ektalure", "ilford-multigrade-rc-cooltone"}) {
+      PaperTones tones;
+      const bool other = paper_for(data, paper, film, table, tones), warm = std::string(paper) == "kodak-ektalure";
+      for (bool grain : {false, true}) {
+        int before = 255;
+        for (float light : {0.005f, 0.18f, 1.0f}) {
+          DevelopParams o = none;
+          if (other) o.paper = &tones;
+          const RGB8 p = flat_print(data, key, W, H, light, o, 1, grain);
+          o.when = dated.when;
+          const RGB8 q = flat_print(data, key, W, H, light, o, 1, grain);
+          int lighter = 0, darker = 0, whiter = 0, off = 0;
+          for (size_t i = 0; i < q.d.size(); i++) {
+            const int c = (int)(i % 3), d = q.d[i] - p.d[i];
+            lighter = std::max(lighter, d), darker = std::max(darker, -d);
+            whiter += d > 0 && q.d[i] > (other ? tones.at(c, 255) : 255) + 1;
+            if (c == 2 && !other) off += q.d[i] != q.d[i - 1] || q.d[i] != q.d[i - 2];
+            if (c == 2 && warm) off += q.d[i - 2] < q.d[i - 1] || q.d[i - 1] < q.d[i];
+          }
+          CHECK(!darker && !whiter && !off, "%s, paper \"%s\", grain %d, on %d: up to %d darker, %d whiter than the paper, %d not in its tones", key, paper,
+                grain, p.d[1], darker, whiter, off);
+          CHECK(lighter > 0 && lighter < before && (light > 0.01f || lighter > 120), "%s, paper \"%s\", grain %d, on %d: up to %d lighter", key, paper, grain,
+                p.d[1], lighter);
+          before = lighter;
+        }
+      }
+    }
+  }
+  // colour film is not black and white: its orange glow takes from a light ground (as measured before black and white film
+  // had a look of its own), and a slide has it as well
+  const RGB8 la = flat_print(data, "gold200", W, H, 1.0f, none), lb = flat_print(data, "gold200", W, H, 1.0f, dated);
+  int less[3] = {0, 0, 0};
+  for (size_t i = 0; i < la.d.size(); i++) less[i % 3] = std::max(less[i % 3], la.d[i] - lb.d[i]);
+  CHECK(!less[0] && near(less[1], 33, 3) && near(less[2], 72, 3), "colour film on a light ground: %d %d %d darker", less[0], less[1], less[2]);
+  const RGB8 sa = flat_print(data, "e100vs", W, H, 0.02f, none), sb = flat_print(data, "e100vs", W, H, 0.02f, dated);
+  int more[3] = {0, 0, 0};
+  for (size_t i = 0; i < sa.d.size(); i++) more[i % 3] = std::max(more[i % 3], sb.d[i] - sa.d[i]);
+  CHECK(more[0] > more[1] + 15 && more[1] > more[2] + 10, "a slide: %d %d %d", more[0], more[1], more[2]);
+  // dust lies on the film: on a slide it is dark over the date as well
+  DevelopParams dusty;
+  dusty.dust = dusty.has_seed = true, dusty.seed = 1405;                // a speck on the date
+  const RGB8 da = flat_print(data, "e100vs", W, H, 0.2f, dusty), ca = flat_print(data, "e100vs", W, H, 0.2f, none);
+  dusty.when = dated.when;
+  const RGB8 db = flat_print(data, "e100vs", W, H, 0.2f, dusty), cb = flat_print(data, "e100vs", W, H, 0.2f, dated);
+  int under = 0, clean = 0, dirty = 0;   // how much the date lightens them, without dust and with it (laid over the dust: twice as much)
+  for (size_t i = 0; i < ca.d.size(); i += 3)
+    if (cb.d[i] > ca.d[i] + 20 && da.d[i] < ca.d[i] - 80) under++, clean += cb.d[i] - ca.d[i], dirty += db.d[i] - da.d[i];
+  CHECK(under > 3 && dirty < clean * 3 / 2, "%d dusty pixels of the date, lighter by %d, by %d without dust", under, dirty, clean);
+
+  // the previews: the date when it is asked for, the phone's and the desktop's alike
+  const int active[4] = {0, 0, 800, 1200}, crop[4] = {0, 0, 1200, 800};
+  auto value = [](int x, int y) -> uint16_t { return (uint16_t)(3000 + (x / 20 + y / 20) % 2 * 300); };
+  for (int orientation : {1, 6, 8, 3}) {
+    const std::string path = tmp + "/mfdev_test_date" + std::to_string(orientation) + ".dng";
+    write_file(path, make_dng(1200, 800, active, crop, orientation, value));
+    auto preview = [&](const std::string& more) {
+      mfdev_job* job = mfdev_job_new();
+      const std::string opts = "{\"film\": \"gold200\", \"long_edge\": 720, \"no_grain\": true, \"seed\": 5" + more + ", \"data_dir\": " + json_str(data) + "}";
+      const int32_t got = mfdev_preview_opts(job, path.c_str(), opts.c_str());
+      CHECK(got == 0, "%s", mfdev_job_error(job));
+      int32_t w = 0, h = 0, bps = 0;
+      const uint8_t* px = (const uint8_t*)mfdev_job_pixels(job, &w, &h, &bps);
+      RGB8 p(w, h);
+      if (px) std::memcpy(p.d.data(), px, p.d.size());
+      mfdev_job_free(job);
+      return p;
+    };
+    const RGB8 plain = preview(""), with = preview(", \"date\": true, \"when\": \"2028-08-08 10:20:30\"");
+    CHECK(preview(", \"date\": false, \"when\": \"2028-08-08\"").d == plain.d, "%d: not asked for", orientation);
+    const DateBox d = date_box(plain, with);
+    const double x = orientation == 8 || orientation == 1 ? d.right : d.left, y = orientation == 1 || orientation == 6 ? d.bottom : d.top;
+    const bool side = orientation == 6 || orientation == 8;
+    CHECK(near(side ? y : x, 3.5, 0.1) && near(side ? x : y, 2.1, 0.1), "%d: a preview's at %.2f, %.2f", orientation, x, y);
+    CHECK(preview(", \"date\": true").d != plain.d, "%d: the RAW's own date", orientation);
+    // the desktop reads the frame, then develops it (mfdev_preview_linear, mfdev_develop_linear)
+    mfdev_job *read = mfdev_job_new(), *job = mfdev_job_new();
+    int32_t w = 0, h = 0, bps = 0;
+    CHECK(mfdev_preview_linear(read, path.c_str(), 720, 0) == 0, "%s", mfdev_job_error(read));
+    const float* lin = (const float*)mfdev_job_pixels(read, &w, &h, &bps);
+    const std::string opts = "{\"no_grain\": true, \"when\": \"2028-08-08 10:20:30\", \"data_dir\": " + json_str(data) + "}";
+    const Film f = load_film(data, "gold200");
+    const std::string film = "{\"index\": " + std::to_string(f.index) + ", \"key\": \"gold200\", \"ev\": 0.5}";
+    CHECK(mfdev_develop_linear(job, path.c_str(), lin, w, h, mfdev_job_info(read), film.c_str(), table_path(data, f).c_str(), opts.c_str()) == 0,
+          "%s", mfdev_job_error(job));
+    const uint8_t* px = (const uint8_t*)mfdev_job_pixels(job, &w, &h, &bps);
+    RGB8 desk(w, h);
+    if (px) std::memcpy(desk.d.data(), px, desk.d.size());
+    mfdev_job_free(job);
+    job = mfdev_job_new();
+    CHECK(mfdev_develop_linear(job, path.c_str(), lin, w, h, mfdev_job_info(read), film.c_str(), table_path(data, f).c_str(),
+                               ("{\"no_grain\": true, \"data_dir\": " + json_str(data) + "}").c_str()) == 0, "%s", mfdev_job_error(job));
+    px = (const uint8_t*)mfdev_job_pixels(job, &w, &h, &bps);
+    RGB8 bare(w, h);
+    if (px) std::memcpy(bare.d.data(), px, bare.d.size());
+    const DateBox e = date_box(bare, desk);
+    CHECK(near(e.left, d.left, 0.06) && near(e.top, d.top, 0.06) && near(e.h, d.h, 0.06), "%d: the desktop's at %.2f, %.2f", orientation, e.left, e.top);
+    mfdev_job_free(job);
+    mfdev_job_free(read);
+    std::remove(path.c_str());
+  }
+}
+
+// the look of the date (params.h, DATE_LOOK) and of nothing else: another look, other numbers here. How strong the
+// glow and how solid the digits are, across the lower right stroke of the last 6 of '26 12  6 in a frame 5184 wide: from
+// the prototype the owner chose from, as is how they are laid on (the glow and the digits at 70 %; on black and white film
+// white light alone, which takes nothing from the ground).
+static void test_date_look(const std::string& data) {
+  const double across[5][3] = {{0, 0.922, 0.947}, {8, 0.629, 0.317}, {14, 0.363, 0.011}, {24, 0.085, 0}, {36, 0.006, 0}};   // pixels from its middle
+  const double colour[3][3] = {{0.595, 0.268, 0.036}, {0, 0.214, 0.378}, {255, 252, 245}};   // the glow's light, what it takes; the digits
+  const double white[3] = {0.7, 0, 255};                                                      // the same three on black and white film
+  const int W = 1300, H = 500;                                   // the corner of a 5184 x 3456 frame: 144 pixels a mm
+  DevelopParams none, dated;
+  none.frame_w = 5184, none.frame_h = 3456, none.crop_x = 5184 - W, none.crop_y = 3456 - H;
+  dated = none;
+  dated.when = "2026-12-06 10:20:30";
+  for (const char* key : {"gold200", "hp5"})
+    for (float light : {0.01f, 0.18f, 1.0f}) {                   // dark, grey, light
+      const RGB8 a = flat_print(data, key, W, H, light, none), b = flat_print(data, key, W, H, light, dated);
+      for (const auto& p : across)
+        for (int c = 0; c < 3; c++) {
+          const size_t i = ((size_t)(3127 - none.crop_y) * W + 4666 - none.crop_x + (int)p[0]) * 3 + c;
+          double k[3];
+          for (int j = 0; j < 3; j++) k[j] = key[0] == 'h' ? white[j] : colour[j][c];
+          const double glow = (255 - (255 - a.d[i]) * (1 - k[0] * p[1])) * (1 - k[1] * p[1]), want = glow + (k[2] - glow) * 0.7 * p[2];
+          CHECK(near(b.d[i], want, 3), "%s, colour %d on %d, %g pixels out: %d, not %.0f", key, c, a.d[i], p[0], b.d[i], want);
+        }
+    }
+}
+
+// The picture's own texture in the digits, so they lie in it and not on it: the ground shows through (the 30 % they leave)
+// and the digits themselves have 0.3 of what is finer than 0.03 mm. Rows two pixels high (0.014 mm), dark and darker.
+static void test_date_texture(const std::string& data) {
+  const int W = 1300, H = 500, x = 4666 - (5184 - W), y = 3127 - (3456 - H);   // as in test_date_look: the middle of a stroke
+  Film f = load_film(data, "gold200");
+  f.grain = f.halation = f.soft = f.edge = 0;
+  const Table lut = load_table(table_path(data, f));
+  RGBf img(W, H);
+  for (size_t i = 0; i < img.d.size(); i++) img.d[i] = i / 3 / W / 2 % 2 ? 0.10f : 0.05f;
+  auto print = [&](const char* when) {
+    RGBf copy = img;
+    DevelopParams o;
+    o.when = when, o.has_seed = true, o.seed = 5, o.ev_offset = -scanner_ev(img, f);
+    o.frame_w = 5184, o.frame_h = 3456, o.crop_x = 5184 - W, o.crop_y = 3456 - H;
+    o.knobs.sensor_quiet = o.knobs.chroma_sigma = 0;
+    DevelopResult r;
+    return develop("frame", copy, LinearInfo(), f, lut, o, r);
+  };
+  const RGB8 a = print(""), b = print("2026-12-06");
+  for (int c = 0; c < 3; c++) {
+    auto apart = [&](const RGB8& p) {                            // two light rows less the dark one over and under them
+      const int l = y + 2 - y % 4;
+      return (p.row(l)[x * 3 + c] + p.row(l + 1)[x * 3 + c] - p.row(l - 1)[x * 3 + c] - p.row(l + 2)[x * 3 + c]) / 2.0;
+    };
+    // the ink is all but as light as it goes, which cuts off some of its texture
+    static const double INK[3] = {255, 252, 245}, GLOW[3] = {0.595, 0.425, 0.40};   // GLOW: what the glow takes of the ground's contrast
+    const double was = apart(a), solid = 0.7 * 0.947, fine = 0.3 * was / 2;
+    const double want = was * (1 - GLOW[c] * 0.922) * (1 - solid) + (std::min(INK[c] + fine, 255.0) - (INK[c] - fine)) * solid;
+    CHECK(was > 25 && near(apart(b), want, 1.6), "colour %d: %.1f apart in the picture, %.1f in the digits, not %.1f", c, was, apart(b), want);
+  }
+}
+
+// An own LUT with less colour than the film's table, or none, on colour film: the date has as much less of it, so on a
+// black-and-white print, toned or not, it is the white one of black and white film (test_date_look).
+static void test_date_lut(const std::string& data, const std::string& tmp) {
+  const Film f = load_film(data, "gold200");
+  const Table own = load_table(table_path(data, f));
+  const std::string film = "{\"index\": " + std::to_string(f.index) + ", \"key\": \"gold200\"}", path = tmp + "/mfdev_test_date.cube";
+  const int W = 1296, H = 864;
+  struct Date { double red = 0, blue = 0, green = 0; bool grey = true; int lighter = 0, darker = 0; };
+  // the film's own table with this share of its colour, toned by so many levels red over blue, as a .cube
+  auto write_lut = [&](float share, float tone) {
+    Table t = own;
+    for (size_t i = 0; i < t.v.size(); i += 3) {
+      float* o = &t.v[i];
+      const float grey = o[0] * P::LUMA[0] + o[1] * P::LUMA[1] + o[2] * P::LUMA[2];
+      for (int c = 0; c < 3; c++) o[c] = grey + share * (o[c] - grey) + (1 - c) * tone * (1 - grey / 255);
+    }
+    write_file(path, film_table_cube(t));
+  };
+  auto changed = [&](const RGB8& a, const RGB8& b) {             // what the date changes
+    Date d;
+    for (size_t i = 0; i < a.d.size() && a.d.size() == b.d.size(); i += 3) {
+      const int r = b.d[i] - a.d[i], g = b.d[i + 1] - a.d[i + 1], bl = b.d[i + 2] - a.d[i + 2];
+      d.red += r, d.green += g, d.blue += bl;
+      d.grey = d.grey && r == g && g == bl;
+      d.lighter = std::max(d.lighter, g), d.darker = std::max({d.darker, -r, -g, -bl});
+    }
+    return d;
+  };
+  auto date = [&](float share, float tone, float light) {
+    write_lut(share, tone);
+    const std::vector<float> lin((size_t)W * H * 3, light);
+    auto print = [&](const char* when) {
+      mfdev_job* job = mfdev_job_new();
+      const std::string opts = std::string("{\"no_grain\": true, \"lut_input\": \"cineon\", \"seed\": 5, \"ev\": ") + (light < 0.1f ? "-3" : light < 0.5f ? "0" : "3") + ", \"when\": \"" + when +
+                               "\", \"lut\": " + json_str(path) + ", \"data_dir\": " + json_str(data) + "}";
+      CHECK(mfdev_develop_linear(job, "frame", lin.data(), W, H, "{\"clip\": 1}", film.c_str(), path.c_str(), opts.c_str()) == 0, "%s", mfdev_job_error(job));
+      int32_t w = 0, h = 0, bps = 0;
+      const uint8_t* px = (const uint8_t*)mfdev_job_pixels(job, &w, &h, &bps);
+      RGB8 p(w, h);
+      if (px) std::memcpy(p.d.data(), px, p.d.size());
+      mfdev_job_free(job);
+      return p;
+    };
+    return changed(print(""), print("2026-12-06"));
+  };
+  const Date all = date(1, 0, 0.02f), half = date(0.5f, 0, 0.02f), none = date(0, 0, 0.02f), sepia = date(0, 12, 0.02f);
+  CHECK(all.red > 1.3 * all.green && all.green > 1.1 * all.blue, "the film's own colour: %.0f %.0f %.0f", all.red, all.green, all.blue);
+  CHECK(none.grey && none.lighter > 120 && !none.darker, "a black-and-white LUT: %.0f %.0f %.0f", none.red, none.green, none.blue);
+  CHECK(sepia.grey && sepia.lighter > 120, "a toned one: %.0f %.0f %.0f", sepia.red, sepia.green, sepia.blue);
+  int before[2] = {none.lighter, sepia.lighter};
+  CHECK(!sepia.darker, "a toned one, on a dark ground: up to %d darker", sepia.darker);
+  for (float light : {0.18f, 1.0f})                              // a mid and a white ground: nothing is darker there either
+    for (int toned : {0, 1}) {
+      const Date d = date(0, 12.0f * toned, light);
+      CHECK(!d.darker && d.lighter > 0 && d.lighter < before[toned], "toned %d, light %g: up to %d darker, %d lighter", toned, light, d.darker, d.lighter);
+      before[toned] = d.lighter;
+    }
+  const double left = (half.red - half.blue) / (all.red - all.blue);
+  CHECK(near(left, 0.5, 0.06), "half the film's colour: %.2f of the date's", left);
+
+  // a whole frame and the phone's preview, from a RAW: the same
+  const int active[4] = {0, 0, 800, 1200}, crop[4] = {0, 0, 1200, 800};
+  const std::string raw = tmp + "/mfdev_test_date_lut.dng";
+  write_file(raw, make_dng(1200, 800, active, crop, 1, [](int x, int y) -> uint16_t { return (uint16_t)(3000 + (x / 20 + y / 20) % 2 * 300); }));
+  write_lut(0, 0);
+  FrameOptions o;
+  o.film = "gold200", o.data_dir = data, o.lut = path, o.lut_input = "cineon", o.when = "2026-12-06", o.profile.no_grain = true;
+  RGB8 frame[2], preview[2];
+  for (int with : {0, 1}) {
+    o.date = with;
+    develop_frame(raw, "", o, {}, nullptr, &frame[with]);
+    preview_jpeg(raw, o.film, 0, 1000, data, {}, &preview[with], path, "cineon", o.profile, CUBE_MAX_3D, with, o.when);
+  }
+  for (const Date& d : {changed(frame[0], frame[1]), changed(preview[0], preview[1])})
+    CHECK(d.grey && d.lighter > 60, "from a RAW: %.0f %.0f %.0f, up to %d lighter", d.red, d.green, d.blue, d.lighter);
+  std::remove(raw.c_str());
+  std::remove(path.c_str());
+}
+
 // where the checks write their files: TMPDIR (TEMP on Windows), else /tmp
 static std::string tmp_dir() {
   for (const char* v : {"TMPDIR", "TEMP", "TMP"})
@@ -1067,6 +1476,10 @@ int main(int argc, char** argv) {
   test_encodings();
   test_table(data, tmp);
   test_tags(tmp);
+  test_date(data, tmp);
+  test_date_look(data);
+  test_date_texture(data);
+  test_date_lut(data, tmp);
   test_jpegs();
   test_film_wb();
   test_profile(data);

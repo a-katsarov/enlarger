@@ -11,7 +11,7 @@
 //                 [--profile '{"grain_size": 1.2, "film_wb": true, ...}']  (core/src/profile.h)
 //                 [--paper KEY]  (data/papers.json, core/src/paper.h; after --profile)
 //   mfdev preview RAW OUT.jpg --data DIR --film KEY [--ev E] [--long-edge N] [--rgb OUT.npy]
-//                 [--lut FILE.cube --lut-input ...] [--profile JSON] [--paper KEY]
+//                 [--lut FILE.cube --lut-input ...] [--profile JSON] [--paper KEY] [--date] [--when ...]
 //   mfdev embedded RAW OUT.jpg
 //
 // --dump writes each step's result as .npy (linear, exposed, sensor, chroma, soften, edge, glow,
@@ -123,7 +123,8 @@ int main(int argc, char** argv) {
     if (cmd == "develop") {
       info = develop_frame(raw, out, o, pr, dump_dir.empty() ? nullptr : &d, &px);
     } else if (cmd == "preview") {
-      std::vector<uint8_t> j = preview_jpeg(raw, o.film, o.ev, long_edge, o.data_dir, pr, &px, o.lut, o.lut_input, o.profile, o.lut_max_size);
+      std::vector<uint8_t> j = preview_jpeg(raw, o.film, o.ev, long_edge, o.data_dir, pr, &px, o.lut, o.lut_input, o.profile, o.lut_max_size,
+                                             o.date, o.when);
       write_file_atomic(out, j);
       info = "{\"w\": " + std::to_string(px.w) + ", \"h\": " + std::to_string(px.h) + "}";
     } else {

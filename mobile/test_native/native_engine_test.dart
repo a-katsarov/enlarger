@@ -114,6 +114,16 @@ void main() {
     await expectLater(engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'paper': 'kodak-endura-premier'}), throwsException);
   }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
 
+  test('the date in the corner gives the mfdev bytes; not asked for, the preview without it', () async {
+    final want = await cliOut(
+        ['preview', raw, '${tmp.path}/date.jpg', '--film', 'hp5', '--long-edge', '700', '--date', '--when', '2026-12-06 10:20:30'], '${tmp.path}/date.jpg');
+    final plain = await engine.preview(raw, 'hp5', 0, longEdge: 700);
+    expect(await engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'date': true, 'when': '2026-12-06 10:20:30'}), want);
+    expect(want, isNot(plain));
+    expect(await engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'when': '2026-12-06 10:20:30'}), plain);
+    expect(await engine.preview(raw, 'hp5', 0, longEdge: 700, options: {'date': true}), isNot(plain), reason: "the RAW's own date");
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 3)));
+
   test('a frame read ahead: kept for its preview, the same print; cancelled, not kept', () async {
     final copy = '${tmp.path}/ahead.CR2', other = '${tmp.path}/other.CR2';
     await File(raw).copy(copy);

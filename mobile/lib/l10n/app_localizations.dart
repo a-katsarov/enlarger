@@ -1430,7 +1430,7 @@ abstract class AppLocalizations {
   /// No description provided for @dateStampSub.
   ///
   /// In en, this message translates to:
-  /// **'The date in the lower right corner, in orange, as the camera prints it.'**
+  /// **'The date as the camera puts it on the film: small, in white with an orange glow, all white on black and white film. It turns with the frame.'**
   String get dateStampSub;
 
   /// No description provided for @photosToDevelop.

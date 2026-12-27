@@ -120,6 +120,9 @@ class PreviewThumb extends StatefulWidget {
   /// Another paper than the film's usual one (its key); null: the usual one.
   final String? paper;
 
+  /// With its date in the corner (the settings' “Date stamp”).
+  final bool date;
+
   /// Made before the other previews waiting (the focused frame).
   final bool first;
 
@@ -135,14 +138,15 @@ class PreviewThumb extends StatefulWidget {
       required this.film,
       required this.ev,
       this.paper,
+      this.date = false,
       this.size = 480,
       this.first = false,
       this.spinner = true,
       this.fit = BoxFit.cover});
 
   /// The loader's key of a preview.
-  static String keyFor(Frame frame, String film, double ev, int size, {String? paper}) =>
-      '${frame.read.path}|$film${paper == null ? '' : '@$paper'}|${ev.toStringAsFixed(2)}|$size';
+  static String keyFor(Frame frame, String film, double ev, int size, {String? paper, bool date = false}) =>
+      '${frame.read.path}|$film${paper == null ? '' : '@$paper'}${date ? '#date' : ''}|${ev.toStringAsFixed(2)}|$size';
 
   @override
   State<PreviewThumb> createState() => _PreviewThumbState();
@@ -157,7 +161,7 @@ class _PreviewThumbState extends State<PreviewThumb> {
   bool _waiting = false;
   bool _failed = false;
 
-  String _keyFor() => PreviewThumb.keyFor(widget.frame, widget.film, widget.ev, widget.size, paper: widget.paper);
+  String _keyFor() => PreviewThumb.keyFor(widget.frame, widget.film, widget.ev, widget.size, paper: widget.paper, date: widget.date);
 
   @override
   void didChangeDependencies() {
@@ -192,7 +196,8 @@ class _PreviewThumbState extends State<PreviewThumb> {
     }
     _waiting = true;
     u.ui.previews
-        .request(key, () => u.c.preview(widget.frame, film: widget.film, ev: widget.ev, paper: widget.paper, longEdge: widget.size),
+        .request(
+            key, () => u.c.preview(widget.frame, film: widget.film, ev: widget.ev, paper: widget.paper, date: widget.date, longEdge: widget.size),
             first: widget.first)
         .then((v) {
       if (!mounted || _key != key) return;

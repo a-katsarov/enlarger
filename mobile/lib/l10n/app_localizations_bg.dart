@@ -910,7 +910,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get dateStampSub =>
-      'Датата долу вдясно, оранжева, както я отпечатва камерата.';
+      'Датата, както я оставя камерата върху филма: дребна, бяла с оранжево сияние, на черно-бял филм само бяла. Завърта се с кадъра.';
 
   @override
   String photosToDevelop(int count) {

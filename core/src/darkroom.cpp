@@ -1063,45 +1063,193 @@ static RGB8 add_border(const RGB8& img, double scale, NpRng& rng, const PaperTon
   return out;
 }
 
-static const int DIGITS[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
-
-static void add_stamp(RGB8& img, const std::string& when) {
-  int H = img.h, W = img.w;
-  int s = std::max(1, (std::min(W, H) + 120) / 240);
-  if (when.size() < 10) return;
-  std::string text = "'" + when.substr(2, 2) + " " + when.substr(5, 2) + " " + when.substr(8, 2);
-  int dw = 6 * s, dh = 11 * s, t = (3 * s + 1) / 2;
-  int total = -2 * s;
-  for (char c : text) total += c == ' ' ? 4 * s : c == '\'' ? 3 * s : dw + 2 * s;
-  std::vector<uint8_t> m((size_t)dh * total, 0);
-  auto fill = [&](int y0, int y1, int x0, int x1) {  // numpy slice semantics: clipped
-    y0 = std::max(0, y0); x0 = std::max(0, x0);
-    y1 = std::min(dh, y1); x1 = std::min(total, x1);
-    for (int y = y0; y < y1; y++)
-      for (int x = x0; x < x1; x++) m[(size_t)y * total + x] = 1;
-  };
-  int x = 0;
-  for (char c : text) {
-    if (c == ' ') { x += 4 * s; continue; }
-    if (c == '\'') { fill(0, 3 * s, x, x + t); x += 3 * s; continue; }
-    int bits = (c >= '0' && c <= '9') ? DIGITS[c - '0'] : 0;
-    int seg[7][4] = {{t / 2, 0, dw - 2 * (t / 2), t}, {dw - t, 0, t, dh / 2 + t / 2},
-                     {dw - t, dh / 2 - t / 2, t, dh - (dh / 2 - t / 2)}, {t / 2, dh - t, dw - 2 * (t / 2), t},
-                     {0, dh / 2 - t / 2, t, dh - (dh / 2 - t / 2)}, {0, 0, t, dh / 2 + t / 2},
-                     {t / 2, (dh - t) / 2, dw - 2 * (t / 2), t}};
-    for (int k = 0; k < 7; k++)
-      if (bits >> k & 1) fill(seg[k][1], seg[k][1] + seg[k][3], x + seg[k][0], x + seg[k][0] + seg[k][2]);
-    x += dw + 2 * s;
+// The digits YYMMDD of when, "YYYY-MM-DD ..." (a roll log may have it with : or / too); false when it is no day of the calendar
+static bool date_digits(const std::string& when, char (&text)[6]) {
+  if (when.size() < 10) return false;
+  int n[3] = {0, 0, 0};                                          // the year, the month, the day
+  for (int i = 0, part = 0; i < 10; i++) {
+    const bool digit = when[i] >= '0' && when[i] <= '9';
+    if (digit == (i == 4 || i == 7)) return false;
+    if (digit) n[part] = n[part] * 10 + when[i] - '0';
+    else part++;
   }
-  int margin = std::min(W, H) / 20;
-  int x0 = W - margin - total, y0 = H - margin - dh;
-  if (x0 >= 0 && y0 >= 0)
-    for (int y = 0; y < dh; y++)
-      for (int xx = 0; xx < total; xx++)
-        if (m[(size_t)y * total + xx]) {
-          uint8_t* p = img.row(y0 + y) + (size_t)(x0 + xx) * 3;
-          p[0] = P::STAMP_RGB[0]; p[1] = P::STAMP_RGB[1]; p[2] = P::STAMP_RGB[2];
+  static const int DAYS[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  const bool leap = n[0] % 4 == 0 && (n[0] % 100 != 0 || n[0] % 400 == 0);
+  if (n[1] < 1 || n[1] > 12 || n[2] < 1 || n[2] > DAYS[n[1] - 1] + (n[1] == 2 && leap)) return false;
+  const int at[6] = {2, 3, 5, 6, 8, 9};
+  for (int i = 0; i < 6; i++) text[i] = when[at[i]];
+  return true;
+}
+
+// The date's shape on the film as it lies in the camera, the frame W x H pixels at ppm a mm: how strong the glow and how
+// solid the digits are, 0..1, in the w x h pixels at (x0, y0). Seven-segment digits, 'YY MM DD, a leading 0 of the month
+// and the day left empty. w 0: when is no date, or the digits would be less than a pixel high.
+struct DateShape {
+  int x0 = 0, y0 = 0, w = 0, h = 0;
+  Plane glow, digits;
+};
+
+static DateShape date_shape(const std::string& when, int W, int H, double ppm) {
+  static const int DIGITS[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+  const P::DateLook& k = P::DATE_LOOK;
+  DateShape out;
+  char text[6];
+  if (P::DATE_HEIGHT * ppm < 1 || !date_digits(when, text)) return out;
+  double at[6], x = k.apostrophe;                                // where each digit begins
+  for (int i = 0; i < 6; i++) {
+    at[i] = x;
+    x += k.pitch + (i % 2 ? k.space - (k.pitch - k.width) : 0);
+  }
+  const double wide = at[5] + k.width + k.lean, reach = 3 * std::max(k.glow_spread, k.digit_light + k.digit_soft) * ppm + 1;
+  const double right = W - P::DATE_RIGHT * ppm, bottom = H - P::DATE_BOTTOM * ppm;
+  const double left = right - wide * P::DATE_HEIGHT * ppm, top = bottom - P::DATE_HEIGHT * ppm;
+  out.x0 = (int)std::floor(left - reach), out.w = (int)std::ceil(right + reach) - out.x0;
+  out.y0 = (int)std::floor(top - reach), out.h = (int)std::ceil(bottom + reach) - out.y0;
+  out.w += out.w % 2, out.h += out.h % 2;                        // whole steps of the glow's blur
+
+  // the digits' slots, this wide, on a grid of n x n points a pixel
+  const int n = std::max(1, (int)std::ceil(P::DATE_GRID / ppm));
+  const double u = P::DATE_HEIGHT * ppm * n;
+  auto slots = [&](double slot) {
+    Plane light(out.w * n, out.h * n);
+    using Outline = std::vector<std::array<double, 2>>;          // convex, clockwise; x to the right, y down
+    auto fill = [&](Outline p) {
+      double x0 = light.w, x1 = 0, y0 = light.h, y1 = 0;
+      for (auto& v : p) {
+        v = {(left - out.x0) * n + (v[0] + k.lean * (1 - v[1])) * u, (top - out.y0) * n + v[1] * u};
+        x0 = std::min(x0, v[0]), x1 = std::max(x1, v[0]), y0 = std::min(y0, v[1]), y1 = std::max(y1, v[1]);
+      }
+      std::vector<std::array<double, 3>> edge;                   // how far a point is out of each: x e[0] + y e[1] + e[2]
+      for (size_t i = 0; i < p.size(); i++) {
+        const auto &a = p[i], &b = p[(i + 1) % p.size()];
+        const double l = std::hypot(b[0] - a[0], b[1] - a[1]), ex = (b[0] - a[0]) / l, ey = (b[1] - a[1]) / l;
+        edge.push_back({ey, -ex, (0.5 - a[0]) * ey - (0.5 - a[1]) * ex});
+      }
+      for (int y = std::max(0, (int)y0 - 1); y < std::min(light.h, (int)y1 + 2); y++)
+        for (int x = std::max(0, (int)x0 - 1); x < std::min(light.w, (int)x1 + 2); x++) {
+          double out_by = -1e9;
+          for (const auto& e : edge) out_by = std::max(out_by, x * e[0] + y * e[1] + e[2]);
+          light.at(x, y) = std::max(light.at(x, y), (float)std::min(std::max(0.5 - out_by, 0.0), 1.0));
         }
+    };
+    const double t = slot / 2, w = k.width;
+    for (int i = 0; i < 6; i++) {
+      if (i % 2 == 0 && i > 0 && text[i] == '0') continue;
+      auto across = [&](double y) {
+        const double a = at[i] + t + k.gap, b = at[i] + w - t - k.gap;
+        return Outline{{a, y}, {a + t, y - t}, {b - t, y - t}, {b, y}, {b - t, y + t}, {a + t, y + t}};
+      };
+      auto down = [&](double x, double y0, double y1) {
+        const double a = y0 + k.gap, b = y1 - k.gap;
+        x += at[i];
+        return Outline{{x, a}, {x + t, a + t}, {x + t, b - t}, {x, b}, {x - t, b - t}, {x - t, a + t}};
+      };
+      const Outline segment[7] = {across(t), down(w - t, t, 0.5), down(w - t, 0.5, 1 - t), across(1 - t),
+                                  down(t, 0.5, 1 - t), down(t, t, 0.5), across(0.5)};
+      for (int s = 0; s < 7; s++)
+        if (DIGITS[text[i] - '0'] >> s & 1) fill(segment[s]);
+    }
+    const double a = 0.04, b = a + 2.3 * t;                      // the apostrophe: a short bar with a tail to the left
+    fill({{a, 0}, {b, 0}, {b, 0.14}, {a, 0.13}});
+    fill({{a + 0.9 * t, 0.13}, {b, 0.10}, {b, 0.14}, {0.02 + 0.6 * t, 0.27}, {0.02, 0.25}});
+    return light;
+  };
+  const double spread = k.glow_spread * ppm * n;
+  const Plane glow = gauss(slots(k.glow_slot), spread, spread > 8 ? 2 : 1);                // gauss's own, longer step shows
+  Plane digits = gauss_here(slots(k.digit_slot), k.digit_light * ppm * n);
+  const double full = std::erf(k.digit_slot * P::DATE_HEIGHT / 2 / (k.digit_light * std::sqrt(2.0)));   // in the middle of a slot
+  const float from = (float)(k.digit_from * full), to = (float)(k.digit_to * full);
+  for (float& v : digits.d) {
+    const float s = std::min(std::max((v - from) / (to - from), 0.0f), 1.0f);
+    v = s * s * (3 - 2 * s);
+  }
+  digits = gauss_here(digits, k.digit_soft * ppm * n);
+  out.glow = Plane(out.w, out.h), out.digits = Plane(out.w, out.h);
+  for (int y = 0; y < glow.h; y++)
+    for (int x = 0; x < glow.w; x++) {
+      out.glow.at(x / n, y / n) += std::min(glow.at(x, y) / (float)k.glow_full, 1.0f) / (float)(n * n);
+      out.digits.at(x / n, y / n) += digits.at(x, y) / (float)(n * n);
+    }
+  return out;
+}
+
+// The date laid over a pixel of the finished picture, 0..255 a colour: the glow (Screen, then Multiply), over it the
+// digits. glow, digits: how much of each is here, 0..1; fine: the picture's grain here. colour: how much of its colour the
+// date has, 1 on colour film, 0 on black and white, between them so much of the way from the one to the other. grey: for the
+// one on black and white (null when colour is 1), the paper's three colours by the level of its green, 3 x 256: the date is
+// one of the paper's own tones. That one is white light alone (DATE_BW_GLOW) and takes nothing from the ground: no pixel is
+// darker than without it, nor made lighter than the paper's white, so on a white ground it fades away, as on real film.
+static void date_on(uint8_t* o, float glow, float digits, const float* fine, const float* grey, float colour) {
+  const P::DateLook& k = P::DATE_LOOK;
+  const float tinted = glow * (float)k.glow_opacity, white = glow * (float)P::DATE_BW_GLOW;
+  digits *= (float)k.digit_opacity;
+  auto laid = [&](float level, float glow, double light, double takes, double colour, float grain) {
+    const float under = (255.0f - (255.0f - level) * (1.0f - glow * (float)light)) * (1.0f - glow * (float)takes);
+    const float ink = std::min(std::max((float)colour + (float)k.digit_grain * grain, 0.0f), 255.0f);
+    return (int)(under * (1.0f - digits) + ink * digits + 0.5f);
+  };
+  int orange[3];
+  for (int c = 0; c < 3; c++) orange[c] = laid(o[c], tinted, k.glow_light[c], k.glow_takes[c], k.digit_colour[c], fine[c]);
+  if (!grey) {
+    for (int c = 0; c < 3; c++) o[c] = (uint8_t)orange[c];
+    return;
+  }
+  // (the dark of the grain in the digits would take some of a ground that is all but white)
+  const int before = o[1], after = std::max(before, laid(o[1], white, 1, 0, 255, fine[1]));
+  for (int c = 0; c < 3; c++, grey += 256) {
+    const float level = std::min(o[c] + grey[after] - grey[before], std::max((float)o[c], grey[255]));
+    o[c] = (uint8_t)(level + colour * ((float)orange[c] - level) + 0.5f);
+  }
+}
+
+// The date on the finished picture, which is the frame opt has (a crop of it: opt.frame_w ...). It is on the film: at the
+// bottom right of the frame as it lies in the camera, so it turns with a frame shot with the camera on its side
+// (orientation: the EXIF tag; a tall frame without one as 6, as on the real photographs we have), and a crop cuts it.
+// colour: how much of its colour it has (date_on). dust: the specks on a slide, dark over the date too (on a negative they are light, as the date is, and it lies over them).
+static void add_date(RGB8& img, const std::string& when, int orientation, const DevelopParams& opt, float colour, const uint8_t* dust) {
+  const int FW = opt.frame_w > 0 ? opt.frame_w : img.w, FH = opt.frame_h > 0 ? opt.frame_h : img.h;
+  if (orientation != 3 && orientation != 8 && FH > FW) orientation = 6;
+  const bool side = orientation == 6 || orientation == 8;
+  const int W = side ? FH : FW, H = side ? FW : FH;
+  const double ppm = std::max(W, H) / P::DATE_FRAME;
+  const DateShape s = date_shape(when, W, H, ppm);
+  if (!s.w) return;
+  // a pixel of the film on the upright picture
+  auto across = [&](int x, int y) { return (orientation == 3 ? W - 1 - x : orientation == 6 ? H - 1 - y : orientation == 8 ? y : x) - opt.crop_x; };
+  auto down = [&](int x, int y) { return (orientation == 3 ? H - 1 - y : orientation == 6 ? x : orientation == 8 ? W - 1 - x : y) - opt.crop_y; };
+  // the part of the picture the date touches, and the grain in it
+  const int xa = across(s.x0, s.y0), xb = across(s.x0 + s.w - 1, s.y0 + s.h - 1);
+  const int ya = down(s.x0, s.y0), yb = down(s.x0 + s.w - 1, s.y0 + s.h - 1);
+  const int x0 = std::max(std::min(xa, xb), 0), x1 = std::min(std::max(xa, xb) + 1, img.w);
+  const int y0 = std::max(std::min(ya, yb), 0), y1 = std::min(std::max(ya, yb) + 1, img.h);
+  if (x0 >= x1 || y0 >= y1) return;
+  Plane fine[3];
+  for (int c = 0; c < 3; c++) {
+    fine[c] = Plane(x1 - x0, y1 - y0);
+    for (int y = y0; y < y1; y++)
+      for (int x = x0; x < x1; x++) fine[c].at(x - x0, y - y0) = img.row(y)[x * 3 + c];
+    const double soft = P::DATE_LOOK.digit_grain_soft * ppm;
+    const Plane smooth = gauss(fine[c], soft, soft > 3 ? 2 : 1);
+    for (size_t i = 0; i < smooth.size(); i++) fine[c].d[i] -= smooth.d[i];
+  }
+  std::vector<float> grey(colour < 1 ? 3 * 256 : 0);             // the paper's colours by its green (date_on)
+  for (int g = 0, v = 1; !grey.empty() && g < 256; g++) {
+    float at = (float)g;                                         // the tone of the usual paper that gives this green
+    if (opt.paper) {
+      while (v < 255 && opt.paper->at(1, (float)v) < g) v++;
+      const float a = opt.paper->at(1, (float)(v - 1)), b = opt.paper->at(1, (float)v);
+      at = (float)(v - 1) + std::min(std::max((g - a) / std::max(b - a, 1e-3f), 0.0f), 1.0f);
+    }
+    for (int c = 0; c < 3; c++) grey[(size_t)c * 256 + g] = opt.paper ? opt.paper->at(c, at) : at;
+  }
+  for (int y = 0; y < s.h; y++)
+    for (int x = 0; x < s.w; x++) {
+      const int px = across(s.x0 + x, s.y0 + y), py = down(s.x0 + x, s.y0 + y);
+      if (px < x0 || px >= x1 || py < y0 || py >= y1) continue;
+      const float seen = dust ? 1.0f - dust[(size_t)py * img.w + px] / 255.0f : 1.0f;
+      const float grain[3] = {fine[0].at(px - x0, py - y0), fine[1].at(px - x0, py - y0), fine[2].at(px - x0, py - y0)};
+      date_on(img.row(py) + (size_t)px * 3, s.glow.at(x, y) * seen, s.digits.at(x, y) * seen, grain, grey.empty() ? nullptr : grey.data(), colour);
+    }
 }
 
 // ------------------------------------------------------------------ the whole frame
@@ -1138,7 +1286,6 @@ uint32_t frame_seed(const std::string& path, const std::string& base) {
 RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const Film& film,
              const Table& lut, const DevelopParams& opt, DevelopResult& res,
              const Progress& progress, const Dumper* dump) {
-  (void)info;
   const int H = lin.h, W = lin.w;
   // a crop of a larger frame (DevelopParams frame_w ...): sizes and the vignette as for the whole frame
   const int FW = opt.frame_w > 0 ? opt.frame_w : W, FH = opt.frame_h > 0 ? opt.frame_h : H;
@@ -1321,7 +1468,7 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
   });
   if (dump && dump->rgb8) dump->rgb8("print", out);
   check(progress, 0.95, "extras");
-  if (!opt.when.empty()) add_stamp(out, opt.when);
+  if (!opt.when.empty()) add_date(out, opt.when, info.orientation, opt, film.mono ? 0 : (float)opt.date_colour, film.slide && opt.dust ? specks.data() : nullptr);
   if (opt.border) {
     NpRng brng(rng.integers_2_32());
     out = add_border(out, scale, brng, opt.paper);

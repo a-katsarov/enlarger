@@ -95,7 +95,7 @@ function fakeMain(lang) {
     preview: async (groups) => {
       const me = ++request;
       for (const g of groups) for (const f of g.files) {
-        T.asked.push({ film: g.film, key: g.key, ev: g.ev, large: !!g.large, file: f.split('/').pop() });
+        T.asked.push({ film: g.film, key: g.key, ev: g.ev, large: !!g.large, date: g.date, file: f.split('/').pop() });
         await new Promise((ok) => (g.large && T.mode === 'wait' ? (T.go = ok) : later(ok, 20)));
         if (me !== request) return false;
         const e = { cr2: f, ev: g.ev, film: g.key || g.film };

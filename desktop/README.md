@@ -248,8 +248,11 @@ steps on top (3a–3c), and the grain and the halation are made for the full siz
    strength is such that the picture, reduced to 720 wide, has the same noise as the camera's print. In colour
    film the three layers have partly their own grain, the blue the coarsest.
 7. **Extras**, only if asked for: `--dust` (specks and hairs: white on negative, black on slide), `--border` (the
-   black edge of the film around the frame), `--date` (the date at the bottom right, as the camera prints it).
+   black edge of the film around the frame), `--date` (the date in the corner, as below).
 8. **JPEG:** quality 95, 4:4:4 colour.
+
+The date (7) is as small as a compact camera's back exposes it on the film, white with an orange glow, and is there in the
+previews too; it turns with an upright frame and is white alone on black and white (`core/README.md`, *The date in the corner*).
 
 The exposure (2) is computed on the picture at the size of the camera's screen (720 × 480), as the camera does for
 its big prints. This way the frame is exposed as in the camera.

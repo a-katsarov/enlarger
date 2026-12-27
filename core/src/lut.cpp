@@ -18,7 +18,8 @@
 //   srgb          IEC 61966-2-1:1999, the sRGB encoding (linear below 0.0031308).
 #include "lut.h"
 
-
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -556,6 +557,35 @@ Table film_or_lut_table(const std::string& table_path, const std::string& lut, c
                         int max_size) {
   if (lut.empty()) return load_table(table_path);
   return *lut_table(lut, lut_input, max_size);
+}
+
+// How much colour a table gives, in levels: how far its entries are, on average, from the colour usual in it for their
+// brightness. 0 for a black-and-white one, toned or not
+static double colour_of(const Table& t) {
+  const size_t n = t.v.size() / 3;
+  const double white = (double)P::LUMA[0] + P::LUMA[1] + P::LUMA[2];   // about 1; so a grey is its own brightness
+  std::vector<std::array<double, 4>> tone(256, {0, 0, 0, 0});    // by brightness: the colours less it, how many
+  auto each = [&](auto f) {
+    for (size_t i = 0; i < n; i++) {
+      const float* o = &t.v[i * 3];
+      const double y = ((double)o[0] * P::LUMA[0] + (double)o[1] * P::LUMA[1] + (double)o[2] * P::LUMA[2]) / white;
+      f(tone[(size_t)std::min(std::max(0.0, y), 255.0)], o, y);
+    }
+  };
+  each([](std::array<double, 4>& a, const float* o, double y) {
+    for (int c = 0; c < 3; c++) a[c] += o[c] - y;
+    a[3]++;
+  });
+  double sum = 0;
+  each([&](std::array<double, 4>& a, const float* o, double y) {
+    for (int c = 0; c < 3; c++) sum += std::fabs(o[c] - y - a[c] / a[3]);
+  });
+  return sum / (3.0 * n);
+}
+
+double lut_colour(const Table& lut, const Table& own) {
+  const double left = colour_of(lut) / colour_of(own);
+  return left < 1 ? left : 1;
 }
 
 // ------------------------------------------------------------------ JSON

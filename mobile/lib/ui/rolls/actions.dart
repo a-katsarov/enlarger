@@ -98,6 +98,7 @@ class RollActions {
           film: film.key,
           ev: _c.selection.totalEv(r, f.name),
           paper: _c.otherPaperOf(r)?.key,
+          date: _c.settings.date,
           size: EnlargerController.previewLongEdge,
           first: true,
           fit: BoxFit.contain));
