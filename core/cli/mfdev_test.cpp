@@ -30,6 +30,7 @@
 #include "darkroom.h"
 #include "engine.h"
 #include "exif.h"
+#include "filter.h"
 #include "grain.h"
 #include "lut.h"
 #include "mfdev.h"
@@ -596,6 +597,29 @@ static void test_film_wb() {
   CHECK(mul[2] > pre[2] / pre[1], "tungsten needs more blue: %g", mul[2]);
   float bad[3][4] = {};
   CHECK(!film_wb_mul(bad, pre, xyz, mul), "no matrix");
+  // and back: the light of these multipliers (McCamy's formula is within 40 K of the temperature here)
+  for (double k : {2850.0, 3400.0, 5500.0, 6500.0, 7500.0}) {
+    film_white_xyz(k, xyz);
+    CHECK(film_wb_mul(rgb_cam, pre, xyz, mul) && near(wb_kelvin(rgb_cam, pre, mul), k, 40), "%g K: %g", k, wb_kelvin(rgb_cam, pre, mul));
+  }
+  const double none[3] = {0, 1, 1};
+  CHECK(wb_kelvin(rgb_cam, pre, none) == 0 && wb_kelvin(bad, pre, mul) == 0, "no light");
+  // the matrix from one balance to another: a grey under the light wanted, developed with the other's multipliers
+  double warm[3], day[3], m[3][3];
+  film_white_xyz(3200, xyz);
+  film_wb_mul(rgb_cam, pre, xyz, warm);
+  film_white_xyz(5500, xyz);
+  film_wb_mul(rgb_cam, pre, xyz, day);
+  CHECK(wb_matrix(rgb_cam, day, warm, m), "a matrix");
+  double seen[3], back[3];
+  for (int i = 0; i < 3; i++) {
+    seen[i] = 0;
+    for (int c = 0; c < 3; c++) seen[i] += rgb_cam[i][c] * day[c] / warm[c];
+  }
+  for (int i = 0; i < 3; i++) back[i] = m[i][0] * seen[0] + m[i][1] * seen[1] + m[i][2] * seen[2];
+  CHECK(seen[0] > 1.5 * seen[2] && near(back[0], back[1], 1e-5) && near(back[2], back[1], 1e-5), "%g %g %g from %g %g %g", back[0], back[1],
+        back[2], seen[0], seen[1], seen[2]);
+  CHECK(!wb_matrix(bad, day, warm, m) && !wb_matrix(rgb_cam, none, warm, m), "no matrix there");
 }
 
 static void test_profile(const std::string& data) {
@@ -734,6 +758,314 @@ static void test_papers(const std::string& data) {
   CHECK(ref.arr.size() == 3 && ref.arr[0].arr.size() == 256 && ref.arr[0].arr[77].num == 77, "the reference as it is");
   CHECK(near(ek.arr[1].arr[120].num, t.at(1, 120), 0.006), "%g", ek.arr[1].arr[120].num);
   CHECK(papers_json(data, slide, bw) == "{\"kind\": \"\", \"papers\": {}}", "a slide");
+}
+
+// ------------------------------------------------------------------ the colour filters
+
+// one pixel through a filter: what its channels are multiplied by
+static double through(const FilterTable& t, const float rgb[3], const LinearInfo& li, double top = 1e9) {
+  RGBf a(1, 1);
+  for (int c = 0; c < 3; c++) a.d[c] = rgb[c];
+  through_filter(a, t, li, top);
+  const int c = rgb[0] >= rgb[1] && rgb[0] >= rgb[2] ? 0 : rgb[1] >= rgb[2] ? 1 : 2;
+  return a.d[c] / rgb[c];
+}
+
+// the reading of the two files, on small ones made here: 2 groups, 2 lights, 3 x 3 nodes, 2 filters
+static void test_filter_file(const std::string& tmp) {
+  const std::string dir = tmp + "/filters";
+  std::filesystem::create_directories(dir);
+  const std::string about = R"({"format": 1, "scale": 1000, "n": 3, "dark": 1e-6, "domain": {"u_min": 0.2, "u_max": 0.6, "v_min": 0.1, "v_max": 0.5},
+    "basis": [[1, 0, 0], [0, 1, 0], [0, 0, 1]], "lights": [{"key": "a", "kelvin": 2500}, {"key": "b", "kelvin": 5000}],
+    "groups": ["one", "two"], "films": {"early": "one", "late": "two", "lost": "three"},
+    "filters": [{"key": "8", "name": "yellow", "factor": 2}, {"key": "collodion", "name": "wet collodion", "factor": 1}]})";
+  // the value of a node: another number for each group, light, row, column and filter
+  auto value = [](int g, int l, int i, int j, int f) { return -(1000 * g + 500 * l + 100 * i + 10 * j + 3 * f) + 700; };
+  std::string bin;
+  for (int g = 0; g < 2; g++)
+    for (int l = 0; l < 2; l++)
+      for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+          for (int f = 0; f < 2; f++) {
+            const uint16_t v = (uint16_t)(int16_t)value(g, l, i, j, f);
+            bin += (char)(v & 255), bin += (char)(v >> 8);
+          }
+  auto files = [&](const std::string& json, const std::string& b) {
+    write_file(dir + "/filters.json", json);
+    write_file(dir + "/filters.bin", b);
+  };
+  files(about, bin);
+  Film film;
+  film.key = "late", film.mono = 1;
+  FilterTable t;
+  Filter which;
+  CHECK(filter_for(dir, "collodion", film, t, &which) && which.name == "wet collodion" && which.number().empty(), "%s", which.name.c_str());
+  bool all = t.n == 3 && t.kelvin.size() == 2 && t.stops.size() == 2;
+  for (int l = 0; all && l < 2; l++)
+    for (int i = 0; i < 3; i++)
+      for (int j = 0; j < 3; j++) all = all && t.stops[l][i * 3 + j] == (float)(value(1, l, i, j, 1) / 1000.0);
+  CHECK(all, "the nodes of the second group");
+  // between the lights by reciprocal kelvin, the nearest one beyond them; no light: daylight
+  const double a = value(1, 0, 1, 2, 1) / 1000.0, b = value(1, 1, 1, 2, 1) / 1000.0;
+  CHECK(near(filter_stops(t, 10000.0 / 3)[5], (a + b) / 2, 1e-6) && filter_stops(t, 1000)[5] == (float)a && filter_stops(t, 9000)[5] == (float)b &&
+            filter_stops(t, 0)[5] == (float)b,
+        "the light: %g", filter_stops(t, 10000.0 / 3)[5]);
+  // between the nodes in straight lines of the log2, the edge beyond them
+  LinearInfo li;
+  li.light = 5000;
+  const float mid[3] = {0.3f, 0.5f, 0.2f}, out[3] = {0.0f, 0.02f, 0.98f};    // u 0.3, v 0.2: halfway between the first nodes
+  const double e = (value(1, 1, 0, 0, 1) + value(1, 1, 1, 1, 1)) / 2000.0, o = value(1, 1, 0, 2, 1) / 1000.0;
+  CHECK(near(through(t, mid, li) / std::pow(2, e), 1, 2e-6), "%g for %g", through(t, mid, li), std::pow(2, e));
+  CHECK(near(through(t, out, li) / std::pow(2, o), 1, 2e-6), "beyond the table: %g for %g", through(t, out, li), std::pow(2, o));
+  // 2^x on its own: a table of one value everywhere
+  double worst = 0;
+  for (int i = -1600; i <= 1600; i++) {
+    for (auto& s : t.stops) std::fill(s.begin(), s.end(), i / 100.0f);
+    worst = std::max(worst, std::fabs(through(t, mid, li) / std::exp2(i / 100.0f) - 1));
+  }
+  CHECK(worst < 5e-7, "2^x is off by %g", worst);
+  // no filter, or a film that takes none: the files are not even opened
+  Film slide = film, colour = film;
+  slide.slide = 1, colour.mono = 0;
+  CHECK(!filter_for("/nowhere", "", film, t) && !filter_for("/nowhere", "none", film, t) && !filter_for("/nowhere", "8", slide, t) &&
+            !filter_for("/nowhere", "nonsense", colour, t) && filters_json("/nowhere", colour) == "{\"filters\": []}",
+        "none");
+  // the list, and a film the file does not know
+  CHECK(filters_json(dir, film) == "{\"filters\": [{\"key\": \"8\", \"name\": \"yellow\", \"number\": \"8\", \"factor\": 2}, "
+                                   "{\"key\": \"collodion\", \"name\": \"wet collodion\", \"number\": \"\", \"factor\": 1}]}",
+        "%s", filters_json(dir, film).c_str());
+  Film other = film, lost = film;
+  other.key = "other", lost.key = "lost";
+  CHECK(filters_json(dir, other) == "{\"filters\": []}", "%s", filters_json(dir, other).c_str());
+  auto err = [&](const char* key, const Film& f) -> std::string {
+    try {
+      filter_for(dir, key, f, t);
+    } catch (const std::exception& e) {
+      return e.what();
+    }
+    return "";
+  };
+  CHECK(err("25", film) == "no filter 25", "%s", err("25", film).c_str());
+  CHECK(err("8", other) == "no filters for the film other", "%s", err("8", other).c_str());
+  CHECK(err("8", lost) == "filters.json: lost: no such group", "%s", err("8", lost).c_str());
+  // files that cannot be used
+  files(about, bin.substr(2));
+  CHECK(err("8", film) == "filters.bin: not the size that filters.json says", "%s", err("8", film).c_str());
+  std::remove((dir + "/filters.bin").c_str());
+  CHECK(err("8", film).find("cannot open") == 0, "%s", err("8", film).c_str());
+  auto with = [&](const std::string& from, const std::string& to) {
+    std::string j = about;
+    j.replace(j.find(from), from.size(), to);
+    files(j, bin);
+    return err("8", film);
+  };
+  CHECK(with("\"format\": 1", "\"format\": 2") == "filters.json: format", "%s", with("\"format\": 1", "\"format\": 2").c_str());
+  CHECK(with("\"n\": 3", "\"n\": 1") == "filters.json: n" && with("\"scale\": 1000", "\"scale\": 0") == "filters.json: scale" &&
+            with("\"dark\": 1e-6", "\"dark\": 0") == "filters.json: dark" && with("\"kelvin\": 5000", "\"kelvin\": 2000") == "filters.json: lights not rising" &&
+            with("\"u_max\": 0.6", "\"u_max\": 0.1") == "filters.json: domain" && with("[0, 1, 0]", "[0, 1]") == "filters.json: basis" &&
+            with("\"factor\": 2", "\"factor\": 0") == "filters.json: 8: factor",
+        "a number missing or out of reason");
+  std::filesystem::remove_all(dir);
+}
+
+// the filters as they stand in data/, on the film and in the print
+static void test_filters(const std::string& data, const std::string& tmp) {
+  const Film hp5 = load_film(data, "hp5"), portra = load_film(data, "portra400"), slide = load_film(data, "velvia50");
+  const std::vector<Filter> all = load_filters(data, hp5);
+  std::string keys;
+  for (const Filter& f : all) keys += f.key + " ";
+  CHECK(keys == "8 15 21 25 11 58 47 collodion ", "%s", keys.c_str());
+  // every black-and-white film has them all, and a grey stays through each, in every light; no other film has any
+  int bw = 0;
+  double grey_off = 0;
+  const Json films = Json::parse(read_file(data + "/films.json"));
+  for (const Json& e : films["films"].arr) {
+    const Film f = Film::of(e);
+    const std::vector<Filter> has = load_filters(data, f);
+    CHECK(has.size() == (f.mono ? all.size() : 0), "%s: %zu filters", f.key.c_str(), has.size());
+    if (!f.mono) continue;
+    bw++;
+    for (const Filter& on : has) {
+      FilterTable t;
+      CHECK(filter_for(data, on.key, f, t), "%s through %s", f.key.c_str(), on.key.c_str());
+      LinearInfo li;
+      const float g[3] = {0.18f, 0.18f, 0.18f};
+      for (double k : {2000, 2850, 4000, 5503, 6500, 9000}) li.light = k, grey_off = std::max(grey_off, std::fabs(std::log2(through(t, g, li))));
+    }
+  }
+  CHECK(bw == 22 && grey_off < 0.01, "%d black-and-white films, a grey moves by up to %g stops", bw, grey_off);
+  std::printf("filters: %d films, a grey moves by at most %.4f stops\n", bw, grey_off);
+  // the ratios of core/tools/filter_table.py, the reference (filter_checks.py writes them from the same data)
+  const std::string path = tmp + "/filter_checks.json";
+  if (std::filesystem::exists(path)) {
+    const Json j = Json::parse(read_file(path));
+    double worst = 0;
+    std::string film_key, filter_key;
+    FilterTable t;
+    LinearInfo li;
+    Film f;
+    for (const Json& c : j.arr) {
+      if (c.string("film", "") != film_key || c.string("filter", "") != filter_key) {
+        film_key = c.string("film", ""), filter_key = c.string("filter", "");
+        f = load_film(data, film_key);
+        CHECK(filter_for(data, filter_key, f, t), "%s, %s", film_key.c_str(), filter_key.c_str());
+      }
+      li.light = c.number("kelvin", 0);
+      const double want = c.number("ratio", 0);
+      RGBf a(1, 1);
+      double top = 0;
+      for (int i = 0; i < 3; i++) a.d[i] = (float)c["rgb"].arr[i].num, top = std::max(top, c["rgb"].arr[i].num);
+      through_filter(a, t, li, 1e9);
+      for (int i = 0; i < 3; i++)
+        if (c["rgb"].arr[i].num > 0) worst = std::max(worst, std::fabs(a.d[i] / (float)c["rgb"].arr[i].num / want - 1));
+    }
+    CHECK(j.arr.size() > 100 && worst < 1e-3, "%zu ratios, the worst off by %g of it", j.arr.size(), worst);
+    std::printf("filters: %zu ratios of the reference, the worst off by %.2g of it\n", j.arr.size(), worst);
+  } else {
+    std::printf("filters: no %s, not checked against the reference (tools/filter_checks.py)\n", path.c_str());
+  }
+  // what every one of them does to a sky, a red and a leaf, in daylight
+  auto ratio = [&](const char* key, std::array<float, 3> rgb) {
+    FilterTable t;
+    filter_for(data, key, hp5, t);
+    LinearInfo li;
+    li.light = 5503;
+    return through(t, rgb.data(), li);
+  };
+  const std::array<float, 3> sky{0.1f, 0.18f, 0.44f}, red{0.5f, 0.02f, 0.02f}, leaf{0.06f, 0.15f, 0.03f};
+  CHECK(ratio("8", sky) < 0.8 && ratio("15", sky) < ratio("8", sky) && ratio("21", sky) < ratio("15", sky) && ratio("25", sky) < ratio("21", sky),
+        "the sky: %g %g %g %g", ratio("8", sky), ratio("15", sky), ratio("21", sky), ratio("25", sky));
+  CHECK(ratio("47", sky) > 1.2 && ratio("collodion", sky) > ratio("47", sky), "blue, collodion: %g %g", ratio("47", sky), ratio("collodion", sky));
+  CHECK(ratio("25", red) > 2.5 && ratio("58", red) < 0.6 && ratio("47", red) < 0.6 && ratio("58", leaf) > 1.2 && ratio("11", leaf) > 1 && ratio("25", leaf) < 1,
+        "red and leaf: %g %g %g %g %g %g", ratio("25", red), ratio("58", red), ratio("47", red), ratio("58", leaf), ratio("11", leaf), ratio("25", leaf));
+
+  // brighter and brighter until all of it is cut: a white stays through every filter, whatever balance the picture was read
+  // with; a colour keeps the filter's hold on it, without a step (a step draws a line round every bright thing)
+  double white_off = 0, step = 0, held = 1e9;
+  for (const std::array<double, 3>& lit : {std::array<double, 3>{1, 1, 1}, {1, 0.54, 0.22}, {0.33, 0.53, 1}})  // a white as the picture has it
+    for (const char* key : {"8", "25", "58", "47"}) {
+      FilterTable t;
+      filter_for(data, key, hp5, t);
+      LinearInfo li;
+      li.light = 5503;
+      for (int c = 0; c < 3; c++) li.to_light[c][c] = 1 / lit[c];
+      double last = 0;
+      for (int i = 0; i <= 400; i++) {
+        const double e = std::pow(2.0, -2 + 5.0 * i / 400);
+        float w[3], o[3];
+        for (int c = 0; c < 3; c++) w[c] = (float)std::min(e * lit[c], 1.0), o[c] = (float)std::min(e * lit[c] * red[c] * 2, 1.0);
+        white_off = std::max(white_off, std::fabs(std::log2(through(t, w, li, 1.0))));
+        const double r = std::log2(through(t, o, li, 1.0));
+        if (i) step = std::max(step, std::fabs(r - last));
+        if (std::string(key) == "25") held = std::min(held, r);
+        last = r;
+      }
+    }
+  CHECK(white_off < 0.03 && step < 0.1 && held > 1, "burnt out: a white moves by %g stops, a red in steps of %g, not under %g", white_off, step, held);
+
+  // in the darkroom: a grey ramp above, colours below
+  const int W = 240, H = 160;
+  RGBf grey(W, H), img(W, H);
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++)
+      for (int c = 0; c < 3; c++) {
+        const float l = (float)std::pow(2.0, -9 + 9.0 * x / (W - 1));
+        grey.d[(size_t)(y * W + x) * 3 + c] = l;
+        img.d[(size_t)(y * W + x) * 3 + c] = y < H / 2 ? l : l * 2 * (y < H * 3 / 4 ? sky : red)[c];
+      }
+  LinearInfo li;
+  auto print = [&](const RGBf& pic, const Film& film, const char* key, double* ev = nullptr) {
+    const Table lut = load_table(table_path(data, film));
+    FilterTable t;
+    DevelopParams o;
+    o.has_seed = true, o.seed = 5;
+    GrainTable g;
+    if (grain_table_for(data, film, g)) o.grain = &g;
+    if (filter_for(data, key, film, t)) o.filter = &t;
+    RGBf a = pic;
+    DevelopResult r;
+    RGB8 out = develop("frame", a, li, film, lut, o, r);
+    if (ev) *ev = r.ev;
+    return out;
+  };
+  double ev0 = 0, ev1 = 0;
+  const RGB8 plain = print(img, hp5, "", &ev0), g0 = print(grey, hp5, "");
+  CHECK(print(img, hp5, "none").d == plain.d, "none is no filter");
+  CHECK(print(img, portra, "25").d == print(img, portra, "").d && print(img, slide, "25").d == print(img, slide, "").d, "a colour film and a slide");
+  for (const Filter& f : all) {
+    const RGB8 on = print(img, hp5, f.key.c_str(), &ev1), g1 = print(grey, hp5, f.key.c_str());
+    int most = 0, moved = 0;
+    for (size_t i = 0; i < g0.d.size(); i++) {
+      const int d = std::abs((int)g1.d[i] - g0.d[i]);
+      most = std::max(most, d), moved += d > 0;
+    }
+    CHECK(most <= 1 && moved < 0.08 * g0.d.size(), "a grey through %s: %d at most, %g of it moved", f.key.c_str(), most, (double)moved / g0.d.size());
+    CHECK(ev0 == ev1, "the exposure through %s: %g, %g", f.key.c_str(), ev0, ev1);
+    double shift[2] = {0, 0};   // the sky, the red
+    for (int y = H * 9 / 16; y < H; y++)
+      for (int x = W / 2; x < W * 3 / 4; x++)
+        if (y < H * 11 / 16 || y >= H * 13 / 16) shift[y >= H * 13 / 16] += ((double)on.d[(size_t)(y * W + x) * 3] - plain.d[(size_t)(y * W + x) * 3]);
+    CHECK((shift[0] > 0) == (ratio(f.key.c_str(), sky) > 1) && (shift[1] > 0) == (ratio(f.key.c_str(), red) > 1), "the print through %s: the sky %g, the red %g",
+          f.key.c_str(), shift[0], shift[1]);
+  }
+  // the sensor's noise in the colours does not come out of a filter as grain, nor does taking it away draw a line round a
+  // coloured edge: a dark brown field, and a red one beside a white, with noise and without
+  {
+    const int w = 1200, h = 480, edge = 900;           // big enough for the noise to be read from it (SENSOR_MIN_SAMPLES)
+    RGBf clean(w, h), noisy(w, h);
+    NpRng rng(9);
+    const float brown[3] = {0.05f, 0.024f, 0.01f}, wall[3] = {0.6f, 0.6f, 0.6f}, coat[3] = {0.35f, 0.03f, 0.03f};
+    for (int y = 0; y < h; y++)
+      for (int x = 0; x < w; x++)
+        for (int c = 0; c < 3; c++) {
+          const float v = (x < 600 ? brown : x < edge ? coat : wall)[c];
+          clean.row(y)[x * 3 + c] = v;
+          noisy.row(y)[x * 3 + c] = std::max(v + (float)rng.normal(0, 0.10 * std::sqrt(0.02 * v)), 0.0f);
+        }
+    Film f = hp5;
+    f.grain = 0;
+    const Table lut = load_table(table_path(data, f));
+    auto dev = [&](const RGBf& pic, const char* key, bool quiet = true) {
+      FilterTable t;
+      DevelopParams o;
+      o.has_seed = true, o.seed = 5, o.frame_w = 5472, o.frame_h = 3648, o.crop_x = 2400, o.crop_y = 1700;
+      if (!quiet) o.knobs.sensor_quiet = 0;            // by the colour as it stands
+      if (filter_for(data, key, f, t)) o.filter = &t;
+      RGBf a = pic;
+      DevelopResult r;
+      return develop("frame", a, li, f, lut, o, r);
+    };
+    auto spread = [&](const RGB8& a) {                 // of the brown field
+      double s = 0, q = 0;
+      int n = 0;
+      for (int y = 30; y < h - 30; y++)
+        for (int x = 40; x < 560; x++) s += a.row(y)[x * 3], q += (double)a.row(y)[x * 3] * a.row(y)[x * 3], n++;
+      return std::sqrt(q / n - s / n * s / n);
+    };
+    const double none = spread(dev(noisy, ""));
+    for (const char* key : {"25", "47", "58"}) {
+      const RGB8 a = dev(noisy, key), b = dev(clean, key, false);
+      const double on = spread(a);
+      double line = 0;                                 // a column's mean against the picture without noise, 3 to 12 pixels from the edge
+      for (int x = edge - 12; x <= edge + 12; x++) {
+        if (std::abs(x - edge) < 3) continue;
+        double m = 0;
+        for (int y = 20; y < h - 20; y++) m += (double)a.row(y)[x * 3] - b.row(y)[x * 3];
+        line = std::max(line, std::fabs(m / (h - 40)));
+      }
+      CHECK(on < 2.5 * none + 0.5 && line < 8, "through %s the noise is %g levels (%g without), a line of %g by the edge", key, on, none, line);
+    }
+  }
+  // the option and the words for the EXIF
+  CHECK(profile_from_json(Json::parse("{\"filter\": \"25\"}")).filter == "25", "the option");
+  Filter f;
+  FilterTable t;
+  filter_for(data, "25", hp5, t, &f);
+  CHECK(filter_note(f) == " through a red filter" && f.number() == "25", "%s", filter_note(f).c_str());
+  filter_for(data, "21", hp5, t, &f);
+  CHECK(filter_note(f) == " through an orange filter", "%s", filter_note(f).c_str());
+  filter_for(data, "collodion", hp5, t, &f);
+  CHECK(filter_note(f) == " like wet collodion", "%s", filter_note(f).c_str());
 }
 
 // ------------------------------------------------------------------ the grain of a film's layers
@@ -1509,6 +1841,112 @@ static void test_half_read(const std::string& tmp) {
   std::remove(path.c_str());
 }
 
+// a filter on a RAW, through the C interface: the light that the read tells of, the same ratio whatever white balance the
+// frame was read with, the EXIF and the preview
+static void test_filter_light(const std::string& data, const std::string& tmp) {
+  const int active[4] = {4, 6, 132, 198}, crop[4] = {10, 6, 160, 108};
+  // bluish on the left, reddish on the right, within sRGB at both balances (what is cut at 0 cannot come back)
+  auto value = [](int x, int y) -> uint16_t {
+    if (x < 0 || y < 0) return 0;
+    const bool r = !(x & 1) && !(y & 1), b = (x & 1) && (y & 1), left = x < 96;
+    return (uint16_t)(r ? (left ? 10000 : 12500) : b ? (left ? 12500 : 10000) : 11000);
+  };
+  const std::string path = tmp + "/mfdev_test_filter.dng", jpg = tmp + "/mfdev_test_filter.jpg";
+  write_file(path, make_dng(204, 136, active, crop, 1, value));
+  LinearInfo cam, film;
+  const RGBf a = linear(path, 0, cam), b = linear(path, 0, film, {}, 4500);
+  bool uncut = true;
+  for (int x : {20, 40, 120, 140})
+    for (int c = 0; c < 3; c++) uncut = uncut && a.row(50)[x * 3 + c] > 0 && b.row(50)[x * 3 + c] > 0 && a.row(50)[x * 3 + c] < cam.clip && b.row(50)[x * 3 + c] < film.clip;
+  CHECK(uncut, "a colour of the test is cut");
+  CHECK(cam.to_light[0][0] == 1 && cam.to_light[0][1] == 0 && cam.light > 5000 && cam.light < 8000 && film.light == cam.light, "the light %g, %g", cam.light, film.light);
+  FilterTable t;
+  const Film hp5 = load_film(data, "hp5");
+  double worst = 0, most = 0;
+  for (const char* key : {"8", "25", "58", "47"}) {
+    filter_for(data, key, hp5, t);
+    for (int x : {20, 40, 120, 140}) {
+      const float *p = a.row(50) + x * 3, *q = b.row(50) + x * 3;
+      // the same colour to the two pictures' own scale (dark is a fixed number), compared at one brightness
+      float pn[3], qn[3];
+      double back[3], sp = 0, sq = 0;
+      for (int c = 0; c < 3; c++) back[c] = film.to_light[c][0] * q[0] + film.to_light[c][1] * q[1] + film.to_light[c][2] * q[2];
+      for (int c = 0; c < 3; c++) sp += p[c], sq += back[c];
+      for (int c = 0; c < 3; c++) pn[c] = (float)(p[c] * 100 / sp), qn[c] = (float)(q[c] * 100 / sq);
+      const double rp = std::log2(through(t, pn, cam)), rq = std::log2(through(t, qn, film));
+      worst = std::max(worst, std::fabs(rp - rq)), most = std::max(most, std::fabs(rp));
+    }
+  }
+  CHECK(worst < 0.01 && most > 0.2, "the two white balances: %g stops apart, the filters move %g", worst, most);
+  mfdev_job* job = mfdev_job_new();
+  auto opts = [&](const std::string& more) { return "{\"film\": \"hp5\", \"seed\": 1" + more + ", \"data_dir\": " + json_str(data) + "}"; };
+  auto develop_to = [&](const std::string& more) {
+    CHECK(mfdev_develop(job, path.c_str(), jpg.c_str(), opts(more).c_str()) == 0, "%s", mfdev_job_error(job));
+    return read_file(jpg);
+  };
+  const std::string plain = develop_to(""), none = develop_to(", \"filter\": \"none\""), red = develop_to(", \"filter\": \"25\", \"paper\": \"kodak-ektalure\"");
+  CHECK(plain == none, "none");
+  CHECK(plain.find(std::string("Enlarger, like ILFORD HP5 Plus") + '\0') != std::string::npos &&
+            red.find(std::string("Enlarger, like ILFORD HP5 Plus through a red filter on a paper like KODAK Ektalure") + '\0') != std::string::npos,
+        "the EXIF");
+  CHECK(develop_to(", \"filter\": \"collodion\"").find(std::string("Enlarger, like ILFORD HP5 Plus like wet collodion") + '\0') != std::string::npos, "the EXIF of collodion");
+  CHECK(mfdev_develop(job, path.c_str(), jpg.c_str(), opts(", \"filter\": \"26\"").c_str()) == -1 && std::string(mfdev_job_error(job)) == "no filter 26", "%s",
+        mfdev_job_error(job));
+  CHECK(mfdev_filters(job, opts("").c_str()) == 0 && std::string(mfdev_job_info(job)) == filters_json(data, hp5) &&
+            std::string(mfdev_job_info(job)).find("{\"key\": \"25\", \"name\": \"red\", \"number\": \"25\", \"factor\": 8}") != std::string::npos,
+        "%s", mfdev_job_info(job));
+  CHECK(mfdev_filters(job, ("{\"film\": \"portra400\", \"data_dir\": " + json_str(data) + "}").c_str()) == 0 &&
+            std::string(mfdev_job_info(job)) == "{\"filters\": []}", "%s", mfdev_job_info(job));
+  // the preview, and the same in two steps, as the desktop makes it: the read's info handed on
+  auto pixels = [&] {
+    int32_t w = 0, h = 0, bps = 0;
+    const uint8_t* p = (const uint8_t*)mfdev_job_pixels(job, &w, &h, &bps);
+    return std::vector<uint8_t>(p, p + (size_t)w * h * 3);
+  };
+  const std::string on = opts(", \"long_edge\": 60, \"kelvin\": 4500, \"filter\": \"25\"");
+  CHECK(mfdev_preview_opts(job, path.c_str(), opts(", \"long_edge\": 60, \"kelvin\": 4500").c_str()) == 0, "%s", mfdev_job_error(job));
+  const std::vector<uint8_t> before = pixels();
+  CHECK(mfdev_preview_opts(job, path.c_str(), on.c_str()) == 0, "%s", mfdev_job_error(job));
+  const std::vector<uint8_t> phone = pixels();
+  CHECK(phone != before, "the preview through a filter");
+  CHECK(mfdev_preview_linear(job, path.c_str(), 60, 4500) == 0, "%s", mfdev_job_error(job));
+  int32_t w = 0, h = 0, bps = 0;
+  const float* lin = (const float*)mfdev_job_pixels(job, &w, &h, &bps);
+  const std::vector<float> small(lin, lin + (size_t)w * h * 3);
+  const std::string info = mfdev_job_info(job);
+  CHECK(info.find("\"light\": ") != std::string::npos && info.find("\"to_light\": [[") != std::string::npos, "%s", info.c_str());
+  LinearInfo li;
+  const RGBf sm = preview_linear(path, 60, 4500, li);
+  const Json ij = Json::parse(info);
+  bool same = ij.number("light", 0) == li.light && sm.d == small;
+  for (int r = 0; r < 3; r++)
+    for (int c = 0; c < 3; c++) same = same && ij["to_light"].arr[r].arr[c].num == li.to_light[r][c];
+  CHECK(same, "the read's info, number for number");
+  // the film's entry of films.json as it stands there
+  const std::string films = read_file(data + "/films.json");
+  size_t from = films.rfind('{', films.find("\"hp5\"")), to = from;
+  for (int deep = 0; to < films.size(); to++) {
+    deep += (films[to] == '{') - (films[to] == '}');
+    if (deep == 0) break;
+  }
+  const std::string entry = films.substr(from, to + 1 - from), table = table_path(data, hp5);
+  CHECK(mfdev_develop_linear(job, path.c_str(), small.data(), w, h, info.c_str(), entry.c_str(), table.c_str(), opts(", \"filter\": \"25\"").c_str()) == 0, "%s",
+        mfdev_job_error(job));
+  const std::vector<uint8_t> desktop = pixels();
+  // the same seed for both: the preview's comes from the frame's name, so the grain is left out
+  CHECK(mfdev_preview_opts(job, path.c_str(), opts(", \"long_edge\": 60, \"kelvin\": 4500, \"filter\": \"25\", \"no_grain\": true").c_str()) == 0, "%s", mfdev_job_error(job));
+  const std::vector<uint8_t> bare = pixels();
+  CHECK(mfdev_develop_linear(job, path.c_str(), small.data(), w, h, info.c_str(), entry.c_str(), table.c_str(),
+                             opts(", \"filter\": \"25\", \"no_grain\": true").c_str()) == 0 && pixels() == bare && desktop != bare,
+        "the desktop's preview is the phone's");
+  // without the read's info the frame is taken for daylight's
+  CHECK(mfdev_develop_linear(job, path.c_str(), small.data(), w, h, "{}", entry.c_str(), table.c_str(),
+                             opts(", \"filter\": \"25\", \"no_grain\": true").c_str()) == 0 && pixels() != bare, "without the info");
+  mfdev_job_free(job);
+  std::remove(path.c_str());
+  std::remove(jpg.c_str());
+}
+
 // the phone's prefetch: the frame kept for its preview without developing it, and the preview the same
 static void test_prefetch(const std::string& data, const std::string& tmp) {
   const int active[4] = {4, 6, 132, 198}, crop[4] = {10, 6, 160, 108};
@@ -2011,6 +2449,9 @@ int main(int argc, char** argv) {
   test_film_wb();
   test_profile(data);
   test_papers(data);
+  test_filter_file(tmp);
+  test_filters(data, tmp);
+  test_filter_light(data, tmp);
   test_layer_grain(data);
   test_silver_grain(data);
   test_grain_file(data, tmp);

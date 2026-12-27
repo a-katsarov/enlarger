@@ -70,7 +70,8 @@ MFDEV_API int32_t mfdev_embedded_jpeg(mfdev_job* job, const char* raw_path);
 
 /* darkroom.linear: the RAW as scene-linear sRGB, h x w x 3 float32, kept in the job
  * (mfdev_job_pixels); what was found ({"clip", "wb", "has_wb", "black", "white", "orientation": how the
- * camera was held, EXIF 1, 3, 6 or 8}) in mfdev_job_info. demosaic: "AHD", "DHT", "AAHD", "VNG", "PPG" or "LINEAR". */
+ * camera was held, EXIF 1, 3, 6 or 8, "light": the light its white balance was for, K, "to_light": the 3 x 3 matrix to
+ * the picture balanced to that light, for a filter}) in mfdev_job_info. demosaic: "AHD", "DHT", "AAHD", "VNG", "PPG" or "LINEAR". */
 MFDEV_API int32_t mfdev_linear(mfdev_job* job, const char* raw_path, const char* demosaic);
 
 /* mfdev_linear with a film's white balance in place of the camera's: light of kelvin (K) comes
@@ -175,9 +176,13 @@ MFDEV_API int32_t mfdev_preview_lut(mfdev_job* job, const char* raw_path, const 
  *   "kelvin"       the white balance in K, 2000 .. 12000, in place of the camera's
  *   "paper"        the print on another photographic paper than the film's table is made on: a key of
  *                  papers.json of the film's kind (below); absent, or that paper itself: no change
+ *   "filter"       shot through a colour filter: a key of filters.json (mfdev_filters below). Absent, "" or "none",
+ *                  and any film that is not black and white: no change
  * A value out of its range fails the call ("profile: KEY must be a number from LO to HI").
  * mfdev_develop_linear cannot change the white balance (the picture is read already): read it
- * with mfdev_linear_kelvin. It finds papers.json in the option "data_dir", else mfdev_init's. ---- */
+ * with mfdev_linear_kelvin. It finds papers.json and filters.json in the option "data_dir", else mfdev_init's. A
+ * filter needs the light the frame was shot in: pass mfdev_job_info of the read on as it came ("light", "to_light");
+ * without them the light is taken for daylight, the frame for balanced to it. ---- */
 
 /* the ranges above as JSON: {"grain_size": [0.25, 4], "grain_amount": [0, 4], ...} */
 MFDEV_API const char* mfdev_profile_limits(void);
@@ -195,6 +200,14 @@ MFDEV_API int32_t mfdev_preview_opts(mfdev_job* job, const char* raw_path, const
  * R, G, B 256 numbers 0..255: the tone on that paper of the tone 0..255. The paper of the film's own
  * table is there too, unchanged. */
 MFDEV_API int32_t mfdev_papers(mfdev_job* job, const char* options_json);
+
+/* the colour filters a film can be shot through (data_dir's filters.json, core/src/filter.h), for the apps' choice:
+ *   {"film": "hp5" (or "film_def": {...}), "data_dir": null}
+ * mfdev_job_info: {"filters": [{"key": "25", "name": "red", "number": "25", "factor": 8}, ...]}: key is what the
+ * option "filter" takes, name the English one of the EXIF, number the Wratten number ("" for wet collodion, which is
+ * no filter), factor the maker's filter factor, to show (the exposure is not changed by it). The list is empty for
+ * a film that takes no filter: colour, a slide, or one whose sensitivity to colours filters.json does not have. */
+MFDEV_API int32_t mfdev_filters(mfdev_job* job, const char* options_json);
 
 /* the frame read small as mfdev_preview_opts with these options reads it ("film", "long_edge",
  * "data_dir" and the profile keys: what its white balance is; "ev" and the LUT do not matter), kept

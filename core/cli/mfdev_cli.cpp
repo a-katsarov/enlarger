@@ -10,11 +10,12 @@
 //                 [--lut FILE.cube --lut-input logc3|slog3|slog3sg3|cineon|rec709|srgb|linear]
 //                 [--profile '{"grain_size": 1.2, "film_wb": true, ...}']  (core/src/profile.h)
 //                 [--paper KEY]  (data/papers.json, core/src/paper.h; after --profile)
+//                 [--filter KEY]  (data/filters.json, core/src/filter.h; after --profile)
 //   mfdev preview RAW OUT.jpg --data DIR --film KEY [--ev E] [--long-edge N] [--rgb OUT.npy]
-//                 [--lut FILE.cube --lut-input ...] [--profile JSON] [--paper KEY] [--date] [--when ...]
+//                 [--lut FILE.cube --lut-input ...] [--profile JSON] [--paper KEY] [--filter KEY] [--date] [--when ...]
 //   mfdev embedded RAW OUT.jpg
 //
-// --dump writes each step's result as .npy (linear, exposed, sensor, chroma, soften, edge, glow,
+// --dump writes each step's result as .npy (linear, exposed, sensor, filter, chroma, soften, edge, glow,
 // grain0-2, print); --rgb the final pixels before JPEG.
 #include "peak_rss.h"
 
@@ -86,6 +87,7 @@ int main(int argc, char** argv) {
     else if (a == "--lut-input") o.lut_input = next();
     else if (a == "--profile") o.profile = profile_from_json(Json::parse(next()));
     else if (a == "--paper") o.profile.paper = next();
+    else if (a == "--filter") o.profile.filter = next();
     else throw std::runtime_error("unknown option " + a);
   }
   auto t0 = std::chrono::steady_clock::now();

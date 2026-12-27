@@ -117,6 +117,12 @@ constexpr double PAPER_GREY_D = 0.745;      // the density of the 18 % grey, the
 constexpr double PAPER_VEIL_D = 0.15;       // colour papers: below this density the white is brought to the paper's own
 constexpr double PAPER_SLOPE_MAX = 2.5;     // levels a level at most (the ends of the reference's curve are flat)
 
+// ---- a colour filter before the film: filter.h -----------------------------------------
+constexpr double FILTER_SIGMAS[3] = {1.6, 3.2, 6.4};  // the sizes the colour's noise is taken away at, as SENSOR_SIGMAS
+constexpr double FILTER_LIGHT_K = 5503;     // the light when nothing says what it was: CIE D55
+constexpr double FILTER_CUT_FROM = 0.90, FILTER_CUT_TO = 0.99;  // of the level where the picture is cut: a channel here may be more than it says
+constexpr float FILTER_STOPS_MAX = 16;      // what a table may hold at most
+
 // ---- extras: dust_mask() -------------------------------------------------------------
 // Sizes across (hair widths, the blur) are 3x the 5184-wide pixels below,
 // so the hairs are about as coarse as the grain (a clump is a 720th of the frame); lengths stay as given.

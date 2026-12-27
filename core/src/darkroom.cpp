@@ -179,23 +179,19 @@ static float np_percentile_f32(std::vector<float>& v, int q) {
   return g >= 0.5f ? b - diff * (1.0f - g) : a + diff * g;
 }
 
-// step 6a: the sensor's luminance noise taken away at three sizes (a Wiener gain on each band
-// of y), the noise's level read from the frame itself: per brightness bin, the quiet end (8th
-// percentile) of the band's local energy. The luminance delta goes to all three channels.
-static void sensor_quiet(RGBf& lin, double scale, const Knobs& kn) {
-  if (kn.sensor_quiet <= 0) return;
-  constexpr int NB = P::SENSOR_BINS;
-  const int w = lin.w, h = lin.h;
-  const size_t N = (size_t)w * h;
-  Plane y(w, h);
-  parallel_for(h, [&](int a, int b) {
-    for (size_t i = (size_t)a * w; i < (size_t)b * w; i++) y.d[i] = dot3(&lin.d[i * 3], P::LUMA);
+static Plane brightness(const RGBf& lin) {
+  Plane y(lin.w, lin.h);
+  parallel_for(lin.h, [&](int a, int b) {
+    for (size_t i = (size_t)a * lin.w; i < (size_t)b * lin.w; i++) y.d[i] = dot3(&lin.d[i * 3], P::LUMA);
   });
-  double sig[P::SENSOR_NSIGMAS];
-  for (int k = 0; k < P::SENSOR_NSIGMAS; k++) sig[k] = P::SENSOR_SIGMAS[k] * scale;
+  return y;
+}
 
-  // each pixel's brightness bin (np.digitize on quantiles of a sample of log2 of the blurred y)
-  std::vector<uint8_t> idx(N);
+// each pixel's brightness bin (np.digitize on quantiles of a sample of log2 of the blurred y)
+static std::vector<uint8_t> brightness_bins(const Plane& y, double scale) {
+  constexpr int NB = P::SENSOR_BINS;
+  const int w = y.w, h = y.h;
+  std::vector<uint8_t> idx((size_t)w * h);
   {
     Plane lm = gauss(y, P::SENSOR_LEVEL_SIGMA * scale);
     parallel_for(h, [&](int a, int b) {
@@ -216,6 +212,17 @@ static void sensor_quiet(RGBf& lin, double scale, const Knobs& kn) {
       }
     });
   }
+  return idx;
+}
+
+// a plane with the sensor's noise taken away at three sizes (a Wiener gain on each band), the noise's level read from
+// the frame itself: per brightness bin (idx), the quiet end (8th percentile) of the band's local energy. An edge has more
+// energy than the noise, so it stays. much: how many times that level counts as noise
+static Plane quieted(const Plane& y, const std::vector<uint8_t>& idx, const double (&sigmas)[P::SENSOR_NSIGMAS], double scale, double much) {
+  constexpr int NB = P::SENSOR_BINS;
+  const int w = y.w, h = y.h;
+  double sig[P::SENSOR_NSIGMAS];
+  for (int k = 0; k < P::SENSOR_NSIGMAS; k++) sig[k] = sigmas[k] * scale;
 
   // lows = [y, gauss(y, sig0), gauss(y, sig1), gauss(y, sig2)], two at a time; out starts as
   // the last (worked out again for the last band rather than kept: a plane less at the peak)
@@ -277,7 +284,7 @@ static void sensor_quiet(RGBf& lin, double scale, const Knobs& kn) {
       std::copy(full, full + NB, noise);
     }
     float nq[NB];
-    for (int b = 0; b < NB; b++) nq[b] = (float)kn.sensor_quiet * noise[b];
+    for (int b = 0; b < NB; b++) nq[b] = (float)much * noise[b];
     parallel_for(h, [&](int a, int b) {
       for (size_t i = (size_t)a * w; i < (size_t)b * w; i++) {
         float g = 1.0f - nq[idx[i]] / std::max(e.d[i], P::SENSOR_E_FLOOR);
@@ -286,6 +293,18 @@ static void sensor_quiet(RGBf& lin, double scale, const Knobs& kn) {
       }
     });
   }
+  return out;
+}
+
+// step 6a: the sensor's luminance noise taken away. The luminance delta goes to all three channels. bins: the pixels'
+// brightness bins, kept for colour_filter() when it comes next
+static void sensor_quiet(RGBf& lin, double scale, const Knobs& kn, std::vector<uint8_t>* bins = nullptr) {
+  if (kn.sensor_quiet <= 0) return;
+  const int w = lin.w, h = lin.h;
+  const Plane y = brightness(lin);
+  std::vector<uint8_t> idx = brightness_bins(y, scale);
+  const Plane out = quieted(y, idx, P::SENSOR_SIGMAS, scale, kn.sensor_quiet);
+  if (bins) *bins = std::move(idx);
   parallel_for(h, [&](int a, int b) {
     for (size_t i = (size_t)a * w; i < (size_t)b * w; i++) {
       const float o = out.d[i] - y.d[i];
@@ -293,6 +312,24 @@ static void sensor_quiet(RGBf& lin, double scale, const Knobs& kn) {
       for (int c = 0; c < 3; c++) p[c] = std::max(p[c] + o, 0.0f);
     }
   });
+}
+
+// the light on the film through a colour filter (filter.h). What a filter does goes by the scene's colour, and the sensor's
+// noise in the colours is none of it: taken as it is, it would come out as a grain that no film has. So the colour is
+// quieted as the brightness has been (its red and blue against the brightness, FILTER_SIGMAS: colour noise is coarser),
+// and the picture itself is only multiplied. A blur in its place would draw a line round every coloured edge
+static void colour_filter(RGBf& lin, double scale, const FilterTable& t, const LinearInfo& info, double top, const Knobs& kn,
+                          const std::vector<uint8_t>& bins) {
+  Plane diff[2];                                       // red and blue less the brightness
+  if (kn.sensor_quiet > 0)
+    for (int k = 0; k < 2; k++) {
+      Plane d(lin.w, lin.h);
+      parallel_for(lin.h, [&](int a, int b) {
+        for (size_t i = (size_t)a * lin.w; i < (size_t)b * lin.w; i++) d.d[i] = lin.d[i * 3 + 2 * k] - dot3(&lin.d[i * 3], P::LUMA);
+      });
+      diff[k] = quieted(d, bins, P::FILTER_SIGMAS, scale, kn.sensor_quiet);
+    }
+  through_filter(lin, t, info, top, kn.sensor_quiet > 0 ? diff : nullptr);
 }
 
 static void chroma_quiet(RGBf& lin, double scale, const Knobs& kn) {
@@ -1306,8 +1343,14 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
   });
   if (dump && dump->rgb) dump->rgb("exposed", lin);
   check(progress, 0.05, "chroma");
-  sensor_quiet(lin, scale, opt.knobs);                                      // step 6a
+  std::vector<uint8_t> bins;
+  sensor_quiet(lin, scale, opt.knobs, opt.filter ? &bins : nullptr);        // step 6a
   if (dump && dump->rgb) dump->rgb("sensor", lin);
+  if (opt.filter) {                                              // the light on the film, through the filter
+    colour_filter(lin, scale, *opt.filter, info, std::min(k * info.clip, (double)P::LIN_MAX), opt.knobs, bins);
+    std::vector<uint8_t>().swap(bins);
+    if (dump && dump->rgb) dump->rgb("filter", lin);
+  }
   check(progress, 0.15, "chroma");
   chroma_quiet(lin, scale, opt.knobs);
   if (dump && dump->rgb) dump->rgb("chroma", lin);

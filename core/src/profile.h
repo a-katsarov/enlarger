@@ -16,6 +16,8 @@
 //   kelvin        white balance, K             2000 .. 12000 none (film_wb or the camera's)
 //   paper         key of data/papers.json      of the film's none (the paper of the film's
 //                 (paper.h): the print on it   kind          table: paper.h's reference)
+//   filter        key of data/filters.json     black and     none ("none" too); any other
+//                 (filter.h): shot through it  white film    film does without it
 //
 // With none of them the base film develops exactly as itself.
 #pragma once
@@ -39,6 +41,7 @@ struct Profile {
   bool film_wb = false;
   double kelvin = 0;  // 0: none given
   std::string paper;  // empty: none given
+  std::string filter; // empty or "none": none
 };
 
 // the profile keys of an options object; throws std::runtime_error naming a key out of its range

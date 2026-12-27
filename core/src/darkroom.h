@@ -11,6 +11,7 @@
 
 #include "common.h"
 #include "films.h"
+#include "filter.h"
 #include "grain.h"
 #include "paper.h"
 #include "params.h"
@@ -37,6 +38,7 @@ struct DevelopParams {
   bool has_seed = false;
   uint64_t seed = 0;
   Knobs knobs;
+  const FilterTable* filter = nullptr;  // a colour filter before the film (filter.h); none: no filter
   const PaperTones* paper = nullptr;  // the print on another paper (paper.h); none: the paper of the film's table
   const GrainTable* grain = nullptr;  // the grain of the film's layers (grain.h); none: the film's own other grain
   // for measuring only (filmcheck): the image is a crop at (crop_x, crop_y) of a frame_w x frame_h

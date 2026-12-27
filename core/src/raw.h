@@ -21,6 +21,11 @@ struct LinearInfo {
   bool has_wb = false;
   double black = 0, white = 0;
   int orientation = 1;  // how the camera was held (EXIF 1, 3, 6 or 8); the picture is upright already
+  // for the colour filters (filter.h): the light the camera's own white balance was for, K (0: not known), and the
+  // matrix from this linear sRGB to the one balanced to that light. The matrix does nothing when the frame was read
+  // with the camera's balance; with a film's (kelvin) it saves reading the RAW again
+  double light = 0;
+  double to_light[3][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
 };
 
 // "AHD", "DHT", "AAHD", "VNG", "PPG", "LINEAR" -> LibRaw user_qual (rawpy.DemosaicAlgorithm)
@@ -77,6 +82,16 @@ void film_white_xyz(double kelvin, double xyz[3]);
 // so that light of the film's colour comes out grey, as the DNG specification turns a white
 // point's XYZ into camera neutral coordinates. false if there is no usable matrix.
 bool film_wb_mul(const float rgb_cam[3][4], const float pre_mul[4], const double xyz[3], double mul[3]);
+
+// film_wb_mul() the other way round: the correlated colour temperature (K) of the light that these multipliers make
+// grey, by McCamy, "Correlated color temperature as an explicit function of chromaticity coordinates", Color
+// Research and Application 17(2), 1992. 0 when it cannot be told.
+double wb_kelvin(const float rgb_cam[3][4], const float pre_mul[4], const double mul[3]);
+
+// The matrix that turns linear sRGB developed with the multipliers used into the one the multipliers wanted would have
+// given (up to a scale, and but for what was cut at 0 or at white): out of the camera's matrix, the other
+// multipliers, and in again. false if there is no usable matrix; m is not touched then.
+bool wb_matrix(const float rgb_cam[3][4], const double used[3], const double wanted[3], double m[3][3]);
 
 // ---- what LibRaw reads of any make's RAW, for the RAWs that are not a CR2 (exif.cpp falls back
 // on these when the file's own TIFF tags do not have it)

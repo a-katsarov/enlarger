@@ -1,0 +1,141 @@
+{
+ "format": 1,
+ "table": "filters.bin",
+ "type": "int16 little-endian",
+ "scale": 2048,
+ "value": "log2(exposure with filter / without)",
+ "order": "group, light, u, v, filter",
+ "n": 81,
+ "dark": 0.001,
+ "range": [
+  -6.0,
+  4.0
+ ],
+ "domain": {
+  "u_min": 0.04,
+  "u_max": 1.0,
+  "v_min": 0.0,
+  "v_max": 0.72
+ },
+ "basis": [
+  [
+   0.56736704,
+   0.38081909,
+   0.05181387
+  ],
+  [
+   0.08381514,
+   0.72145656,
+   0.1947283
+  ],
+  [
+   0.02473685,
+   0.24255318,
+   0.73270996
+  ]
+ ],
+ "lights": [
+  {
+   "key": "2850",
+   "kelvin": 2850
+  },
+  {
+   "key": "day",
+   "kelvin": 5503
+  },
+  {
+   "key": "7500",
+   "kelvin": 7504
+  }
+ ],
+ "groups": [
+  "hp5",
+  "fp4",
+  "delta400",
+  "trix400",
+  "tmax100",
+  "tmax400",
+  "acros100",
+  "ir400",
+  "neopan1600",
+  "bw400cn",
+  "apx25",
+  "hie",
+  "retro80s",
+  "ortho25"
+ ],
+ "films": {
+  "apx100": "hp5",
+  "delta100": "hp5",
+  "hp5": "hp5",
+  "panf50": "hp5",
+  "tmax3200": "hp5",
+  "xp2": "hp5",
+  "hps800": "hp5",
+  "retro100": "hp5",
+  "fp4": "fp4",
+  "delta3200": "delta400",
+  "delta400": "delta400",
+  "trix400": "trix400",
+  "tmax100": "tmax100",
+  "tmax400": "tmax400",
+  "acros100": "acros100",
+  "ir400": "ir400",
+  "neopan1600": "neopan1600",
+  "bw400cn": "bw400cn",
+  "apx25": "apx25",
+  "hie": "hie",
+  "retro80s": "retro80s",
+  "ortho25": "ortho25"
+ },
+ "filters": [
+  {
+   "key": "8",
+   "name": "yellow",
+   "factor": 2,
+   "factor_source": "KODAK Tri-X (F-9) and the makers' general figure, daylight; the median of KODAK's film sheets is lower, 1.5"
+  },
+  {
+   "key": "15",
+   "name": "deep yellow",
+   "factor": 2.5,
+   "factor_source": "KODAK Tri-X (F-9) and the makers' general figure, daylight; the median of KODAK's film sheets is lower, 2"
+  },
+  {
+   "key": "21",
+   "name": "orange",
+   "factor": 4,
+   "factor_source": "the makers' general figure; Fujifilm Neopan Acros AF3-095E, daylight"
+  },
+  {
+   "key": "25",
+   "name": "red",
+   "factor": 8,
+   "factor_source": "KODAK film sheets, daylight"
+  },
+  {
+   "key": "11",
+   "name": "yellow-green",
+   "factor": 4,
+   "factor_source": "KODAK Tri-X (F-9) and the makers' general figure, daylight; the median of KODAK's film sheets is lower, 3"
+  },
+  {
+   "key": "58",
+   "name": "green",
+   "factor": 6,
+   "factor_source": "KODAK film sheets, daylight, median"
+  },
+  {
+   "key": "47",
+   "name": "blue",
+   "factor": 8,
+   "factor_source": "KODAK film sheets, daylight, median"
+  },
+  {
+   "key": "collodion",
+   "name": "wet collodion",
+   "factor": 1,
+   "factor_source": "not a filter; no factor"
+  }
+ ]
+}

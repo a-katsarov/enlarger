@@ -9,11 +9,12 @@ phone comes out of the same code, and a change to the filters is made and tested
 |---|---|
 | `src/` | the steps: `raw.cpp` (RAW to linear sRGB), `darkroom.cpp` (exposure, noise, softness, halation, grain, table), `lut.cpp` (own LUTs: a .cube in place of a film's table), `engine.cpp` (a whole frame to JPEG with EXIF, the preview and the C interface) |
 | `src/paper.h` | the print on another photographic paper (`data/papers.json`) |
+| `src/filter.h` | the colour filters for black-and-white film (`data/filters.json`, `filters.bin`) |
 | `src/grain.h` | the grain of a film's layers (`data/grain.json`) |
 | `src/params.h` | the darkroom's constants in one place |
 | `include/mfdev.h` | the C interface used by both apps |
 | `python/darkroom.py` | the Python binding: `linear()`, `preview_linear()`, `develop()`, `develop_frame()`, `lut_check()`, `load_lut()` and the parts that `filmcheck` measures |
-| `data/` | `films.json`, the colour tables (`tables/`), the photographic papers (`papers.json`) and the grain of the layers (`grain.json`), shared by both apps; the mobile app takes them through the link `mobile/assets/data` |
+| `data/` | `films.json`, the colour tables (`tables/`), the photographic papers (`papers.json`), the colour filters (`filters.json`, `filters.bin`) and the grain of the layers (`grain.json`), shared by both apps; the mobile app takes them through the link `mobile/assets/data` |
 | `cli/` | the build for the computer: `libmfdev.so`, the `mfdev` tool and `mfdev_stress` |
 | `tools/` | building, stress tests, updating the films from M-Film, a film's table of the grain of its layers |
 | `third_party/` | LibRaw 0.22.2 and libjpeg-turbo, unchanged |
@@ -117,6 +118,32 @@ picture, taken as a print on the usual paper.
 shown on the others without developing it again; in Python `darkroom.papers()`, `paper_tones()` and `Profile(base,
 paper=KEY)`; on the command line `mfdev develop ... --paper KEY`.
 
+## Colour filters
+
+The option `"filter"` (a key of `data/filters.json`: `"8"`, `"15"`, `"21"`, `"25"`, `"11"`, `"58"`, `"47"`, the Wratten numbers, or
+`"collodion"`) shoots a black-and-white film through a coloured glass (`src/filter.h`). It is the first of three things that know
+nothing of each other: the filter, the film, the paper. A pixel's three channels are multiplied by one number, the film's exposure
+with the filter over its exposure without it, before the film; the film and the paper stay as they are. A grey keeps its tone: the
+exposure is judged without the filter, and nothing is made up for. Without the option, or with `""` or `"none"`, the print is the
+same bit for bit; a colour film and a slide do without it. The EXIF description says it: `Enlarger, like ILFORD HP5 Plus through a red
+filter on a paper like KODAK Ektalure`.
+
+The number is worked out from whole spectra, light x reflectance x filter x the film's sensitivity, and kept in a table by the
+pixel's colour for each group of films and light (`tools/filter_table.py` makes both files and says where the numbers come from;
+its `ratio()` is what the core is checked against). The light is the one that the camera's white balance was for. A picture read with a film's white balance goes back to it by a
+matrix (`"light"` and `"to_light"` of `mfdev_linear`'s info, to be handed on to `mfdev_develop_linear`), without reading the RAW again.
+
+The sensor's noise in the colours is no part of the scene's colour, so the ratio goes by the colour with that noise taken away, as
+`sensor_quiet` does it for the brightness, and the picture itself is only multiplied: a filter brings no grain of its own, and there
+is no line round a coloured edge. That is most of what the step costs, about a third more time a frame. What the camera cut at
+white has lost its colour in part: with the camera's balance it is white, so a filter leaves it; with another balance a channel that is cut
+counts as at least what a white of the scene would have there.
+
+A camera does not see infrared: KODAK HIE Infrared and ROLLEI Infrared 400 have no Wood effect.
+
+`mfdev_filters` gives the apps the filters of a film (none for a film that takes none); in Python `darkroom.filters()` and `Profile(base,
+filter=KEY)`; on the command line `mfdev develop ... --filter KEY`.
+
 ## The grain of the layers
 
 A film whose `films.json` entry has `"grain_table"` (now KODAK Portra 400 and ILFORD HP5 Plus) has the grain of its layers
@@ -197,7 +224,7 @@ calendar is not printed. On a slide the dust lies dark over it. `date_shape()` i
 
 ## Checks
 
-- `tools/test_host.sh`: the core's own checks that need no RAW (`cli/mfdev_test.cpp`, `tools/test_lut.py`);
+- `tools/test_host.sh`: the core's own checks that need no RAW (`cli/mfdev_test.cpp`, `tools/test_lut.py`), and the colour filters against `tools/filter_table.py`;
   it builds the core first. The desktop's tests (`desktop/README.md`, *Tests*) use the built core as well.
 - `tools/check_brands.py`: other makes' RAWs through the core (`--fetch DIR` downloads the samples).
 - `tools/stress_host.sh`: the C interface under load from many threads, usually with AddressSanitizer and

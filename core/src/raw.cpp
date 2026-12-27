@@ -446,27 +446,15 @@ void film_white_xyz(double kelvin, double xyz[3]) {
   xyz[2] = (1 - x - y) / y;
 }
 
+namespace {
+// LibRaw's own sRGB <-> XYZ (D65)
+const double XYZ_RGB[3][3] = {{0.412453, 0.357580, 0.180423}, {0.212671, 0.715160, 0.072169}, {0.019334, 0.119193, 0.950227}};
+}  // namespace
+
 bool film_wb_mul(const float rgb_cam[3][4], const float pre_mul[4], const double xyz[3], double mul[3]) {
-  // linear sRGB of the white (LibRaw's own sRGB <-> XYZ, D65)
-  static const double xyz_rgb[3][3] = {{0.412453, 0.357580, 0.180423}, {0.212671, 0.715160, 0.072169},
-                                       {0.019334, 0.119193, 0.950227}};
+  // linear sRGB of the white
   double a[3][3], b[3][3];
-  auto inv3 = [](const double m[3][3], double r[3][3]) {
-    double d = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
-               m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-    if (!(std::fabs(d) > 1e-12)) return false;
-    r[0][0] = (m[1][1] * m[2][2] - m[1][2] * m[2][1]) / d;
-    r[0][1] = (m[0][2] * m[2][1] - m[0][1] * m[2][2]) / d;
-    r[0][2] = (m[0][1] * m[1][2] - m[0][2] * m[1][1]) / d;
-    r[1][0] = (m[1][2] * m[2][0] - m[1][0] * m[2][2]) / d;
-    r[1][1] = (m[0][0] * m[2][2] - m[0][2] * m[2][0]) / d;
-    r[1][2] = (m[0][2] * m[1][0] - m[0][0] * m[1][2]) / d;
-    r[2][0] = (m[1][0] * m[2][1] - m[1][1] * m[2][0]) / d;
-    r[2][1] = (m[0][1] * m[2][0] - m[0][0] * m[2][1]) / d;
-    r[2][2] = (m[0][0] * m[1][1] - m[0][1] * m[1][0]) / d;
-    return true;
-  };
-  if (!inv3(xyz_rgb, a)) return false;
+  if (!inv3(XYZ_RGB, a)) return false;
   double s[3];
   for (int i = 0; i < 3; i++) s[i] = a[i][0] * xyz[0] + a[i][1] * xyz[1] + a[i][2] * xyz[2];
   // the camera's normalised response to linear sRGB: the inverse of rgb_cam (3 colours)
@@ -481,6 +469,36 @@ bool film_wb_mul(const float rgb_cam[3][4], const float pre_mul[4], const double
     if (!(raw[c] > 0)) return false;
   }
   for (int c = 0; c < 3; c++) mul[c] = raw[1] / raw[c];
+  return true;
+}
+
+double wb_kelvin(const float rgb_cam[3][4], const float pre_mul[4], const double mul[3]) {
+  double s[3] = {0, 0, 0}, xyz[3] = {0, 0, 0};
+  for (int c = 0; c < 3; c++) {
+    if (!(mul[c] > 0) || !(pre_mul[c] > 0)) return 0;
+    for (int i = 0; i < 3; i++) s[i] += rgb_cam[i][c] * pre_mul[c] / mul[c];
+  }
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++) xyz[i] += XYZ_RGB[i][j] * s[j];
+  const double sum = xyz[0] + xyz[1] + xyz[2];
+  if (!(sum > 0)) return 0;
+  const double n = (xyz[0] / sum - 0.3320) / (0.1858 - xyz[1] / sum);
+  const double t = ((449 * n + 3525) * n + 6823.3) * n + 5520.33;
+  return t > 1000 && t < 1e5 ? t : 0;                 // McCamy's is for a white: this is none
+}
+
+bool wb_matrix(const float rgb_cam[3][4], const double used[3], const double wanted[3], double m[3][3]) {
+  double rc[3][3], back[3][3];
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++) rc[i][j] = rgb_cam[i][j];
+  for (int c = 0; c < 3; c++)
+    if (!(used[c] > 0) || !(wanted[c] > 0)) return false;
+  if (!inv3(rc, back)) return false;
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++) {
+      m[i][j] = 0;
+      for (int c = 0; c < 3; c++) m[i][j] += rc[i][c] * (wanted[c] / wanted[1]) / (used[c] / used[1]) * back[c][j];
+    }
   return true;
 }
 
@@ -524,6 +542,18 @@ RGBf linear_here(const std::string& path, int demosaic, LinearInfo& info,
       wb[3] = wb[1];
       has_wb = film_wb = true;
     }
+  }
+  // the light of the scene, by the camera's balance; without one, the light the frame is balanced to (LibRaw's daylight)
+  info.light = 0;
+  info.to_light[0][0] = info.to_light[1][1] = info.to_light[2][2] = 1;
+  info.to_light[0][1] = info.to_light[0][2] = info.to_light[1][0] = info.to_light[1][2] = info.to_light[2][0] = info.to_light[2][1] = 0;
+  if (lr->imgdata.idata.colors == 3) {
+    const float (&cam)[4] = lr->imgdata.rawdata.color.cam_mul, (&pre)[4] = lr->imgdata.color.pre_mul;
+    const bool own = cam[0] > 0 && cam[1] > 0 && cam[2] > 0;
+    double used[3], scene[3];
+    for (int c = 0; c < 3; c++) used[c] = has_wb ? wb[c] : pre[c], scene[c] = own ? cam[c] : used[c];
+    info.light = wb_kelvin(lr->imgdata.color.rgb_cam, pre, scene);
+    if (film_wb && own) wb_matrix(lr->imgdata.color.rgb_cam, used, scene, info.to_light);
   }
   if (has_wb) {
     double least = std::min((double)wb[0] / (double)wb[1], (double)wb[2] / (double)wb[1]);

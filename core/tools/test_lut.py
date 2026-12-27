@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 """Own LUTs through python/darkroom.py (tools/test_host.sh runs it, on every system): lut_check(), load_lut() and a
-develop() with a .cube in place of the film's table; own profiles, papers, and the grain of a film's layers.
+develop() with a .cube in place of the film's table; own profiles, papers, colour filters, and the grain of a film's layers.
 
     MFDEV_LIB=core/build/host/libmfdev.so python core/tools/test_lut.py TMP_DIR
 """
@@ -221,6 +221,25 @@ def main(tmp):
         check(False, "a black-and-white paper for a colour film")
     except RuntimeError as e:
         check("not for this kind of film" in str(e), str(e))
+    # a colour filter before a black-and-white film: none changes nothing, nor does any on a colour film
+    dm = next(f for f in films if f["key"] == "hp5")
+    mono, bwt = darkroom.Film.of(dm), darkroom.load_table(darkroom.table_path(dm))
+    have = darkroom.filters(dm)
+    check([(f["key"], f["number"]) for f in have][:4] == [("8", "8"), ("15", "15"), ("21", "21"), ("25", "25")]
+          and have[-1]["key"] == "collodion" and have[-1]["number"] == "" and all(f["name"] and f["factor"] >= 1 for f in have), f"filters {have}")
+    check(darkroom.filters(film) == [], "filters for a colour film")
+    dev = lambda f, t, **k: darkroom.develop("frame", f, darkroom.Profile(t, **k), seed=4, linear_image=(lin, info))
+    m0, i0 = dev(mono, bwt)
+    check(np.array_equal(m0, dev(mono, bwt, filter="none")[0]) and np.array_equal(m0, dev(mono, bwt, filter=None)[0]), "no filter is the film")
+    check(np.array_equal(a, dev(film, table, filter="25")[0]), "a filter on a colour film")
+    m1, i1 = dev(mono, bwt, filter="25")
+    m2, _ = dev(mono, bwt, filter="25", paper="kodak-ektalure")
+    check(np.abs(m1.astype(int) - m0).mean() > 2 and i1["ev"] == i0["ev"] and not np.array_equal(m1, m2), "red, and on a paper")
+    try:
+        dev(mono, bwt, filter="26")
+        check(False, "a filter that is not there")
+    except RuntimeError as e:
+        check("no filter 26" in str(e), str(e))
     print(f"test_lut.py: {passed} passed, {failed} failed")
     return 1 if failed else 0
 

@@ -34,6 +34,7 @@ Profile profile_from_json(const Json& j) {
   p.no_grain = j.boolean("no_grain", false);
   p.film_wb = j.boolean("film_wb", false);
   p.paper = j.string("paper", "");
+  p.filter = j.string("filter", "");
   return p;
 }
 

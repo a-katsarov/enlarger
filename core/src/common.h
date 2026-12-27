@@ -71,6 +71,9 @@ float np_mean_f32(const float* a, size_t n);
 uint16_t f32_to_f16(float f);
 float f16_to_f32(uint16_t h);
 
+// the inverse of a 3 x 3 matrix, into r; false when it has none (r is not touched then)
+bool inv3(const double m[3][3], double r[3][3]);
+
 struct Cancelled : std::runtime_error {
   Cancelled() : std::runtime_error("cancelled") {}
 };

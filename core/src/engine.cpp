@@ -17,6 +17,7 @@
 #include "../include/mfdev.h"
 #include "exif.h"
 #include "fileio.h"
+#include "filter.h"
 #include "grain.h"
 #include "jpeg.h"
 #include "libraw/libraw.h"
@@ -111,6 +112,9 @@ std::string develop_frame(const std::string& raw, const std::string& out_jpg, co
   apply_profile(film, o.profile);
   PaperTones paper;
   std::string paper_title;
+  FilterTable filter;
+  Filter filter_about;
+  const bool filtered = filter_for(o.data_dir, o.profile.filter, film, filter, &filter_about);
   const bool other_paper = paper_for(o.data_dir, o.profile.paper, film, lut, paper, &paper_title);
   GrainTable grain;
   const bool own_layers = grain_table_for(o.data_dir, film, grain, o.lut.empty() ? nullptr : &lut);
@@ -125,6 +129,7 @@ std::string develop_frame(const std::string& raw, const std::string& out_jpg, co
   dp.ev_offset = o.ev;
   dp.dust = o.dust;
   dp.border = o.border;
+  if (filtered) dp.filter = &filter;
   if (other_paper) dp.paper = &paper;
   if (own_layers) dp.grain = &grain;
   if (o.date) {
@@ -145,6 +150,7 @@ std::string develop_frame(const std::string& raw, const std::string& out_jpg, co
   if (progress && !progress(0.92, "jpeg")) throw Cancelled();
   // the films and papers are ours, similar to those they name: the print never says that it is one of them
   std::string desc = o.film_note.empty() ? "Enlarger, like " + film.title() : o.film_note;
+  if (filtered) desc += filter_note(filter_about);
   if (other_paper) desc += " on a paper like " + paper_title;
   std::vector<uint8_t> exif = make_exif(tags, desc, P::SOFTWARE, file_mtime_local(raw), rgb.w, rgb.h);
   std::vector<uint8_t> jpg = encode_jpeg(rgb, o.quality, exif, true, true);
@@ -252,6 +258,8 @@ std::vector<uint8_t> preview_jpeg(const std::string& raw, const std::string& fil
   apply_profile(film, profile);
   PaperTones paper;
   const bool other_paper = paper_for(data_dir, profile.paper, film, lut, paper);
+  FilterTable filter;
+  const bool filtered = filter_for(data_dir, profile.filter, film, filter);
   GrainTable grain;
   const bool own_layers = grain_table_for(data_dir, film, grain, lut_file.empty() ? nullptr : &lut);
   RGBf lin;
@@ -263,6 +271,7 @@ std::vector<uint8_t> preview_jpeg(const std::string& raw, const std::string& fil
     dp.when = when.empty() ? frame_date(raw, read_raw_tags(raw)) : when;
     dp.date_colour = date_colour(data_dir, film, lut_file, lut);
   }
+  if (filtered) dp.filter = &filter;
   if (other_paper) dp.paper = &paper;
   if (own_layers) dp.grain = &grain;
   DevelopResult res;
@@ -325,11 +334,14 @@ std::function<bool(double)> raw_progress(mfdev_job* job) {
 
 // what a read found, as mfdev_job_info gives it after mfdev_linear
 std::string linear_info_json(const mf::LinearInfo& li) {
-  char b[256];
+  char b[768];
+  const double (&m)[3][3] = li.to_light;
   std::snprintf(b, sizeof b,
                 "{\"clip\": %.17g, \"wb\": [%.17g, %.17g, %.17g], \"has_wb\": %s, \"black\": %.17g, "
-                "\"white\": %.17g, \"orientation\": %d}",
-                li.clip, li.wb[0], li.wb[1], li.wb[2], li.has_wb ? "true" : "false", li.black, li.white, li.orientation);
+                "\"white\": %.17g, \"orientation\": %d, \"light\": %.17g, "
+                "\"to_light\": [[%.17g, %.17g, %.17g], [%.17g, %.17g, %.17g], [%.17g, %.17g, %.17g]]}",
+                li.clip, li.wb[0], li.wb[1], li.wb[2], li.has_wb ? "true" : "false", li.black, li.white, li.orientation, li.light,
+                m[0][0], m[0][1], m[0][2], m[1][0], m[1][1], m[1][2], m[2][0], m[2][1], m[2][2]);
   return b;
 }
 
@@ -443,6 +455,12 @@ int32_t mfdev_develop_linear(mfdev_job* job, const char* frame, const float* lin
     li.black = ij.number("black", 0);
     li.white = ij.number("white", 0);
     li.orientation = (int)ij.number("orientation", 1);
+    li.light = ij.number("light", 0);
+    for (int r = 0; r < 3; r++)
+      for (int c = 0; c < 3; c++) {
+        const mf::Json& row = ij["to_light"];
+        if (r < (int)row.arr.size() && c < (int)row.arr[r].arr.size()) li.to_light[r][c] = row.arr[r].arr[c].num;
+      }
     mf::Film film = mf::Film::of(mf::Json::parse(film_json ? film_json : "{}"));
     mf::Json o = mf::Json::parse(options && *options ? options : "{}");
     const mf::Profile profile = mf::profile_from_json(o);
@@ -452,6 +470,8 @@ int32_t mfdev_develop_linear(mfdev_job* job, const char* frame, const float* lin
     mf::PaperTones paper;
     mf::DevelopParams dp;
     if (mf::paper_for(o.string("data_dir", data_dir()), profile.paper, film, lut, paper)) dp.paper = &paper;
+    mf::FilterTable filter;
+    if (mf::filter_for(o.string("data_dir", data_dir()), profile.filter, film, filter)) dp.filter = &filter;
     mf::GrainTable grain;
     if (mf::grain_table_for(o.string("data_dir", data_dir()), film, grain, o.string("lut", "").empty() ? nullptr : &lut)) dp.grain = &grain;
     dp.ev_offset = o.number("ev", 0);
@@ -623,6 +643,18 @@ int32_t mfdev_papers(mfdev_job* job, const char* options) {
     const mf::Table lut = mf::film_or_lut_table(mf::table_path(dir, film), o.string("lut", ""), o.string("lut_input", ""),
                                                 (int)o.number("lut_max_size", mf::CUBE_MAX_3D));
     job->info = mf::papers_json(dir, film, lut);
+  });
+}
+
+// ---- colour filters (filter.h) ----
+
+int32_t mfdev_filters(mfdev_job* job, const char* options) {
+  return run(job, [&] {
+    mf::Json o = mf::Json::parse(options && *options ? options : "{}");
+    const std::string dir = o.string("data_dir", data_dir());
+    const mf::Film film = o["film_def"].type == mf::Json::Object ? mf::Film::of(o["film_def"])
+                                                                 : mf::load_film(dir, o.string("film", ""));
+    job->info = mf::filters_json(dir, film);
   });
 }
 

@@ -89,6 +89,7 @@ def _load():
         "mfdev_linear_kelvin": (i32, [ctypes.c_void_p, ch, ch, ctypes.c_double]),
         "mfdev_profile_limits": (ch, []),
         "mfdev_papers": (i32, [ctypes.c_void_p, ch]),
+        "mfdev_filters": (i32, [ctypes.c_void_p, ch]),
         "mfdev_job_cancel": (None, [ctypes.c_void_p]),
         "mfdev_job_result": (ctypes.c_void_p, [ctypes.c_void_p]),
         "mfdev_job_result_size": (ctypes.c_int64, [ctypes.c_void_p]),
@@ -275,7 +276,8 @@ def _demosaic(d):
 
 def linear(path, demosaic="AHD", kelvin=None, cancel=None):
     """The frame as scene-linear sRGB, 1.0 = the camera's white level, cut at this frame's clip
-    (h x w x 3 float32); and what was read ({"clip", "wb", "has_wb", "black", "white"}).
+    (h x w x 3 float32); and what was read ({"clip", "wb", "has_wb", "black", "white", "orientation", "light", "to_light"};
+    the last two are for a colour filter: hand it all on to develop()).
     kelvin: a film's white balance (light of that colour temperature grey) in place of the
     camera's, for other makes' RAWs (Profile.kelvin(film) gives it for a profile)."""
     with _Job(cancel) as j:
@@ -497,6 +499,19 @@ def paper_tones(film, lut=None):
         return j.info()["papers"]
 
 
+# ------------------------------------------------------------------ colour filters
+
+def filters(film):
+    """The colour filters a film can be shot through (data/filters.json, core/src/filter.h), in their order: {"key":
+    what Profile(filter=...) takes, "name": the English one of the EXIF, "number": the Wratten number ("" for wet
+    collodion), "factor"}. Empty for a film that takes none (colour, a slide, one whose sensitivity to colours is not
+    there). film: a films.json entry (dict or Film)."""
+    d = film.d if isinstance(film, Film) else film
+    with _Job() as j:
+        j.check(_lib.mfdev_filters(j.p, _b(json.dumps({"film_def": d, "data_dir": str(DATA)}))), "filters")
+        return j.info()["filters"]
+
+
 # ------------------------------------------------------------------ own profiles
 
 # the ranges of the profile's numbers (core/src/profile.h): {"grain_size": [0.25, 4], ...}
@@ -511,6 +526,7 @@ class Profile(Table):
         film_wb=True                                   the base film's white balance ("kelvin")
         kelvin=K                                       the white balance in K (PROFILE_LIMITS)
         paper=KEY                                      the print on another photographic paper (papers())
+        filter=KEY                                     shot through a colour filter (filters(); "" or "none": none)
     develop() and develop_frame() take it where they take a table. Nothing given: the base film
     exactly. develop(..., linear_image=...) cannot change the white balance: read the frame with
     linear(path, demosaic, kelvin=profile.kelvin(film))."""
@@ -522,7 +538,7 @@ class Profile(Table):
         super().__init__(base.path)
         self.base = base
         for k, v in adjust.items():
-            if k == "paper":
+            if k in ("paper", "filter"):
                 adjust[k] = str(v or "")
                 continue
             if k in Profile.FLAGS:
