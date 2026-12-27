@@ -95,6 +95,11 @@ asks the preview process (`gui_api.py serve`, `{"cmd": "size", "files": [...]}`,
 `{"event": "size", "cr2", "frame": [w, h, border]}`), which asks the core (`../core/README.md`); until it is known
 the caption shows the frame's number alone. A print without its RAW shows its JPEG's own size.
 
+A click on the frame (Enter or Space, when it has the focus) opens it over the whole window: its print, when it has one
+as the film and on the paper chosen, else its preview, made again at 2560 pixels (`gui_api.py preview --large`; the
+easel's stands there until it comes). The wheel or a double click zooms, dragging moves, and Esc, the cross or a click
+beside the picture closes it. A print can be opened from there in another program, as from the frame's menu.
+
 **Developing.** The *pace* (Easy, Steady, Fast: `--speed light | medium | fast`) says how many frames go into the
 tray at once. *Stop after this frame* finishes the frames already in the tray and starts no other frame and no other
 roll (develop.py reads `finish` on its stdin, `--stdin-control`); pressed again, *Stop now* ends at once. With
@@ -466,7 +471,9 @@ node --test tests/*.test.js                  # the new version (offline) and the
 phone share. `tests/test_develop.py` (the roll's EV, the film, the contact sheet, the speed, own LUTs and profiles,
 stopping after the frames in the tray), `tests/test_print_dirs.py` (the prints' folders) and `tests/test_sources.py` (cards, the photos folder, cameras, rolls loaded by hand) work on fake cards
 in a temporary folder with a stand-in for the core that writes small JPEGs; no real RAW is read and no card is
-touched. `.venv` has no pytest of its own: `pip install --target DIR pytest` and `PYTHONPATH=DIR` keep it out of the
+touched. `tests/picture_view.test.js` clicks through the window's page itself in Google Chrome or Chromium without a window
+(`tests/fake_window.js`; `$CHROME` names another one), and is skipped where there is none.
+`.venv` has no pytest of its own: `pip install --target DIR pytest` and `PYTHONPATH=DIR` keep it out of the
 project.
 
 ## License

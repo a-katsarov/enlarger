@@ -395,6 +395,30 @@ def talk(wf, fake, lines, a, b, t):
     assert not t.is_alive()
 
 
+def test_a_newer_request_stops_a_large_one(tmp_path, monkeypatch):
+    a, b = frames(tmp_path, 2)
+    slow = FakeReads(slow={"IMG_0001.CR2": 20})
+    asked = []
+
+    def read(path, kelvin=None, cancel=None, long_edge=gui_api.PREVIEW_W):
+        asked.append((Path(path).name, long_edge))
+        return slow(path, kelvin, cancel)
+
+    monkeypatch.setattr(gui_api, "read_small", read)
+    say = Lines()
+    server = gui_api.PreviewServer(tmp_path / "pv", say, gui_api.PreviewReads(1, 10**9, FakeReads()))
+    server.handle({"cmd": "preview", "id": 1, "groups": [
+        {"files": [a], "args": ["--film", "portra400", "--large"], "film": "portra400", "ev": 0}]})
+    assert wait_for(lambda: asked)
+    assert asked == [("IMG_0001.CR2", gui_api.PREVIEW_LARGE_W)]
+    server.handle({"cmd": "preview", "id": 2, "groups": [
+        {"files": [b], "args": ["--film", "portra400"], "film": "portra400", "ev": 0}]})
+    assert wait_for(lambda: say.done(2), 30)
+    assert say.done(1) == {"event": "done", "id": 1, "cancelled": True} and say.of("IMG_0001.CR2") == []
+    assert slow.cancelled == ["IMG_0001.CR2"]           # the large read itself was stopped
+    assert not server.reads.has(a)
+
+
 # ------------------------------------------------------------------ the picture: a small DNG through the core
 
 def small_dng(path, w=2640, h=1760, orientation=1):
@@ -478,6 +502,26 @@ def test_the_preview_reads_half_the_raw(tmp_path):
     assert full.shape == (2608, 1728, 3) and small.shape == (1296, 859, 3)
     whole = darkroom.shrink(full, 859, 1296)
     assert float(np.abs(small - whole).mean()) < 0.005
+
+
+@pytest.mark.parametrize("orientation, size", [(1, (2560, 1696)), (6, (1696, 2560))])
+def test_a_large_preview_beside_the_small_one(tmp_path, orientation, size):
+    from PIL import Image
+    raw = small_dng(tmp_path / "DSC_0004.DNG", orientation=orientation)
+    say = Lines()
+    server = gui_api.PreviewServer(tmp_path / "pv", say, gui_api.PreviewReads(1, 10**9))
+    args = ["--film", "portra400", "--ev", "0.5"]
+    server.handle({"cmd": "preview", "id": 1, "groups": [
+        {"files": [raw], "args": [*args, *more], "film": "portra400", "ev": 0.5} for more in ([], ["--large"], [])]})
+    assert wait_for(lambda: say.done(1), 60)
+    small, large, again = [o["preview"] for o in say.of("DSC_0004.DNG")]
+    assert large != small and again == small            # each kept under a name of its own
+    with Image.open(large) as im:
+        assert im.size == size                          # 2608 x 1728 shrunk to 2560 on the longer side
+    with Image.open(small) as im:
+        assert max(im.size) == gui_api.PREVIEW_W
+    assert Path(large).name.startswith("pv-")           # main.js takes the old ones away by this name (prunePreviews)
+    assert server.reads.bytes <= gui_api.PREVIEW_FRAME_BYTES    # only the small one's read stays in memory
 
 
 # ------------------------------------------------------------------ the print's size under the easel

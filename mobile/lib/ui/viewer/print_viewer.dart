@@ -14,12 +14,13 @@ import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/icons.dart';
 
-Future<void> openPrints(BuildContext context, List<String> files, {int initial = 0, String? title}) {
+/// [picture]: shown in place of the files' own, for a print not made yet as the frame is shown now (its preview).
+Future<void> openPrints(BuildContext context, List<String> files, {int initial = 0, String? title, Widget? picture}) {
   if (files.isEmpty) return Future.value();
   return Navigator.of(context).push(
     PageRouteBuilder<void>(
       opaque: true,
-      pageBuilder: (_, _, _) => PrintViewer(files: files, initial: initial.clamp(0, files.length - 1), title: title),
+      pageBuilder: (_, _, _) => PrintViewer(files: files, initial: initial.clamp(0, files.length - 1), title: title, picture: picture),
       // the dark ground comes first, the print and its title over it after: the window's header never shows
       // through the title while it fades in
       transitionDuration: const Duration(milliseconds: 260),
@@ -51,7 +52,8 @@ class PrintViewer extends StatefulWidget {
   final List<String> files;
   final int initial;
   final String? title;
-  const PrintViewer({super.key, required this.files, this.initial = 0, this.title});
+  final Widget? picture;
+  const PrintViewer({super.key, required this.files, this.initial = 0, this.title, this.picture});
 
   @override
   State<PrintViewer> createState() => _PrintViewerState();
@@ -83,6 +85,7 @@ class _PrintViewerState extends State<PrintViewer> {
             onPageChanged: (i) => setState(() => _at = i),
             itemBuilder: (context, i) => _ZoomPage(
               file: widget.files[i],
+              picture: widget.picture,
               pages: _pages,
               onZoom: (z) {
                 if (z != _zoomed) setState(() => _zoomed = z);
@@ -148,10 +151,11 @@ class _PrintViewerState extends State<PrintViewer> {
 
 class _ZoomPage extends StatefulWidget {
   final String file;
+  final Widget? picture;
   final PageController pages;
   final ValueChanged<bool> onZoom;
   final VoidCallback onTap;
-  const _ZoomPage({required this.file, required this.pages, required this.onZoom, required this.onTap});
+  const _ZoomPage({required this.file, this.picture, required this.pages, required this.onZoom, required this.onTap});
 
   @override
   State<_ZoomPage> createState() => _ZoomPageState();
@@ -249,14 +253,15 @@ class _ZoomPageState extends State<_ZoomPage> with SingleTickerProviderStateMixi
         minScale: 1,
         maxScale: 10,
         child: SizedBox.expand(
-          child: Image.file(
-            File(widget.file),
-            fit: BoxFit.contain,
-            cacheWidth: cache,
-            filterQuality: FilterQuality.medium,
-            gaplessPlayback: true,
-            errorBuilder: (context, _, _) => Center(child: Text(context.l10n.photoDidNotOpen, style: T.muted)),
-          ),
+          child: widget.picture ??
+              Image.file(
+                File(widget.file),
+                fit: BoxFit.contain,
+                cacheWidth: cache,
+                filterQuality: FilterQuality.medium,
+                gaplessPlayback: true,
+                errorBuilder: (context, _, _) => Center(child: Text(context.l10n.photoDidNotOpen, style: T.muted)),
+              ),
         ),
       ),
     );

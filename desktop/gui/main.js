@@ -513,7 +513,7 @@ app.whenReady().then(() => {
   // another, by the preview process (previewServer); a newer request stops the one still running
   ipcMain.handle('preview', async (_e, { groups }) => {
     if (!Array.isArray(groups)) return false;
-    // each group: { files, film (a stock film's key or 'custom:<id>'), ev, key, filmWb, profile }; its events go back
+    // each group: { files, film (a stock film's key or 'custom:<id>'), ev, key, filmWb, large, profile }; its events go back
     // with film: key (the page's name for this film, its profile's state too), else film
     const ask = [];
     for (const g of groups) {

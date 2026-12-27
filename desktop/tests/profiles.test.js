@@ -70,6 +70,9 @@ test('the preview: a film, a profile kept, one being made, a roll loaded by hand
   assert.deepStrictEqual(prof.previewArgs({ film: 'hp5' }, [KEPT], lutPath), ['--film', 'hp5']);
   assert.deepStrictEqual(prof.previewArgs({ film: 'hp5', filmWb: true }, [KEPT], lutPath), ['--film', 'hp5', '--film-wb']);
   assert.deepStrictEqual(prof.previewArgs({ film: 'hp5@kodak-azo' }, [KEPT], lutPath), ['--film', 'hp5', '--paper', 'kodak-azo']);
+  // to be looked at over the whole window: made large
+  assert.deepStrictEqual(prof.previewArgs({ film: 'hp5@kodak-azo', filmWb: true, large: true }, [KEPT], lutPath),
+    ['--film', 'hp5', '--paper', 'kodak-azo', '--film-wb', '--large']);
   assert.deepStrictEqual(prof.previewArgs({ film: 'custom:' + ID }, [KEPT], lutPath).slice(0, 6),
     ['--film', 'portra400', '--lut', lutPath(LUT), '--lut-input', 'slog3sg3']);
   assert.ok(!prof.previewArgs({ film: 'custom:' + ID }, [KEPT], lutPath).some((a) => a.startsWith('--profile-name')));

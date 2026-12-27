@@ -13,10 +13,11 @@
                                              delete rolls from the card (only rewound or broken ones):
                                              their logs, RAW files, RAW+JPEG JPEGs and the camera's prints
 
-    gui_api.py preview CACHE --film KEY [--ev E] [PROFILE] FILE...
-                                             each frame developed small (PREVIEW_W on its longer side) as the film, with the
-                                             exposure correction (the roll's and the frame's, added up) and, for an
-                                             own profile on the film, its options (develop.py's: --lut FILE
+    gui_api.py preview CACHE --film KEY [--ev E] [--large] [PROFILE] FILE...
+                                             each frame developed small (PREVIEW_W on its longer side; --large:
+                                             PREVIEW_LARGE_W) as the film, with the exposure correction (the
+                                             roll's and the frame's, added up) and, for an own profile on the
+                                             film, its options (develop.py's: --lut FILE
                                              --lut-input FORMAT --grain-size X --grain-amount X --halation X
                                              --softness X --kelvin K --no-grain --film-wb): what the print will
                                              look like; one JSON line each as it is made (a LUT that cannot be read:
@@ -484,7 +485,12 @@ PREVIEW_W = 1296
 PV_READ = "half-long"
 
 
-def preview(cr2, film_key, ev, cache, lut=None, lut_input=None, adjust=None, small=None, cancel=None):
+# the longer side of a preview looked at over the whole window (--large): sharp there on a screen of 2560 pixels, and the
+# most the RAW read at half size gives (5184 / 2 = 2592); beyond it the RAW is read whole, which takes three times as long
+PREVIEW_LARGE_W = 2560
+
+
+def preview(cr2, film_key, ev, cache, lut=None, lut_input=None, adjust=None, small=None, cancel=None, large=False):
     """A small print of cr2 as film_key, ev stops brighter or darker; with lut (a .cube file, read as
     lut_input) in place of the film's colour table, and adjust, an own profile's changes to the film
     (darkroom.Profile's keys: develop.profile_adjust). Kept in cache (pv-*.jpg), so it is made once.
@@ -492,7 +498,8 @@ def preview(cr2, film_key, ev, cache, lut=None, lut_input=None, adjust=None, sma
     server's frames kept in memory, PreviewReads.get), else it is read here (darkroom.preview_linear, at
     half size, as the phone reads it); kelvin is the white balance it is read at: the camera's (None), or
     the profile's (its kelvin, or the film's with film_wb). cancel (darkroom.Cancel) stops it: it raises
-    darkroom.Cancelled."""
+    darkroom.Cancelled. large: PREVIEW_LARGE_W on its longer side; its RAW is read here and not kept in memory
+    (four times the small one's), only the preview is kept."""
     from PIL import Image
 
     cache = Path(cache)
@@ -508,10 +515,10 @@ def preview(cr2, film_key, ev, cache, lut=None, lut_input=None, adjust=None, sma
         table = darkroom.Profile(table, **adjust)
         lut_tag += "-p" + hashlib.sha1(json.dumps(adjust, sort_keys=True).encode()).hexdigest()[:10]
     kelvin = table.kelvin(film) if isinstance(table, darkroom.Profile) else None
-    out = cache / f"pv-{key}-{film_key}{lut_tag}-{ev:+.2f}.jpg"
+    out = cache / f"pv-{key}-{film_key}{lut_tag}{'-large' if large else ''}-{ev:+.2f}.jpg"
     if out.exists():
         return out
-    lin, info = (small or read_small)(str(cr2), kelvin, cancel)
+    lin, info = read_small(str(cr2), kelvin, cancel, PREVIEW_LARGE_W) if large else (small or read_small)(str(cr2), kelvin, cancel)
     rgb, _ = darkroom.develop(str(cr2), darkroom.Film.of(film), table, ev_offset=ev, linear_image=(lin, info),
                               cancel=cancel)
     tmp = out.with_suffix(".part")
@@ -520,10 +527,10 @@ def preview(cr2, film_key, ev, cache, lut=None, lut_input=None, adjust=None, sma
     return out
 
 
-def read_small(path, kelvin=None, cancel=None):
+def read_small(path, kelvin=None, cancel=None, long_edge=PREVIEW_W):
     """The RAW read small for its preview, in the core (darkroom.preview_linear, PREVIEW_W on its longer side, as
     the phone reads it): (lin, info)."""
-    return darkroom.preview_linear(path, PREVIEW_W, kelvin, cancel)
+    return darkroom.preview_linear(path, long_edge, kelvin, cancel)
 
 
 def preview_kelvin(film_key, adjust):
@@ -539,6 +546,7 @@ def add_preview_args(ap):
     """The film, the exposure and the own profile of a preview (gui_api.py preview, and each group of serve's)."""
     ap.add_argument("--film", required=True)
     ap.add_argument("--ev", type=float, default=0.0)
+    ap.add_argument("--large", action="store_true", help=f"{PREVIEW_LARGE_W} pixels on its longer side, not {PREVIEW_W}")
     develop.add_profile_args(ap)
 
 
@@ -554,6 +562,8 @@ def preview_lines(files, a, ap, cache, say, small=None, cancel=None):
         except develop.CubeError as e:         # the LUT went bad since it was added: the film's own colours
             lut_error, a.lut = e.json(), None
     served = {"small": small, "cancel": cancel} if small or cancel else {}
+    if a.large:
+        served["large"] = True
     for p in files:
         if cancel is not None and cancel.cancelled:
             return

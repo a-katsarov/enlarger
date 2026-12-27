@@ -126,8 +126,19 @@ class PreviewThumb extends StatefulWidget {
   /// While the print is being made: a turning spinner over the old picture, or (false) a still label in
   /// the corner (the enlarger's big frame: nothing turns for as long as a print takes).
   final bool spinner;
+
+  /// [BoxFit.contain]: the whole frame, full screen, decoded at its own size to be zoomed into.
+  final BoxFit fit;
   const PreviewThumb(
-      {super.key, required this.frame, required this.film, required this.ev, this.paper, this.size = 480, this.first = false, this.spinner = true});
+      {super.key,
+      required this.frame,
+      required this.film,
+      required this.ev,
+      this.paper,
+      this.size = 480,
+      this.first = false,
+      this.spinner = true,
+      this.fit = BoxFit.cover});
 
   /// The loader's key of a preview.
   static String keyFor(Frame frame, String film, double ev, int size, {String? paper}) =>
@@ -205,16 +216,16 @@ class _PreviewThumbState extends State<PreviewThumb> {
   @override
   Widget build(BuildContext context) {
     final b = _failed ? null : _bytes;
-    final thumb = PrintThumb(widget.frame.read, size: widget.size);
+    final thumb = PrintThumb(widget.frame.read, size: widget.size, fit: widget.fit);
     Widget pic = b == null
         ? thumb
         : LayoutBuilder(builder: (context, c) {
             final w = c.maxWidth.isFinite ? (c.maxWidth * MediaQuery.devicePixelRatioOf(context)).round() : 0;
             return Image.memory(b,
-                fit: BoxFit.cover,
+                fit: widget.fit,
                 width: double.infinity,
                 height: double.infinity,
-                cacheWidth: w > 0 ? w : null,
+                cacheWidth: w > 0 && widget.fit == BoxFit.cover ? w : null,
                 gaplessPlayback: true,
                 filterQuality: FilterQuality.medium,
                 errorBuilder: (_, _, _) => thumb);

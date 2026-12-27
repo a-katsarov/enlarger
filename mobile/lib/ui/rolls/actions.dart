@@ -12,6 +12,7 @@ import '../../domain/models.dart';
 import '../dialogs/modal.dart';
 import '../format.dart';
 import '../l10n.dart';
+import '../media/thumb.dart';
 import '../theme.dart';
 import '../ui_state.dart';
 import '../viewer/print_viewer.dart';
@@ -49,7 +50,7 @@ class RollActions {
   /// A frame's menu (app.js contextMenu on a frame).
   List<MenuAction> frameMenu(Roll r, Frame f) => [
         if (f.developed && _c.selection.canDevelop(r)) MenuAction(_l.developAgain, () => developAgain(r, [f.name])),
-        if (f.developed) MenuAction(_l.showPhoto, () => showPrint(r, f)),
+        if ((f.developed ? () => showPrint(r, f) : opens(r, f)) case final open?) MenuAction(_l.showPhoto, open),
       ];
 
   Future<void> showFrameMenu(Roll r, Frame f, {Offset? at}) =>
@@ -77,6 +78,29 @@ class RollActions {
   }
 
   // ---------------------------------------------------------------- pictures
+
+  /// What opens [f] full screen as the enlarger shows it: its print as the film and on the paper chosen for [r] now, else
+  /// the preview shown in its place. Null when it has neither. A print does not say its exposure (app.js viewOf). A
+  /// correction of the frame's own is used up as it is developed, so one there now came after the print; the whole
+  /// roll's stays after developing and says nothing.
+  VoidCallback? opens(Roll r, Frame f) {
+    final film = filmOf(r), s = _c.selection;
+    if (f.usable && film != null && s.canDevelop(r) && (s.frameEv(r, f.name) != 0 || !r.hasOwnPrint(f))) {
+      return () => showPreview(r, f, film);
+    }
+    return f.developed ? () => showPrint(r, f) : null;
+  }
+
+  void showPreview(Roll r, Frame f, Film film) => openPrints(context, [f.jpgPath],
+      title: _l.roll(r.label),
+      picture: PreviewThumb(
+          frame: f,
+          film: film.key,
+          ev: _c.selection.totalEv(r, f.name),
+          paper: _c.otherPaperOf(r)?.key,
+          size: EnlargerController.previewLongEdge,
+          first: true,
+          fit: BoxFit.contain));
 
   void showPrint(Roll r, Frame f) {
     final prints = r.frames.where((x) => x.developed).toList();

@@ -17,7 +17,7 @@ contextBridge.exposeInMainWorld('dr', {
   cameraDiag: () => ipcRenderer.invoke('camera-diag'),
   loadRoll: (source, { film, files } = {}) => ipcRenderer.invoke('load-roll', { source, film, files }),
   unloadRoll: (source, id) => ipcRenderer.invoke('unload-roll', { source, id }),
-  // [{ files, film, ev, key, filmWb, profile }]: film a stock film's key or 'custom:<id>'; profile one not kept yet
+  // [{ files, film, ev, key, filmWb, large, profile }]: film a stock film's key or 'custom:<id>'; profile one not kept yet
   preview: (groups) => ipcRenderer.invoke('preview', { groups }),
   // the roll in the enlarger read small in the background: { files, focus, film, filmWb } ({ files: [] } stops it)
   prefetch: (g) => ipcRenderer.invoke('prefetch', g),

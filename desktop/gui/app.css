@@ -306,7 +306,11 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 }
 .easel .ruler { position: absolute; left: 22px; right: 22px; top: 6px; height: 8px; background: repeating-linear-gradient(90deg, #9C8F8B 0 1px, transparent 1px 10px); }
 .easel .sheet { position: relative; aspect-ratio: 3 / 2; background: #1A1413; overflow: hidden; }
-.easel .sheet[data-open] { cursor: zoom-in; }
+.easel .sheet[data-act] { cursor: zoom-in; }
+/* that a click opens it large: a quiet sign in the picture's own corner (--r: its shape), under the pointer and with the focus */
+.easel .sign { position: absolute; right: calc(max(0px, 50% - 50% * var(--r, 1.5) / 1.5) + 8px); bottom: calc(max(0px, 50% - 50% * 1.5 / var(--r, 1.5)) + 8px);
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: rgba(10, 5, 5, .78); color: var(--ink); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.easel .sheet:hover .sign, .easel .sheet:focus-visible .sign { opacity: 1; }
 .easel .sheet img { width: 100%; height: 100%; object-fit: contain; display: block; transition: opacity .25s, filter .25s; }
 .easel-cap { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font: 400 10px var(--mono); color: #D9CBC7; text-transform: uppercase; }
 .easel-note { max-width: 460px; text-align: center; color: var(--muted); }
@@ -470,6 +474,27 @@ select { height: 40px; border-radius: 12px; border: 1px solid var(--line3); back
 .ur-file { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .ur-file input { accent-color: var(--accent); }
 .ur-file small { margin-left: auto; color: var(--faint); font-size: 11px; }
+
+/* the picture on the easel over the whole window: a dialog of the window's size, near black, its words along the top */
+.dlg.view { width: 100vw; height: 100vh; max-height: none; border: 0; border-radius: 0; padding: 0; gap: 0; background: var(--bg); box-shadow: none; overflow: hidden; user-select: none; }
+.view:focus { outline: none; }
+.view .dlg-head { flex: none; height: 56px; padding: 0 24px; position: relative; z-index: 2; background: #0F0807; }
+.view .dlg-head > div:first-child { min-width: 0; }
+.view h2 { font-size: 18px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.view .x { width: 40px; height: 40px; }
+.view-side { flex: none; display: flex; align-items: center; gap: 16px; }
+/* while the sharp one comes: the easel's spinner, small, beside its word; said only when it takes a moment */
+.view-wait { position: relative; padding-left: 26px; font: 400 12px var(--mono); color: var(--muted); animation: fadein .2s .3s backwards; }
+.view-wait .pv-spin { display: block; left: 8px; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-width: 2px; box-shadow: none; }
+.view-stage { position: relative; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; overflow: hidden; }
+.view-ground { position: absolute; inset: 0; }
+.view-pic { position: relative; width: min(100cqw - 48px, (100cqh - 48px) * var(--r, 1.5)); aspect-ratio: var(--r, 1.5); background: #1A1413; cursor: zoom-in; }
+.view-pic.zoomed { cursor: grab; }
+.view-pic.held { cursor: grabbing; }
+.view-pic.ease { transition: transform .22s ease-out; }
+.view-pic img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.view-pic .big { opacity: 0; transition: opacity .25s; }
+.view.sharp .view-pic .big { opacity: 1; }
 
 /* the film picker */
 .film-dlg { width: min(940px, calc(100vw - 48px)); height: min(760px, calc(100vh - 40px)); padding: 24px 28px; gap: 16px; overflow: hidden; }

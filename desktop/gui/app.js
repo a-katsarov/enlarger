@@ -416,6 +416,8 @@ window.dr.onPreview((d) => {
     if (d.preview) im.src = S.pv[k];
     const w = im.closest('.waiting');
     if (w) w.classList.remove('waiting');
+    // the large one did not come out (pictureView): the small one stays; a bare code of ours says nothing more
+    if (d.error && im.classList.contains('big')) toast(t('view.failed', { why: /^[a-z_]+$/.test(d.error) ? '' : lastLine(d.error) }), 6000);
   }
 });
 let pvTimer = null;
@@ -424,7 +426,8 @@ function requestPreviews() {
   pvTimer = setTimeout(() => {
     // the frame on the easel first, then the others of its roll; one run per film and exposure
     const r = curRoll();
-    if (!r || !canDevelop(r) || S.screen !== 'enlarger') return;
+    // while the picture is open large nothing else is asked for: it would stop the large one (closeView asks again)
+    if (!r || !canDevelop(r) || S.screen !== 'enlarger' || viewOpen()) return;
     const film = devKey(rollFilmKey(r), rollPaper(r)), key = pvName(r);
     const fs = usable(r).filter((f) => showPv(r, f) && !S.pv[pvKeyOf(r, f)]);
     fs.sort((a, b) => isFocus(r, b.name) - isFocus(r, a.name));
@@ -1004,8 +1007,9 @@ function easel(r) {
     img = `<img data-pv="${esc(k)}" data-thumb="${esc(fr.cr2)}" src="${u || S.pvLast[fr.cr2] || S.thumbs[fr.cr2] || ''}" alt="">`;
   }
   wantSize(r, fr);
+  const opens = viewOf(r, fr);
   return `<div class="easel"><div class="ruler" aria-hidden="true"></div>
-    <div class="sheet ${waiting ? 'waiting' : ''}" ${r.rawless || fr.developed ? `data-open="${esc(fr.jpg)}" title="${t('easel.openTitle')}"` : ''}>${img}<i class="pv-spin"></i></div>
+    <div class="sheet ${waiting ? 'waiting' : ''}" ${opens ? `data-act="view" role="button" tabindex="0" title="${t('easel.openTitle')}" aria-label="${t('easel.openLabel', { no: fr.no })}"` : ''}>${img}<i class="pv-spin"></i>${opens ? `<span class="sign">${ico('search')}</span>` : ''}</div>
     <div class="easel-cap">${esc(easelCap(r, fr))}</div></div>`;
 }
 
@@ -1036,10 +1040,14 @@ window.dr.onFrameSize((d) => {
   sizeAsked.delete(d.cr2);
   drawEaselCap();
 });
-// a print on the easel without its RAW: its size once it has loaded (load does not bubble: caught on the way down)
+// a picture on the easel once it has loaded (load does not bubble: caught on the way down): its shape, for the sign in
+// its corner; and of a print without its RAW its size
 document.addEventListener('load', (e) => {
   const im = e.target;
-  if (!(im instanceof HTMLImageElement) || !im.dataset.print || !im.naturalWidth) return;
+  if (!(im instanceof HTMLImageElement) || !im.naturalWidth) return;
+  const sheet = im.closest('.easel .sheet');
+  if (sheet) sheet.style.setProperty('--r', im.naturalWidth / im.naturalHeight);
+  if (!im.dataset.print) return;
   S.jpgSize[im.dataset.print] = [im.naturalWidth, im.naturalHeight];
   drawEaselCap();
 }, true);
@@ -1685,13 +1693,14 @@ function rollMenu(r) {
 }
 
 function frameMenu(r, fr) {
-  const items = [];
+  const items = [], from = document.activeElement;      // before the menu takes it
   if (canDevelop(r) && fr.state === 'ok') {
     const on = selOf(r).has(fr.name);
     items.push([on ? t('frame.unselect') : t('frame.select'), '', () => toggleFrame(r, fr.name)]);
     if (fr.developed) items.push([t('developAgain'), t('menu.againFrameSub'), () => redo(r, [fr.name])]);
     if (frameEv(r, fr.name)) items.push([t('menu.evReset'), t('menu.evResetSub', { ev: evText(frameEv(r, fr.name)) }), () => { setFrameEv(r, fr.name, 0); afterEv(r, [fr.name]); }]);
   }
+  if (viewOf(r, fr) === 'preview') items.push([t('menu.openPreview'), viewAs(r), () => pictureView(r, fr, from)]);
   if (fr.developed) {
     items.push([t('menu.openPhoto'), base(fr.jpg), () => window.dr.openPath(fr.jpg)]);
     items.push([t('menu.showPhoto'), t('menu.showPhotoSub'), () => window.dr.showItem(fr.jpg)]);
@@ -1732,7 +1741,14 @@ function contextMenu(e) {
   showMenu(items, e.clientX, e.clientY);
 }
 
-document.addEventListener('mousedown', (e) => { if (!e.target.closest('#ctx') && !e.target.closest('[data-act="roll-more"]')) closeMenu(); });
+let menuShut = false;                   // the click under way closed a menu: on the easel's picture it does only that
+document.addEventListener('mousedown', (e) => {
+  menuShut = !!$('#ctx');
+  if (!e.target.closest('#ctx') && !e.target.closest('[data-act="roll-more"]')) closeMenu();
+  // the easel's picture has the focus from Tab alone: pressed with the mouse it is as any place on the page that is no
+  // button, nothing has the focus after it, so Space goes on choosing the frame
+  if (e.target.closest('.easel .sheet')) { e.preventDefault(); document.activeElement.blur(); }
+});
 window.addEventListener('blur', closeMenu);
 document.addEventListener('scroll', (e) => { if (!(e.target.closest && e.target.closest('#ctx'))) closeMenu(); }, true);
 
@@ -2495,14 +2511,130 @@ function litScreen() {
   };
 }
 
+// ------------------------------------------------------------------ the picture on the easel, over the whole window
+//
+// One click on it (or Enter) opens it large inside Enlarger: its print when it has one as the film and on the paper
+// chosen and at its exposure (viewOf), else its preview. What the easel shows stands there at once. A print's place is
+// taken by the file itself, decoded off the page's thread, so it is sharp at any zoom; a preview is made again, large
+// (gui_api.PREVIEW_LARGE_W). A print can be opened from there in the system's own program.
+
+const VIEW_ZOOM = 3, VIEW_MAX = 10;      // a double click, and the most the wheel gives: as on the phone (print_viewer.dart)
+
+// what a frame opens as: 'print', 'preview', or '' when it has neither (a film this version does not know). A print does
+// not say its exposure. A correction of the frame's own is used up as it is developed, so one there now came after the
+// print; the whole roll's stays after developing and says nothing
+function viewOf(r, fr) {
+  if (!r.rawless && rollFilm(r) && fr.state === 'ok' && (frameEv(r, fr.name) || !(r.prints ? fr.mine : fr.developed))) return 'preview';
+  return fr.developed ? 'print' : '';
+}
+// the film and the paper it is shown as; a roll with only its prints says only its film
+const viewAs = (r) => (r.rawless ? rollLike(r)
+  : [likeFilm(rollFilm(r)), paperOf(r) ? t('st.onPaper', { paper: paperOf(r).name }) : ''].filter(Boolean).join(' '));
+const viewOpen = () => !!$('#modal-root .view');
+let viewFrom = null;                    // what had the focus before it opened, and has it again after: closeView
+
+function pictureView(r, fr, from = document.activeElement) {
+  viewFrom = from;
+  const print = viewOf(r, fr) === 'print', can = canDevelop(r);
+  const small = can ? pvKeyOf(r, fr) : '', big = print ? '' : `${pvName(r)}#large`, bigKey = big && pvKey(fr.cr2, totalEv(r, fr.name), big);
+  const size = r.rawless ? S.jpgSize[fr.jpg] : S.frameSize[fr.cr2], thumb = imgPath(r, fr);
+  const title = [t(print ? 'view.print' : 'view.preview'), viewAs(r)].filter(Boolean).join(' · ');
+  const m = modal(`<div class="dlg-head"><div><div class="kicker">${esc([rollName(r.number), t('frame.no', { no: fr.no })].join(' · '))}</div><h2>${esc(title)}</h2></div>
+      <div class="view-side">${S.pv[bigKey] ? '' : `<span class="view-wait" role="status"><i class="pv-spin"></i>${t(print ? 'view.waitPrint' : 'view.wait')}</span>`}
+        ${print ? `<button class="btn ghost small" data-outside title="${esc(base(fr.jpg))}">${t('view.outside')}</button>` : ''}
+        <button class="x" data-x aria-label="${t('close')}" title="${t('close')}">${ico('x')}</button></div></div>
+    <div class="view-stage"><div class="view-ground" data-x></div>
+      <div class="view-pic ${print || S.pv[small] || S.pv[bigKey] ? '' : 'waiting'}" style="--r:${size ? size[0] / size[1] : 1.5}">
+        <img class="small" data-pv="${esc(small)}" data-thumb="${esc(thumb)}" src="${S.pv[small] || S.pvLast[fr.cr2] || S.thumbs[thumb] || ''}" alt="" draggable="false">
+        <img class="big" data-pv="${esc(bigKey)}" ${S.pv[bigKey] ? `src="${S.pv[bigKey]}"` : ''} alt="" draggable="false"><i class="pv-spin"></i></div></div>`, 'view');
+  const dlg = $('.dlg', m.root), stage = $('.view-stage', dlg), box = $('.view-pic', dlg), smallIm = $('.small', dlg), bigIm = $('.big', dlg);
+  onlyFirstClick();
+  dlg.setAttribute('aria-label', title);
+  dlg.tabIndex = -1;
+  dlg.focus({ preventScroll: true });
+
+  // z: how many times the size that fits; x, y: how far its middle is from the stage's
+  let z = 1, x = 0, y = 0;
+  const place = (ease = false) => {
+    const over = (a, b) => Math.max(0, (a * z - b) / 2), ox = over(box.offsetWidth, stage.clientWidth), oy = over(box.offsetHeight, stage.clientHeight);
+    x = Math.max(-ox, Math.min(ox, x));
+    y = Math.max(-oy, Math.min(oy, y));
+    box.classList.toggle('ease', ease);
+    box.classList.toggle('zoomed', z > 1.01);
+    box.style.transform = z > 1.001 ? `translate(${x}px, ${y}px) scale(${z})` : '';
+  };
+  const zoomTo = (to, e, ease) => {        // the point under the pointer stays under it
+    const s = stage.getBoundingClientRect(), px = e.clientX - s.left - s.width / 2, py = e.clientY - s.top - s.height / 2, k = to / z;
+    x = px - (px - x) * k;
+    y = py - (py - y) * k;
+    z = to;
+    place(ease);
+  };
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoomTo(Math.max(1, Math.min(VIEW_MAX, z * 1.2 ** (-e.deltaY / 100))), e, false);
+  }, { passive: false });
+  box.ondblclick = (e) => zoomTo(z > 1.01 ? 1 : VIEW_ZOOM, e, true);
+  box.onpointerdown = (e) => {
+    if (e.button || z <= 1.01) return;
+    const from = [e.clientX - x, e.clientY - y];
+    box.setPointerCapture(e.pointerId);    // let go over the ground it does not close
+    box.classList.add('held');
+    box.onpointermove = (v) => { x = v.clientX - from[0]; y = v.clientY - from[1]; place(); };
+    box.onpointerup = box.onpointercancel = () => { box.onpointermove = null; box.classList.remove('held'); };
+  };
+  new ResizeObserver(() => { if (stage.isConnected) place(); }).observe(stage);
+
+  // the shape is the frame's; a print has its film border as well
+  const shape = (im) => { box.style.setProperty('--r', im.naturalWidth / im.naturalHeight); place(); };
+  const waited = () => { const w = $('.view-wait', dlg); if (w) w.remove(); };
+  const sharp = () => { dlg.classList.add('sharp'); waited(); };
+  if (!size) smallIm.onload = () => { if (!dlg.classList.contains('sharp')) shape(smallIm); };
+  if (print) {
+    // the time: a print developed again in its place is another picture under the same name
+    bigIm.src = `${pic(fr.jpg)}?${Date.now()}`;
+    bigIm.decode().then(() => { shape(bigIm); sharp(); }, () => { waited(); if (dlg.isConnected) toast(t('view.noPrint'), 6000); });
+  } else {
+    bigIm.onload = sharp;
+    pvOnlyShown.add(bigKey);
+    const g = { film: devKey(rollFilmKey(r), rollPaper(r)), ev: totalEv(r, fr.name), files: [fr.cr2], filmWb: !!r.manual };
+    const ask = [...(S.pv[small] ? [] : [{ ...g, key: pvName(r) }]), ...(S.pv[bigKey] ? [] : [{ ...g, key: big, large: true }])];
+    clearTimeout(pvTimer);
+    if (ask.length) Promise.resolve(window.dr.preview(ask)).then(waited, waited);
+  }
+
+  m.root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-outside]')) window.dr.openPath(fr.jpg);
+    else if (e.target.closest('[data-x]')) { onlyFirstClick(); closeView(); }
+  });
+  m.root.addEventListener('keydown', (e) => {      // Tab stays among its buttons: the window under it is not seen
+    if (e.key !== 'Tab') return;
+    const bs = $$('button', dlg), i = bs.indexOf(document.activeElement);
+    bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus();
+    e.preventDefault();
+  });
+}
+
+function closeView() {
+  $('#modal-root').innerHTML = '';
+  requestPreviews();
+  // the easel may have been drawn again meanwhile
+  const el = viewFrom.matches('.easel .sheet') ? $('.easel .sheet[data-act="view"]') : viewFrom;
+  if (el) el.focus({ preventScroll: true });
+}
+
+// the click that opened or closed the picture may be the first of a double click, made by habit: the rest of it does
+// nothing to what is under the pointer now. The next click by itself ends this
+function onlyFirstClick() {
+  const each = (f) => ['click', 'dblclick'].forEach((k) => window[f](k, stop, true));
+  const stop = (e) => { if (e.detail > 1) e.stopPropagation(); else each('removeEventListener'); };
+  each('addEventListener');
+}
+
 // ------------------------------------------------------------------ the clicks
 
 function bindCommon() {
   app.oncontextmenu = contextMenu;
-  app.ondblclick = (e) => {
-    const sh = e.target.closest('.sheet[data-open]');
-    if (sh) window.dr.openPath(sh.dataset.open);
-  };
   app.oninput = (e) => {
     const k = e.target.dataset && e.target.dataset.set;
     if (k !== 'quality') return;
@@ -2517,6 +2649,11 @@ function bindCommon() {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('roll-row')) {
       e.preventDefault();
       setCur(e.target.dataset.roll);
+    }
+    // and so is the picture on the easel (a key held down does not open it again as it closes)
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.act === 'view') {
+      e.preventDefault();
+      if (!e.repeat) pictureView(curRoll(), focusFrame(curRoll()));
     }
   };
   app.onclick = async (e) => {
@@ -2573,6 +2710,7 @@ function bindCommon() {
         if (e.target.closest('.tick-hit')) break;
         if (r) setFocus({ roll: rid(r), name: b.dataset.name });
         break;
+      case 'view': if (r && focusFrame(r) && !menuShut) pictureView(r, focusFrame(r)); break;
       case 'toggle-frame': if (r) toggleFrame(r, b.closest('.sf').dataset.name); break;
       case 'sel-frames': {
         if (!r) break;
@@ -2626,10 +2764,12 @@ function bindCommon() {
 }
 
 // the keyboard: ←/→ the frames of the roll, ↑/↓ the rolls, + and − the frame's exposure, 0 back to none, Space
-// chooses the frame; Esc closes what is open, and leaves the source chooser for the source open
+// chooses the frame (on the picture with the focus it opens it large, as Enter does); Esc closes what is open, and
+// leaves the source chooser for the source open
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if ($('#ctx')) { closeMenu(); return; }
+    if (viewOpen()) { closeView(); return; }
     if ($('#modal-root').innerHTML) { $('#modal-root').innerHTML = ''; requestPreviews(); return; }
     if (S.screen === 'source') { leaveSource(); return; }
   }

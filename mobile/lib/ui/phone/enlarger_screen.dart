@@ -250,7 +250,7 @@ class EnlargerFrame extends StatelessWidget {
           if (vx < -150) step(1);
           if (vx > 150) step(-1);
         },
-        onTap: f != null && f.developed ? () => a.showPrint(r, f) : null,
+        onTap: f == null ? null : a.opens(r, f),
         onLongPressStart: f != null && f.usable ? (d) => a.showFrameMenu(r, f, at: d.globalPosition) : null,
         child: Semantics(
           label: f == null ? null : [l.frameNo('${f.no}'), if (f.developed) l.frameDeveloped].join(', '),
