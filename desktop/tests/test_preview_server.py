@@ -7,6 +7,7 @@ small DNG written here through the core."""
 import io
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -331,6 +332,48 @@ def test_a_newer_request_stops_the_one_before(tmp_path):
     assert wait_for(lambda: server.reads.has(a))        # its frame half read was read to the end and kept
 
 
+def test_what_the_newer_request_asks_for_too_is_finished(tmp_path, monkeypatch):
+    """One goes down a list of filters while the next previews are being made: the one under way is not begun again."""
+    a, b = frames(tmp_path, 2)
+    made, real = [], gui_api.preview
+
+    def preview(cr2, *args, **kw):
+        made.append((Path(cr2).name, kw["cancel"]))
+        time.sleep(0.3)
+        return real(cr2, *args, **kw)
+
+    def until_cancelled(cr2, *args, cancel, **kw):
+        made.append((Path(cr2).name, cancel))
+        if wait_for(lambda: cancel.cancelled, 8):
+            raise darkroom.Cancelled("stopped")
+        return tmp_path / "x.jpg"
+    monkeypatch.setattr(gui_api, "preview", preview)
+    say = Lines()
+    server = gui_api.PreviewServer(tmp_path / "pv", say, gui_api.PreviewReads(1, 10**9, FakeReads()))
+    g = lambda f, ev: {"files": [f], "args": ["--film", "hp5", "--ev", ev], "film": f"hp5 {ev}"}  # noqa: E731
+    server.handle({"cmd": "preview", "id": 1, "groups": [g(a, "0"), g(b, "0")]})
+    assert wait_for(lambda: made)
+    server.handle({"cmd": "preview", "id": 2, "groups": [g(a, "1"), g(a, "0")]})
+    assert wait_for(lambda: say.done(2), 30)
+    assert say.done(1) == {"event": "done", "id": 1, "cancelled": True} and not made[0][1].cancelled
+    assert [o["film"] for o in say.of("IMG_0001.CR2")] == ["hp5 0", "hp5 1", "hp5 0"] and say.of("IMG_0002.CR2") == []
+    # and what the next one does not ask for is stopped, whichever request it was begun for
+    monkeypatch.setattr(gui_api, "preview", until_cancelled)
+    made.clear()
+    server.handle({"cmd": "preview", "id": 11, "groups": [g(a, "2")]})
+    assert wait_for(lambda: made)
+    server.handle({"cmd": "preview", "id": 12, "groups": [g(a, "1"), g(a, "2")]})
+    assert not made[0][1].cancelled
+    server.handle({"cmd": "preview", "id": 13, "groups": []})
+    assert wait_for(lambda: say.done(13), 5) and made[0][1].cancelled and len(made) == 1
+    monkeypatch.setattr(gui_api, "preview", preview)
+    server.handle({"cmd": "preview", "id": 3, "groups": [g(b, "0")]})
+    assert wait_for(lambda: made[-1][0] == "IMG_0002.CR2")
+    server.handle({"cmd": "preview", "id": 4, "groups": [g(b, "1")]})
+    assert wait_for(lambda: say.done(4), 30)
+    assert made[-2][1].cancelled and [o["film"] for o in say.of("IMG_0002.CR2")] == ["hp5 1"]
+
+
 def test_develop_cancelled_through_the_core(tmp_path):
     lin = np.full((64, 96, 3), 0.18, np.float32)
     info = {"clip": 1.0, "wb": (2.0, 1.0, 1.5), "has_wb": True, "black": 0.0, "white": 16383.0}
@@ -525,6 +568,24 @@ def test_a_large_preview_beside_the_small_one(tmp_path, orientation, size):
         assert max(im.size) == gui_api.PREVIEW_W
     assert Path(large).name.startswith("pv-")           # main.js takes the old ones away by this name (prunePreviews)
     assert server.reads.bytes <= gui_api.PREVIEW_FRAME_BYTES    # only the small one's read stays in memory
+
+
+def test_a_preview_through_a_filter_is_kept_apart(tmp_path):
+    """Through a filter the picture is another and has a file of its own; without one its name is what it was. The frame
+    is read once for them all, and what the core said of its light comes back to it whole."""
+    raw, pv = small_dng(tmp_path / "IMG_1.CR2"), tmp_path / "pv"
+    reads, given = [], []
+
+    def small(path, kelvin, cancel):
+        if not reads:
+            reads.append(gui_api.read_small(path, kelvin, cancel))
+        given.append(reads[0][1])
+        return reads[0]
+    made = {k: gui_api.preview(raw, "hp5", 0, pv, adjust={"filter": k} if k else None, small=small) for k in ("", "8", "25")}
+    assert len({p.name for p in made.values()}) == 3 and re.fullmatch(r"pv-[0-9a-f]{20}-hp5-\+0\.00\.jpg", made[""].name)
+    assert len({p.read_bytes() for p in made.values()}) == 3
+    assert {"clip", "wb", "light", "to_light"} <= set(given[0])
+    assert gui_api.preview(raw, "hp5", 0, pv, adjust={"filter": "25"}) == made["25"]
 
 
 @pytest.mark.parametrize("orientation", [1, 6])

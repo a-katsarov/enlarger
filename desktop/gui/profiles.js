@@ -13,8 +13,9 @@
 // <lut.id>.cube. The page names a profile 'custom:<id>' wherever it names a film; develop.py and gui_api.py preview
 // get its base as --film and the rest as their options (profileArgs, develop.add_profile_args).
 //
-// A print on another paper than the film's usual one (core/data/papers.json) is named after the film with an @:
-// 'hp5@kodak-ektalure', 'custom:<id>@kodak-ektalure', and '@kodak-ektalure' for the roll's own film (onPaper, splitPaper).
+// What a frame is shot through and printed on comes after the film: a filter (core/data/filters.json) after a ~, another
+// paper than the film's usual one (core/data/papers.json) after an @: 'hp5~25@kodak-ektalure', 'custom:<id>@kodak-ektalure',
+// and '~25' or '@kodak-ektalure' for the roll's own film (splitLook).
 'use strict';
 
 const LUT_INPUTS = ['logc3', 'slog3', 'slog3sg3', 'cineon', 'rec709', 'srgb', 'linear'];   // darkroom.LUT_INPUTS
@@ -54,14 +55,22 @@ function validProfiles(list) {
     && (!p.lut || (HEX16.test(p.lut.id) && LUT_INPUTS.includes(p.lut.input))));
 }
 
-// what a roll is developed as: { film: a stock film's key, 'custom:<id>' or '', paper: a key of papers.json or '' }
-function splitPaper(key) {
-  const s = String(key || ''), i = s.indexOf('@');
-  return i < 0 ? { film: s, paper: '' } : { film: s.slice(0, i), paper: s.slice(i + 1) };
+// what a roll is developed as: { film: a stock film's key, 'custom:<id>' or '', filter: a key of filters.json or '',
+// paper: a key of papers.json or '' }
+function splitLook(key) {
+  const [, film, filter, paper] = /^([^~@]*)(?:~([^@]*))?(?:@(.*))?$/s.exec(String(key || ''));
+  return { film, filter: filter || '', paper: paper || '' };
+}
+
+// a filter and a paper as develop.py takes them for one frame (--frame-look NAME=FILTER:PAPER), or null when one of
+// them cannot be a key
+const KEY = /^[a-z0-9-]{0,60}$/;
+function lookArg({ filter = '', paper = '' } = {}) {
+  return KEY.test(filter) && KEY.test(paper) ? `${filter}:${paper}` : null;
 }
 
 function profileOf(key, list) {
-  const { film } = splitPaper(key);
+  const { film } = splitLook(key);
   return film.startsWith(CUSTOM) ? list.find((p) => p.id === film.slice(CUSTOM.length)) || null : null;
 }
 
@@ -77,12 +86,12 @@ function profileArgs(p, lutFile) {
 }
 
 // --film and the rest for a film key: a stock film's key as it is, a profile's base and options (name: and its
-// name, for the contact sheet), and the paper after an @; [] for none (the roll's own film); null for a profile no
-// longer kept or a paper's key that cannot be one
+// name, for the contact sheet), and the filter and the paper after it; [] for none (the roll's own film); null for a
+// profile no longer kept or a key that cannot be one
 function filmArgs(key, list, lutPath, { name = true } = {}) {
-  const { film, paper } = splitPaper(key);
-  if (paper && !/^[a-z0-9-]{1,60}$/.test(paper)) return null;
-  const on = paper ? ['--paper', paper] : [];
+  const { film, filter, paper } = splitLook(key);
+  if (!KEY.test(filter) || !KEY.test(paper)) return null;
+  const on = [...(filter ? ['--filter', filter] : []), ...(paper ? ['--paper', paper] : [])];
   if (!film) return on;
   if (!film.startsWith(CUSTOM)) return ['--film', film, ...on];
   const p = profileOf(film, list);
@@ -122,4 +131,4 @@ function lutsToProfiles(luts, have, exists, now = Date.now()) {
       grainSize: 1, grainAmount: 1, halation: 1, softness: 1, kelvin: null, noGrain: false, updated: now }));
 }
 
-module.exports = { LUT_INPUTS, CUSTOM, HEX16, PROFILE_SCALES, KELVIN, cleanProfile, validProfiles, splitPaper, profileOf, profileArgs, filmArgs, previewArgs, lutsToProfiles };
+module.exports = { LUT_INPUTS, CUSTOM, HEX16, PROFILE_SCALES, KELVIN, cleanProfile, validProfiles, splitLook, lookArg, profileOf, profileArgs, filmArgs, previewArgs, lutsToProfiles };

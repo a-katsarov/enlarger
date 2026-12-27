@@ -49,6 +49,8 @@ fi
     --add-data "$CORE/data/films.json:data" \
     --add-data "$CORE/data/papers.json:data" \
     --add-data "$CORE/data/grain.json:data" \
+    --add-data "$CORE/data/filters.json:data" \
+    --add-data "$CORE/data/filters.bin:data" \
     --add-data "$CORE/data/tables:data/tables" \
     --exclude-module tkinter \
     "$HERE/tools/enlarger_backend.py"

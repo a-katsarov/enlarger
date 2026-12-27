@@ -35,7 +35,8 @@ const S = {
   rollEv: {},                // roll's key -> stops for the whole roll, added to each frame's
   filmOf: {},                // roll's key -> another film to develop it as
   papers: [],                // the photographic papers (gui_api.py paper_list)
-  paperOf: {},               // roll's key -> the paper to print it on, in place of the film's usual one
+  filters: [],               // the colour filters for black-and-white film (gui_api.py filter_list)
+  looks: {},                 // a roll (lookId) -> its choice of a filter and a paper (looks.js), kept from one opening to the next
   cur: null,                 // the roll in the enlarger (its key)
   focus: null,               // the frame on the easel, { roll, name }: the timer and the keys act on it
   dev: null,
@@ -217,11 +218,28 @@ const lidMini = (f) => (f ? `<span class="lid-mini" style="${lookStyle(f)}"><spa
 
 const paperKind = (f) => (!f || f.slide ? '' : f.mono ? 'bw' : 'colour');
 const papersFor = (f) => S.papers.filter((p) => p.kind === paperKind(f));
-// the paper a roll is printed on: the one chosen for it, if it is for the film's kind, else the film's usual one
-const paperOf = (r) => { const l = papersFor(rollFilm(r)); return l.find((p) => p.key === S.paperOf[rid(r)]) || l.find((p) => p.reference) || null; };
 // its key when it is not the usual one, else '': what the prints' folder, the previews and develop.py are told
 const otherPaper = (p) => (p && !p.reference ? p.key : '');
-const rollPaper = (r) => otherPaper(paperOf(r));
+// the filters a film can be shot through: none for a colour film, a slide, or one whose sensitivity to colours is not known
+const filtersFor = (f) => (f && f.filters ? S.filters.filter((x) => f.filters.includes(x.key)) : []);
+
+// a roll's choice of a filter and a paper. By the name of its folder and when it was loaded: it is the same roll with the
+// photos in another folder
+const lookId = (r) => `${base(r.dir) || r.number}|${r.loaded || ''}`;
+const looks = (r) => S.looks[lookId(r)] || (S.looks[lookId(r)] = newLooks());
+const saveLooks = () => { try { localStorage.setItem('looks', looksText(S.looks)); } catch (_e) { /* full */ } };
+// of a choice, what is for the film the roll is developed as; the rest is kept, for when it is another film's again
+const lookFor = (r, { filter, paper }) => ({ filter: filtersFor(rollFilm(r)).some((f) => f.key === filter) ? filter : '',
+  paper: papersFor(rollFilm(r)).some((p) => p.key === paper && !p.reference) ? paper : '' });
+// what a frame is shot through and printed on: { filter, paper }, '' for none and for the film's usual paper; without a
+// name, what the whole roll is
+const frameLook = (r, name) => lookFor(r, chosenLook(looks(r), name));
+const paperOf = (r, name) => { const k = frameLook(r, name).paper; return papersFor(rollFilm(r)).find((p) => (k ? p.key === k : p.reference)) || null; };
+// the frames with another filter or paper than the roll's
+const ownLooks = (r) => { const all = devKey('', frameLook(r)); return usable(r).filter((f) => devKey('', frameLook(r, f.name)) !== all); };
+const byFrame = (r) => ownLooks(r).length > 0;
+// " on paper like Ektalure" for the roll's line: only when it is one for all, and not the usual one
+const rollOnPaper = (r) => (canDevelop(r) && !byFrame(r) && frameLook(r).paper ? t('st.onPaper', { paper: paperOf(r).name }) : '');
 const paperSays = (p) => { const k = 'photoPaper.says.' + p.key; return t(k) === k ? '' : t(k); };
 // the package of paper p, img the picture in its window; the big line shrinks to its letters
 function paperBox(p, img) {
@@ -230,13 +248,12 @@ function paperBox(p, img) {
     ${LIKE()}<span class="mk">${esc(p.brand)}</span><span class="chip">${esc(b.mark)}</span><span class="l1">${esc(b.line1)}</span><span class="l2" style="font-size:${size}cqw">${esc(b.line2)}</span>
     <span class="im">${img}</span><span class="band">${esc(t('photoPaper.kind.' + p.kind))}</span></span><span class="edge"></span></span>`;
 }
-// the frame shown on the papers: the one on the easel, else the roll's first; its picture on paper p, the thumbnail
-// until the print comes (onPreview)
-const paperFrame = (r) => focusFrame(r) || usable(r)[0] || null;
-function paperPic(r, p) {
-  const fr = paperFrame(r);
+// the picture in the window of a paper's package or a filter's sleeve: the frame on the easel, else the roll's first, as it
+// comes out so; the thumbnail until the print comes (onPreview)
+function lookPic(r, look) {
+  const fr = focusFrame(r) || usable(r)[0];
   if (!fr || fr.state !== 'ok') return '';
-  const k = pvKeyOf(r, fr, otherPaper(p)), u = S.pv[k];
+  const k = pvKeyOf(r, fr, look), u = S.pv[k];
   return `<span class="pp-pic ${u ? '' : 'waiting'}"><img data-pv="${esc(k)}" data-thumb="${esc(fr.cr2)}" src="${u || S.thumbs[fr.cr2] || ''}" alt=""></span>`;
 }
 
@@ -291,16 +308,18 @@ const rollFilmName = (r) => (origFilm(r) ? filmTitle(origFilm(r)) : r.film_title
 // a camera on a cable is only read: nothing is rewound, put back or deleted on it
 const readonly = () => !!(S.data && S.data.readonly) || !!(S.src && S.src.kind === 'camera');
 // what the prints' folder of a film is called by (print_dirs.js), as develop.py is told it (profiles.js filmArgs)
-const filmTag = (f, paper = '') => (f.custom ? printTag(f.baseKey, f.profile.name, paper) : printTag(f.key, '', paper));
-// each frame's print as the film the roll is developed as, on its paper: jpg, developed. With no other film or paper
-// chosen they are the scan's: a roll developed only as another film is developed all the same. mine: developed as this
-// very film on this paper, so developing it again asks where to (S.again)
+const filmTag = (f, { filter, paper }) => (f.custom ? printTag(f.baseKey, f.profile.name, paper, filter) : printTag(f.key, '', paper, filter));
+// each frame's print as the film the roll is developed as, through its filter and on its paper: jpg, developed. With no
+// other film, filter or paper chosen they are the scan's: a roll developed only as another film is developed all the same,
+// but not one developed only through a filter.
+// mine: developed as this very film so, so developing it again asks where to (S.again)
 function showPrints(r) {
   if (r.rawless || !r.prints) return;
-  const f = rollFilm(r), paper = rollPaper(r), other = !!S.filmOf[rid(r)] || !!paper, tag = f ? filmTag(f, paper) : r.film;
+  const f = rollFilm(r);
   for (const fr of r.frames) {
+    const l = frameLook(r, fr.name), other = !!S.filmOf[rid(r)] || !!l.filter || !!l.paper;
     if (!fr.scan) fr.scan = { jpg: fr.jpg, developed: fr.developed };
-    const v = printVersion(r.prints, tag, fr.name);
+    const v = printVersion(r.prints, f ? filmTag(f, l) : r.film, fr.name);
     fr.mine = !!v;
     fr.developed = other ? fr.mine : fr.scan.developed;
     fr.jpg = other && v ? `${v.dir}${v.dir.includes('\\') ? '\\' : '/'}${fr.name}.jpg` : fr.scan.jpg;
@@ -338,12 +357,15 @@ function chosen() {
 // roll in the enlarger (the newest), not every new roll on it, and another roll put in the enlarger is chosen in
 // its place; with two rolls or more chosen (ticked by hand) the choice is the user's and stays as it is
 const followsCur = () => Object.values(S.sel).filter((x) => x.size).length <= 1;
-// the roll in the enlarger alone, with its frames not yet developed
+// the roll in the enlarger alone, with its frames not yet developed; with a filter or a paper kept from before, without
+// those that were not ticked as it was chosen
 function autoSelection() {
   S.sel = {};
   S.redo = new Set();
   const r = curRoll();
-  if (r && canDevelop(r) && undeveloped(r).length) S.sel[rid(r)] = new Set(undeveloped(r).map((f) => f.name));
+  if (!r || !canDevelop(r)) return;
+  const out = usable(r).some((f) => hasLook(r, f)) ? looks(r).out : [], names = undeveloped(r).map((f) => f.name).filter((n) => !out.includes(n));
+  if (names.length) S.sel[rid(r)] = new Set(names);
 }
 // a roll is "developed again" (S.again: into a new folder, or in place) exactly while a developed frame of it is chosen
 function syncRedo(r) {
@@ -386,7 +408,9 @@ const isFocus = (r, name) => !!S.focus && S.focus.roll === rid(r) && S.focus.nam
 const focusFrame = (r) => (S.focus && S.focus.roll === rid(r) ? r.frames.find((f) => f.name === S.focus.name) : null);
 
 // the frames of the roll in the enlarger: the one on the easel always shows its print (with the film and the
-// exposure, gui_api.py preview), and so does one with its own correction or with its print here already
+// exposure, gui_api.py preview), and so does one with its own correction, with its print here already, or shot through
+// a filter or printed on another paper (hasLook)
+const hasLook = (r, fr) => { const l = frameLook(r, fr.name); return !!l.filter || !!l.paper; };
 function showPv(r, fr) {
   return isFocus(r, fr.name) || !!frameEv(r, fr.name) || !!S.pv[pvKeyOf(r, fr)] || pvAgain.has(pvKeyOf(r, fr));
 }
@@ -395,30 +419,31 @@ function showPv(r, fr) {
 
 S.pv = {};
 S.pvLast = {};                          // cr2 -> the preview last shown for it, at any exposure
-// a print is kept by the film it was made as (a profile's with its state: pvFilm), its paper when that is not the
-// film's usual one, whether it has its date in the corner, the frame and the exposure
+// a print is kept by the film it was made as (a profile's with its state: pvFilm), its filter, its paper when that is not
+// the film's usual one, whether it has its date in the corner, the frame and the exposure
 const pvKey = (cr2, ev, film) => `${film || ''}|${cr2}|${(+ev).toFixed(2)}`;
 const pvDated = () => (S.settings.date ? '#date' : '');
-const pvName = (r, paper = rollPaper(r)) => pvFilm(rollFilmKey(r)) + (paper ? `@${paper}` : '') + pvDated();
+const pvName = (r, look) => devKey(pvFilm(rollFilmKey(r)), look) + pvDated();
 // the day for the frame's corner, as develop.py --date takes it from the roll's log; '' when it is not asked for
 const pvDay = (fr) => (S.settings.date ? String(fr.when || '').slice(0, 10) : '');
-const pvKeyOf = (r, fr, paper = rollPaper(r)) => pvKey(fr.cr2, totalEv(r, fr.name), pvName(r, paper));
-// the film and, after an @, the paper: how a print and a job name what they are made as (profiles.js splitPaper)
-const devKey = (film, paper) => film + (paper ? `@${paper}` : '');
+const pvKeyOf = (r, fr, look = frameLook(r, fr.name)) => pvKey(fr.cr2, totalEv(r, fr.name), pvName(r, look));
+// the film, after a ~ the filter and after an @ the paper: how a print and a job name what they are made as (profiles.js
+// splitLook)
+const devKey = (film, { filter, paper }) => film + (filter ? `~${filter}` : '') + (paper ? `@${paper}` : '');
 // the prints in view on the strip when the date was switched, by the keys they have now: they are made again, those out of
 // view only when they are looked at
 let pvAgain = new Set();
-function printsInView(r) {
+function framesInView(r, what = '') {
   const strip = $('#strip');
   if (!strip) return [];
   const b = strip.getBoundingClientRect();
   const shown = $$('#strip .sf[data-name]').filter((el) => {
     const e = el.getBoundingClientRect();
-    return el.querySelector('img[data-pv]') && e.right > b.left && e.left < b.right;
+    return (!what || el.querySelector(what)) && e.right > b.left && e.left < b.right;
   }).map((el) => el.dataset.name);
   return r.frames.filter((f) => shown.includes(f.name));
 }
-const pvOnlyShown = new Set();          // prints asked for only to show the other papers (paperPicker)
+const pvOnlyShown = new Set();          // prints asked for only to be looked at: another filter's or paper's, and the large ones
 window.dr.onPreview((d) => {
   const k = pvKey(d.cr2, d.ev, d.film);
   if (d.preview) {
@@ -437,27 +462,53 @@ window.dr.onPreview((d) => {
   }
 });
 let pvTimer = null;
-function requestPreviews() {
+let pvAhead = false;                    // the last asked for had some made ahead for an open list
+// a frame's preview with this look, as the main process is asked for it; a roll loaded by hand (another make) at the film's
+// white balance, as develop.py develops it
+const pvGroup = (r, fr, look) => ({ film: devKey(rollFilmKey(r), look), key: pvName(r, look), ev: totalEv(r, fr.name), files: [fr.cr2], filmWb: !!r.manual, date: pvDay(fr) });
+// after a moment, so frames passed by are not made; sooner with a list down, where one looks from line to line
+function requestPreviews(ms = lookUi.open ? 60 : 250) {
   clearTimeout(pvTimer);
   pvTimer = setTimeout(() => {
-    // the frame on the easel first, then the others of its roll; one run per film, exposure and day
     const r = curRoll();
     // while the picture is open large nothing else is asked for: it would stop the large one (closeView asks again)
     if (!r || !canDevelop(r) || S.screen !== 'enlarger' || viewOpen()) return;
-    const film = devKey(rollFilmKey(r), rollPaper(r)), key = pvName(r);
-    const fs = usable(r).filter((f) => showPv(r, f) && !S.pv[pvKeyOf(r, f)]);
-    fs.sort((a, b) => isFocus(r, b.name) - isFocus(r, a.name));
-    const groups = [];
-    for (const f of fs) {
-      const ev = totalEv(r, f.name), date = pvDay(f), first = isFocus(r, f.name);
-      let g = groups.find((x) => !x.first && !first && x.ev === ev && x.date === date);
-      if (!g) groups.push(g = { film, key, ev, files: [], first, filmWb: !!r.manual, date });
-      g.files.push(f.cr2);
+    // the frame on the easel first, one at a time as each is shown at once: as it stands there, as it is, and as the open
+    // list may ask for it next
+    const groups = [], asked = new Set(), fr = focusFrame(r);
+    const want = (f, look, own) => {
+      const k = pvKeyOf(r, f, look);
+      if (f.state !== 'ok' || S.pv[k] || asked.has(k)) return null;
+      asked.add(k);
+      if (own) pvOnlyShown.delete(k); else pvOnlyShown.add(k);
+      return pvGroup(r, f, look);
+    };
+    const put = (g) => { if (g) groups.push(g); };
+    if (fr) {
+      put(want(fr, easelLook(r, fr), !lookUi.hover));
+      put(want(fr, frameLook(r, fr.name), true));
     }
-    // a roll loaded by hand (another make) at the film's white balance, as develop.py develops it
-    if (groups.length) window.dr.preview(groups.map(({ film: fm, key: k, ev, files, filmWb, date }) => ({ film: fm, key: k, ev, files, filmWb, date })));
+    const ahead = looksAhead(r).map(([f, look]) => want(f, look)).filter(Boolean);
+    ahead.forEach(put);
+    // then the others of its roll, together where only the frame differs; those with a filter or a paper as they come in view,
+    // but not of a camera read over its cable: there only the frame on the easel is worth the wait
+    const seen = S.src.kind === 'camera' ? [] : framesInView(r), rest = groups.length;
+    for (const f of usable(r)) {
+      if (!showPv(r, f) && !(hasLook(r, f) && seen.includes(f))) continue;
+      const g = want(f, frameLook(r, f.name), true);
+      const same = g && groups.slice(rest).find((x) => x.key === g.key && x.ev === g.ev && x.date === g.date);
+      if (same) same.files.push(f.cr2); else put(g);
+    }
+    if (groups.length || pvAhead) window.dr.preview(groups);      // none: the list is away, what it had made ahead stops
+    pvAhead = ahead.length > 0;
     prefetchRoll(r);
-  }, 250);
+  }, ms);
+}
+// nothing more is made for a window no longer looked at: what is under way stops too (asked again on the way back)
+function stopPreviews() {
+  clearTimeout(pvTimer);
+  pvAhead = false;
+  window.dr.preview([]);
 }
 // the whole roll read small in the background, the frame on the easel first and then its neighbours, so a frame
 // clicked shows its print at once; asked again only when the roll, its film or the frame on the easel changes
@@ -585,9 +636,10 @@ function setData(res, fresh) {
     S.films = Object.fromEntries(res.films.map((f) => [f.key, f]));
   }
   if (res.papers) S.papers = res.papers;
+  if (res.filters) S.filters = res.filters;
   syncProfiles();
   if (fresh) {
-    S.ev = {}; S.rollEv = {}; S.filmOf = {}; S.paperOf = {}; S.focus = null; S.cur = null; S.redo = new Set(); S.again = 'new'; S.where = 'all';
+    S.ev = {}; S.rollEv = {}; S.filmOf = {}; S.focus = null; S.cur = null; S.redo = new Set(); S.again = 'new'; S.where = 'all';
     rolls().forEach(showPrints);
     // nothing new: every roll rather than an empty list
     S.filter = rolls().some((r) => undeveloped(r).length) ? 'todo' : 'all';
@@ -913,7 +965,7 @@ function rollStatus(r) {
     else if (d) parts.push(tn('st.nDeveloped', d));
   }
   if (S.filmOf[rid(r)] && rollFilm(r)) parts.push(likeFilm(rollFilm(r), rollFilm(r).name));
-  if (canDevelop(r) && rollPaper(r)) parts.push(t('st.onPaper', { paper: paperOf(r).name }));
+  if (canDevelop(r) && byFrame(r)) parts.push(t('look.byFrame')); else if (rollOnPaper(r)) parts.push(rollOnPaper(r));
   let html = parts.length ? `<span class="st">${esc(parts.join(' · '))}</span>` : '';
   if (!origFilm(r) && !S.filmOf[rid(r)] && !r.rawless) html += `<span class="st red">${t('st.unknownFilm')}</span>`;
   // still in the camera: one click rewinds it, as the camera would
@@ -985,7 +1037,7 @@ function rollHead(r) {
     if (kept || r.on_card) places.push(place(kept >= n ? t('place.raw') : t('place.rawPart', { k: kept, n }), t('place.rawTitle', { k: kept, n, dir: r.dir })));
   }
   if (r.manual) places.push(place(t('place.manual')));
-  const as = [S.filmOf[rid(r)] && dev ? likeFilm(dev, dev.name) : '', canDevelop(r) && rollPaper(r) ? t('st.onPaper', { paper: paperOf(r).name }) : ''].filter(Boolean);
+  const as = [S.filmOf[rid(r)] && dev ? likeFilm(dev, dev.name) : '', rollOnPaper(r)].filter(Boolean);
   const devAs = as.length ? ` <span class="as">→ ${esc(as.join(' '))}</span>` : '';
   const btns = [];
   if (keepable(r)) btns.push(`<button class="hbtn" data-act="keep-roll" title="${t('keep.title')}">${t('head.keep')}</button>`);
@@ -1017,8 +1069,9 @@ function easel(r) {
   if (r.rawless) img = `<img src="${pic(fr.jpg)}" data-print="${esc(fr.jpg)}" alt="">`;
   else if (!f) img = thumbImg(fr.cr2);
   else {
-    const k = pvKeyOf(r, fr), u = S.pv[k];
+    const k = pvKeyOf(r, fr, easelLook(r, fr)), u = S.pv[k];
     waiting = !u;
+    if (u && !lookUi.hover) S.pvLast[fr.cr2] = u;
     // until the print comes: the last print of this frame, else its thumbnail, dimmed under a spinner
     img = `<img data-pv="${esc(k)}" data-thumb="${esc(fr.cr2)}" src="${u || S.pvLast[fr.cr2] || S.thumbs[fr.cr2] || ''}" alt="">`;
   }
@@ -1090,9 +1143,10 @@ function stripFrame(r, fr) {
   let img;
   if (r.rawless) img = thumbImg(fr.jpg);
   else if (can && showPv(r, fr) && S.pv[pvKeyOf(r, fr)]) img = `<img src="${S.pv[pvKeyOf(r, fr)]}" data-pv="${esc(pvKeyOf(r, fr))}" alt="">`;
-  else if (can && (frameEv(r, fr.name) || pvAgain.has(pvKeyOf(r, fr)))) img = `<img data-pv="${esc(pvKeyOf(r, fr))}" data-thumb="${esc(fr.cr2)}" src="${S.pvLast[fr.cr2] || S.thumbs[fr.cr2] || ''}" alt="">`;
+  else if (can && (frameEv(r, fr.name) || hasLook(r, fr) || pvAgain.has(pvKeyOf(r, fr)))) img = `<img data-pv="${esc(pvKeyOf(r, fr))}" data-thumb="${esc(fr.cr2)}" src="${S.pvLast[fr.cr2] || S.thumbs[fr.cr2] || ''}" alt="">`;
   else img = thumbImg(fr.cr2);
-  return `<div class="sf ${on ? 'on' : ''} ${focus ? 'focus' : ''} ${fr.developed ? 'dev' : ''}" data-act="focus-frame" data-name="${esc(fr.name)}" title="${esc(shot)}">
+  return `<div class="sf ${on ? 'on' : ''} ${focus ? 'focus' : ''} ${fr.developed ? 'dev' : ''} ${can && looks(r).group.has(fr.name) ? 'grouped' : ''}" data-act="focus-frame" data-name="${esc(fr.name)}" title="${esc(shot)}"
+    role="button" tabindex="${focus ? 0 : -1}" aria-current="${focus}" aria-label="${esc(can ? frameSaid(r, fr) : t('frame.no', { no: fr.no }))}">
     <span class="img">${img}
       ${can ? `<button class="tick-hit" data-act="toggle-frame" role="checkbox" aria-checked="${on}" title="${on ? t('frame.unselect') : t('frame.select')}" aria-label="${on ? t('frame.unselect') : t('frame.select')}"><span class="tick ${on ? 'on' : ''}"><i></i></span></button>` : ''}
       ${fr.developed ? `<span class="state">${t('frame.devShort')}</span>` : ''}</span>
@@ -1106,6 +1160,7 @@ function setFocus(f, scroll = false) {
   S.focus = f;
   const r = curRoll();
   if (!r) return;
+  const had = document.activeElement && document.activeElement.classList.contains('sf');
   for (const name of [old && old.name, f && f.name]) {
     if (!name) continue;
     const el = $$('#strip .sf[data-name]').find((x) => x.dataset.name === name), fr = r.frames.find((x) => x.name === name);
@@ -1114,10 +1169,9 @@ function setFocus(f, scroll = false) {
   const ew = $('#easel-wrap');
   if (ew) ew.innerHTML = easel(r);
   drawTimer();
-  if (scroll && f) {
-    const el = $$('#strip .sf[data-name]').find((x) => x.dataset.name === f.name);
-    if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
+  const now = f && (scroll || had) && $$('#strip .sf[data-name]').find((x) => x.dataset.name === f.name);
+  if (now && had) now.focus({ preventScroll: true });
+  if (now && scroll) now.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   requestPreviews();
 }
 
@@ -1127,6 +1181,8 @@ function setCur(n) {   // n: the roll's key (rid)
   const follow = followsCur();
   S.cur = n;
   S.ui = {};
+  lookUi.open = lookUi.hover = null;
+  if (was) looks(was).group.clear();
   ensureFocus();
   if (follow) {                  // one roll chosen or none: the roll now in the enlarger is the one chosen
     autoSelection();
@@ -1151,7 +1207,13 @@ function redrawChoice(r) {
   if (row) row.outerHTML = rollRow(r);
   if (rid(r) === S.cur) {
     const strip = $('#strip');
-    if (strip) { const sl = strip.scrollLeft; strip.innerHTML = r.frames.map((fr) => stripFrame(r, fr)).join(''); strip.scrollLeft = sl; }
+    if (strip) {
+      const sl = strip.scrollLeft, had = document.activeElement.closest('#strip .sf'), tick = document.activeElement !== had;
+      strip.innerHTML = r.frames.map((fr) => stripFrame(r, fr)).join('');
+      strip.scrollLeft = sl;
+      const now = had && $$('.sf[data-name]', strip).find((x) => x.dataset.name === had.dataset.name);      // the focus stays on its frame
+      if (now) ((tick && $('.tick-hit', now)) || now).focus({ preventScroll: true });
+    }
     const sh = $('#strip-head');
     if (sh) sh.innerHTML = stripHead(r);
   }
@@ -1247,14 +1309,12 @@ function drawPaper() {
   const r = curRoll(), st = S.settings;
   const scroll = el.scrollTop;
   const can = canDevelop(r);
-  const f = r && rollFilm(r);
   const speed = SPEEDS.includes(st.speed) ? st.speed : 'medium';
   const extra = (k, label, title) => `<button class="xbox ${st[k] ? 'on' : ''}" role="checkbox" aria-checked="${!!st[k]}" data-act="extra" data-k="${k}" title="${esc(title)}"><span class="tick ${st[k] ? 'on' : ''}"><i></i></span>${label}</button>`;
   const evBtns = (act) => [-0.5, -1 / 3, 1 / 3, 0.5].map((d) => `<button data-act="${act}" data-d="${d}" ${can ? '' : 'disabled'}>${evText(d)}</button>`).join('');
   el.innerHTML = `<div class="timer" id="timer"></div>
-    <div class="pp-wrap" id="photo-paper"></div>
+    <div class="looks" id="looks"></div>
     <div class="facts">
-      <div class="fact"><span>${t('paper.film')}</span>${r && !r.broken && !r.rawless ? `<button class="link" data-act="film">${esc(f ? likeFilm(f, f.name) : r.film)} · ${t('change')}</button>` : '<span class="muted">—</span>'}</div>
       <div class="fact"><span>${t('paper.rollEv')}</span><span><span class="mono">${r ? evText(rollEv(r)) : '—'}</span>${can ? ` · <button class="link" data-act="roll-ev-open" aria-expanded="${!!S.ui.rollEv}">${t('change')}</button>` : ''}</span></div>
       ${S.ui.rollEv && can ? `<div class="sub-row"><div class="ev-btns small">${evBtns('roll-ev')}</div><button class="link" data-act="roll-ev-reset">±0</button></div><small class="hint">${t('paper.rollEvHint')}</small>` : ''}
       <div class="fact"><span>${t('paper.quality')}</span><span><span class="mono" id="q-val">${st.quality}</span> · <button class="link" data-act="quality-open" aria-expanded="${!!S.ui.quality}">${t('change')}</button></span></div>
@@ -1271,22 +1331,13 @@ function drawPaper() {
       ${extra('dust', t('paper.dust'), t('paper.dustSub'))}${extra('border', t('paper.border'), t('paper.borderSub'))}
       ${extra('date', t('paper.date'), t('paper.dateSub'))}${extra('contactSheet', t('paper.sheet'), t('paper.sheetSub'))}</div></fieldset>
     <div id="expose-wrap"></div>`;
-  el.scrollTop = scroll;
   drawTimer();
   drawExpose();
-}
-
-// the paper the roll is printed on: its box with the frame on the easel; nothing for a slide
-function drawPhotoPaper() {
-  const el = $('#photo-paper');
-  if (!el) return;
-  const r = curRoll(), p = r && canDevelop(r) ? paperOf(r) : null;
-  el.innerHTML = p ? `<button class="pp-card" data-act="photo-paper" title="${esc(t('photoPaper.title'))}">${paperBox(p, paperPic(r, p))}
-    <span>${LIKE()}<b>${esc(p.name)}</b><small>${esc(paperSays(p))}</small></span><span class="link">${t('change')}</span></button>` : '';
+  el.scrollTop = scroll;
 }
 
 function drawTimer() {
-  drawPhotoPaper();                      // with the frame the timer is for
+  drawLooks();                           // with the frame the timer is for
   const el = $('#timer');
   if (!el) return;
   const r = curRoll(), fr = r && focusFrame(r), can = canDevelop(r);
@@ -1304,9 +1355,11 @@ function drawTimer() {
 function againChoice(c) {
   const list = c.rolls.map((r) => [r, toDevelop(r)]).filter(([, frames]) => frames.some((f) => f.mine));
   if (!list.length) { S.again = 'new'; return ''; }
-  const [r, frames] = list[0];
-  const dir = base(Object.values(planPrints(base(r.dir), filmTag(rollFilm(r), rollPaper(r)), r.prints, frames.map((f) => f.name), 'new'))[0]);
-  const hint = S.again === 'replace' ? t('again.replaceHint') : list.length > 1 ? t('again.newHintMany') : t('again.newHint', { dir });
+  // each filter and paper has its own folder, and a new version of its own
+  const [r, frames] = list[0], tags = new Map();
+  for (const f of frames) { const tag = filmTag(rollFilm(r), frameLook(r, f.name)); tags.set(tag, [...(tags.get(tag) || []), f.name]); }
+  const dirs = [...tags].map(([tag, names]) => base(Object.values(planPrints(base(r.dir), tag, r.prints, names, 'new'))[0]));
+  const hint = S.again === 'replace' ? t('again.replaceHint') : list.length > 1 ? t('again.newHintMany') : dirs.length > 1 ? tn('again.newHintDirs', dirs.length) : t('again.newHint', { dir: dirs[0] });
   return `<fieldset class="again"><legend class="kicker">${t('again.title')}</legend><div class="choice c2">
       ${['new', 'replace'].map((v) => `<button data-act="again" data-v="${v}" class="${S.again === v ? 'on' : ''}" aria-pressed="${S.again === v}">${t('again.' + v)}</button>`).join('')}</div>
       <small class="hint">${esc(hint)}</small></fieldset>`;
@@ -1321,9 +1374,9 @@ function drawExpose() {
     ${c.rolls.length > 1 ? `<small class="expose-sub">${esc(tn('expose.fromRolls', c.rolls.length))}</small>` : ''}`;
 }
 
-// ------------------------------------------------------------------ another film or paper for the roll
+// ------------------------------------------------------------------ another film for the roll
 
-// after another film or paper was chosen for the roll: its prints as that one, and the frames chosen
+// after another film, filter or paper was chosen for the roll: its prints as that one, and the frames chosen
 function afterDevAs(r) {
   showPrints(r);
   // frames chosen to be developed for the first time are done with when this film (on this paper) has them already
@@ -1335,56 +1388,6 @@ function afterDevAs(r) {
     S.sel[rid(r)] = new Set((printCount(r) ? before : left).map((f) => f.name));
   }
   syncRedo(r);
-}
-
-// the papers for the film's kind as their boxes, and the one picked large beside them: the frame printed on it, what
-// it is like and a test strip. The prints are developed as the window opens, the paper in use first
-function paperPicker(r) {
-  const list = papersFor(rollFilm(r)), kind = paperKind(rollFilm(r)), fr = paperFrame(r);
-  let pick = paperOf(r);
-  if (!pick) return;
-  const dots = (n) => `<span class="pp-dots" role="img" aria-label="${n}/5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`;
-  const m = modal(`<div class="dlg-head"><div><div class="kicker">${esc([rollName(r.number), likeFilm(rollFilm(r))].join(' · '))}</div>
-      <h1>${t('photoPaper.title')}</h1></div><button class="x" data-x aria-label="${t('close')}">${ico('x')}</button></div>
-    <div class="pp-cols"><div class="pp-look" id="pp-look"></div>
-      <div class="pp-grid" id="pp-grid">${list.map((p) => `<button class="pp-item" data-paper="${esc(p.key)}">${paperBox(p, paperPic(r, p))}<span class="pn">${esc(`${brandName(p.brand)} ${p.name}`)}</span><span class="ps">${esc(paperSays(p))}</span>${p.reference ? `<span class="pt">${t('photoPaper.usual')}</span>` : ''}</button>`).join('')}</div></div>
-    <div class="dlg-foot split"><span class="muted small">${t('photoPaper.for.' + kind)}</span><button class="btn" data-apply></button></div>`, 'pp-dlg');
-  const root = m.root;
-  const draw = () => {
-    const p = pick;
-    for (const b of $$('.pp-item', root)) { const on = b.dataset.paper === p.key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
-    $('#pp-look', root).innerHTML = `<div class="pp-print" style="--pw:${esc(p.paperWhite)}">${paperPic(r, p)}</div>
-      <div>${LIKE()}<h2>${esc(`${brandName(p.brand)} ${p.name}`)}</h2><div class="says">${esc([paperSays(p), p.surface ? t('photoPaper.surface.' + p.surface) : ''].filter(Boolean).join(' · '))}</div></div>
-      <div class="pp-meters"><span>${t('photoPaper.contrast')}</span>${dots(p.contrast)}<span>${t('photoPaper.black')}</span>${dots(p.black)}${kind === 'bw' ? `<span>${t('photoPaper.tone')}</span><span><i class="pp-dot" style="background:${esc(p.strip[4])}"></i>${t('photoPaper.tone.' + p.tone)}</span><span>${t('photoPaper.white')}</span><span><i class="pp-dot" style="background:${esc(p.paperWhite)}"></i>${t('photoPaper.white.' + p.white)}</span>` : ''}</div>
-      <div class="pp-strip" style="--pw:${esc(p.paperWhite)}" title="${t('photoPaper.strip')}">${p.strip.map((c) => `<i style="background:${esc(c)}"></i>`).join('')}</div>
-      <p class="hint">${t('photoPaper.hint')}</p>`;
-    $('[data-apply]', root).textContent = t('photoPaper.apply', { paper: p.name });
-  };
-  draw();
-  // these take the place of the previews asked for before: the roll's own are asked for again when the window closes
-  if (fr && fr.state === 'ok') {
-    const ev = totalEv(r, fr.name);
-    const groups = [pick, ...list.filter((p) => p !== pick)].map(otherPaper).filter((p) => !S.pv[pvKeyOf(r, fr, p)])
-      .map((p) => ({ film: devKey(rollFilmKey(r), p), key: pvName(r, p), ev, files: [fr.cr2], filmWb: !!r.manual, date: pvDay(fr) }));
-    for (const g of groups) if (g.key !== pvName(r)) pvOnlyShown.add(pvKey(fr.cr2, ev, g.key));
-    clearTimeout(pvTimer);
-    if (groups.length) window.dr.preview(groups);
-  }
-  const apply = () => {
-    if (pick.reference) delete S.paperOf[rid(r)]; else S.paperOf[rid(r)] = pick.key;
-    afterDevAs(r);
-    m.close();
-    enlargerScreen();
-  };
-  root.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-paper]');
-    if (b) {
-      pick = list.find((p) => p.key === b.dataset.paper);
-      draw();
-      if (e.detail === 2) apply();
-    } else if (e.target.closest('[data-apply]')) apply();
-    else if (e.target === root || e.target.closest('[data-x]')) requestPreviews();
-  });
 }
 
 // the stock films in their tabs, and the profiles of one's own in theirs ("Own"), with "New profile…"; start: the film
@@ -1716,7 +1719,7 @@ function frameMenu(r, fr) {
     if (fr.developed) items.push([t('developAgain'), t('menu.againFrameSub'), () => redo(r, [fr.name])]);
     if (frameEv(r, fr.name)) items.push([t('menu.evReset'), t('menu.evResetSub', { ev: evText(frameEv(r, fr.name)) }), () => { setFrameEv(r, fr.name, 0); afterEv(r, [fr.name]); }]);
   }
-  if (viewOf(r, fr) === 'preview') items.push([t('menu.openPreview'), viewAs(r), () => pictureView(r, fr, from)]);
+  if (viewOf(r, fr) === 'preview') items.push([t('menu.openPreview'), viewAs(r, fr), () => pictureView(r, fr, from)]);
   if (fr.developed) {
     items.push([t('menu.openPhoto'), base(fr.jpg), () => window.dr.openPath(fr.jpg)]);
     items.push([t('menu.showPhoto'), t('menu.showPhotoSub'), () => window.dr.showItem(fr.jpg)]);
@@ -2171,10 +2174,13 @@ function startDeveloping() {
     // roll: the number develop.py takes; id: the roll's key here; dir: its folder, which picks it out from another
     // roll of the same number (develop.py --roll-dir)
     const j = { roll: r.number, id: rid(r), frameEv: frameEvs, only: [...selOf(r)], dir: r.dir, force: S.redo.has(rid(r)), replace: S.again === 'replace', src: r.src, expect: toDevelop(r) };
-    // film: what develop.py is told, only when it is not the roll's own film on its usual paper; as, paper: the page's
+    // film: what develop.py is told, only when it is not the roll's own film on its usual paper; frameLook: the frames with
+    // a filter or a paper of their own, those not developed now too (the contact sheet is of them all); as, paper: the page's
+    const look = frameLook(r), own = ownLooks(r);
     j.as = rollFilmKey(r);
-    j.paper = rollPaper(r);
-    if (S.filmOf[rid(r)] || j.paper) j.film = devKey(S.filmOf[rid(r)] || '', j.paper);
+    j.paper = own.length ? '' : look.paper;
+    if (S.filmOf[rid(r)] || devKey('', look)) j.film = devKey(S.filmOf[rid(r)] || '', look);
+    if (own.length) j.frameLook = Object.fromEntries(own.map((f) => [f.name, frameLook(r, f.name)]));
     if (newApi && rev) j.ev = round2(rev);
     return j;
   }).filter((j) => j.expect.length);
@@ -2189,6 +2195,8 @@ function startDeveloping() {
     done: [], failed: 0, t0: Date.now(), tFrame: Date.now(), secs: [], finished: false, stopped: false, errors: [], jobsN: settings.jobs,
   };
   S.busy = 'develop';
+  lookUi.open = lookUi.hover = null;
+  stopPreviews();                           // the CPUs are develop.py's now
   darkroomScreen();
   window.dr.develop({ card: S.data.card, out: st.out, jobs, settings });
 }
@@ -2544,17 +2552,20 @@ function viewOf(r, fr) {
   return fr.developed ? 'print' : '';
 }
 // the film and the paper it is shown as; a roll with only its prints says only its film
-const viewAs = (r) => (r.rawless ? rollLike(r)
-  : [likeFilm(rollFilm(r)), paperOf(r) ? t('st.onPaper', { paper: paperOf(r).name }) : ''].filter(Boolean).join(' '));
+function viewAs(r, fr) {
+  if (r.rawless) return rollLike(r);
+  const p = paperOf(r, fr.name);
+  return [likeFilm(rollFilm(r)), p ? t('st.onPaper', { paper: p.name }) : ''].filter(Boolean).join(' ');
+}
 const viewOpen = () => !!$('#modal-root .view');
 let viewFrom = null;                    // what had the focus before it opened, and has it again after: closeView
 
 function pictureView(r, fr, from = document.activeElement) {
   viewFrom = from;
   const print = viewOf(r, fr) === 'print', can = canDevelop(r);
-  const small = can ? pvKeyOf(r, fr) : '', big = print ? '' : `${pvName(r)}#large`, bigKey = big && pvKey(fr.cr2, totalEv(r, fr.name), big);
+  const look = frameLook(r, fr.name), small = can ? pvKeyOf(r, fr) : '', big = print ? '' : `${pvName(r, look)}#large`, bigKey = big && pvKey(fr.cr2, totalEv(r, fr.name), big);
   const size = r.rawless ? S.jpgSize[fr.jpg] : S.frameSize[fr.cr2], thumb = imgPath(r, fr);
-  const title = [t(print ? 'view.print' : 'view.preview'), viewAs(r)].filter(Boolean).join(' · ');
+  const title = [t(print ? 'view.print' : 'view.preview'), viewAs(r, fr)].filter(Boolean).join(' · ');
   const m = modal(`<div class="dlg-head"><div><div class="kicker">${esc([rollName(r.number), t('frame.no', { no: fr.no })].join(' · '))}</div><h2>${esc(title)}</h2></div>
       <div class="view-side">${S.pv[bigKey] ? '' : `<span class="view-wait" role="status"><i class="pv-spin"></i>${t(print ? 'view.waitPrint' : 'view.wait')}</span>`}
         ${print ? `<button class="btn ghost small" data-outside title="${esc(base(fr.jpg))}">${t('view.outside')}</button>` : ''}
@@ -2613,8 +2624,8 @@ function pictureView(r, fr, from = document.activeElement) {
   } else {
     bigIm.onload = sharp;
     pvOnlyShown.add(bigKey);
-    const g = { film: devKey(rollFilmKey(r), rollPaper(r)), ev: totalEv(r, fr.name), files: [fr.cr2], filmWb: !!r.manual, date: pvDay(fr) };
-    const ask = [...(S.pv[small] ? [] : [{ ...g, key: pvName(r) }]), ...(S.pv[bigKey] ? [] : [{ ...g, key: big, large: true }])];
+    const g = pvGroup(r, fr, look);
+    const ask = [...(S.pv[small] ? [] : [g]), ...(S.pv[bigKey] ? [] : [{ ...g, key: big, large: true }])];
     clearTimeout(pvTimer);
     if (ask.length) Promise.resolve(window.dr.preview(ask)).then(waited, waited);
   }
@@ -2724,7 +2735,7 @@ function bindCommon() {
       case 'load-roll': loadRollDlg(+b.dataset.i); break;
       case 'focus-frame':
         if (e.target.closest('.tick-hit')) break;
-        if (r) setFocus({ roll: rid(r), name: b.dataset.name });
+        if (r && !pickFrame(r, b.dataset.name, e)) setFocus({ roll: rid(r), name: b.dataset.name });
         break;
       case 'view': if (r && focusFrame(r) && !menuShut) pictureView(r, focusFrame(r)); break;
       case 'toggle-frame': if (r) toggleFrame(r, b.closest('.sf').dataset.name); break;
@@ -2755,12 +2766,12 @@ function bindCommon() {
         break;
       }
       case 'film': if (r) filmPicker(r); break;
-      case 'photo-paper': if (r) paperPicker(r); break;
+      case 'look-mode': case 'look-open': case 'look-opt': case 'look-all': case 'look-undo': lookAction(act, b.dataset.v); break;
       case 'pick-out': pickOut(); break;
       case 'half': S.settings.half = b.dataset.v === '1'; saveSettings(); drawPaper(); drawEaselCap(); break;
       case 'speed': S.settings.speed = b.dataset.v; saveSettings(); drawPaper(); break;
       case 'extra': {
-        const k = b.dataset.k, dated = k === 'date' && canDevelop(r), seen = dated ? printsInView(r) : [];
+        const k = b.dataset.k, dated = k === 'date' && canDevelop(r), seen = dated ? framesInView(r, 'img[data-pv]') : [];
         S.settings[k] = !S.settings[k];
         saveSettings();
         drawPaper();
@@ -2792,7 +2803,7 @@ function bindCommon() {
 
 // the keyboard: ←/→ the frames of the roll, ↑/↓ the rolls, + and − the frame's exposure, 0 back to none, Space
 // chooses the frame (on the picture with the focus it opens it large, as Enter does); Esc closes what is open, and
-// leaves the source chooser for the source open
+// leaves the source chooser for the source open. The filters' and the papers' keys come before these (looks_ui.js)
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if ($('#ctx')) { closeMenu(); return; }
@@ -2826,7 +2837,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === '-' || e.key === '−' || e.code === 'NumpadSubtract') nudgeEv(r, S.focus.name, -1 / 3);
   else if (e.key === '0' || e.code === 'Numpad0') { if (canDevelop(r)) { setFrameEv(r, S.focus.name, 0); afterEv(r, [S.focus.name]); } }
   else if (e.key === ' ') {
-    if (e.target.closest && e.target.closest('button, [role="button"]')) return;
+    if (e.target.closest && e.target.closest('button, [role="button"]:not(.sf)')) return;
     toggleFrame(r, S.focus.name);
   } else return;
   e.preventDefault();
@@ -2836,6 +2847,7 @@ document.addEventListener('keydown', (e) => {
   S.env = await window.dr.env();
   S.settings = S.env.settings;
   if (!SPEEDS.includes(S.settings.speed)) S.settings.speed = 'medium';
+  S.looks = readLooks(localStorage.getItem('looks'));
   applyLang();
   connectScreen();
   if (has('speedInfo')) window.dr.speedInfo().then((x) => { if (!x || x.error) return; S.speedInfo = x; if (S.screen === 'enlarger') drawPaper(); }).catch(() => {});

@@ -19,14 +19,17 @@
     ./develop.sh --film portra400 --lut my.cube --lut-input logc3   a .cube LUT in place of the film's colours
     ./develop.sh --film portra400 --grain-size 1.5 --halation 0.5   an own profile: the film's grain, halation,
                                           softness and white balance changed (the film itself never is)
+    ./develop.sh --filter 25 --paper kodak-ektalure   black-and-white film shot through a red filter, printed on that paper
+    ./develop.sh --frame-look IMG_8893=25:kodak-ektalure   that frame alone (can be given more than once)
     ./develop.sh --stdin-control          a line "finish" on stdin: the frames in the tray are finished, no
                                           other is started (the window's "Stop after this frame")
 
 Each roll goes into its own folder, NNN-YYYY-MM-DD (the roll's number on the
 card and the day it was loaded), and in it into a folder for the film it is
 developed as, NNN-YYYY-MM-DD-portra400: one JPEG a frame named as the camera
-named the RAW. Another film gets a folder of its own, and the same film again
-(--force) a new one, -2 and on, so no print is written over (but by --replace).
+named the RAW. Another film, filter or paper gets a folder of its own, and the
+same again (--force) a new one, -2 and on, so no print is written over (but by
+--replace).
 A frame already developed as the film is left alone without --force. The card is
 only read. A frame whose RAW was kept (NNN-YYYY-MM-DD/RAW/) is read from the copy.
 """
@@ -302,6 +305,8 @@ def same_dir(a, b):
 #     001-2026-12-05/001-2026-12-05-portra400-2/   the same film again: a new version
 #     001-2026-12-05/001-2026-12-05-hp5/           another film
 #     001-2026-12-05/001-2026-12-05-hp5_on_kodak_ektalure/   that film on another paper
+#     001-2026-12-05/001-2026-12-05-hp5__f25/       that film through a filter (its Wratten number)
+#     001-2026-12-05/001-2026-12-05-hp5__f25_on_kodak_ektalure/   through a filter, on another paper
 #
 # The whole name again, not the film alone: a phone's gallery shows a folder by its last name only. Prints right in
 # the roll's folder are from the versions of Enlarger before this: they are read as the first version of the film
@@ -309,19 +314,29 @@ def same_dir(a, b):
 # have the same rules; tests/print_dirs.json holds the cases all three are tested on.
 
 PRINT_TAG_MAX = 40
+NO_FILTER = "none"
 
 
-def print_tag(film, profile="", lut=None, paper=""):
+def print_tag(film, profile="", lut=None, paper="", filter=""):
     """What a print folder's name says after the roll's: the film's key; for an own profile (or an own LUT without
     one) its name too, in lower case with _ for all but letters and digits: portra400_my_warm. Never a "-", which
-    only comes before the version's number. paper: a key of papers.json, for a print on another paper than the
+    only comes before the version's number. filter: a key of filters.json, by its number: hp5__f25, hp5__collodion;
+    the two _ come out of no profile's name. paper: a key of papers.json, for a print on another paper than the
     film's own table is made on: hp5_on_kodak_ektalure."""
     on = "_on_" + paper.replace("-", "_") if paper else ""
+    if filter and filter != NO_FILTER:
+        on = f"__f{filter}{on}" if filter.isdigit() else f"__{filter}{on}"
     name = profile or (Path(lut).stem if lut else "")
     if not name:
         return film + on
     slug = re.sub(r"[\W_]+", "_", name.lower()).strip("_")[:PRINT_TAG_MAX].strip("_")
     return f"{film}_{slug or 'own'}{on}"
+
+
+def through_filter(tag):
+    """Whether the prints of a tag were shot through a filter: such a print is another picture, so it never counts as
+    the frame's print "as any film"."""
+    return "__" in tag
 
 
 def print_dir_name(roll_name, tag, k):
@@ -373,15 +388,17 @@ def _print_title(p):
 
 
 def film_by_title(desc, film_list):
-    """The film a print's description names, or None: "Enlarger, like BRAND Name", with " on a paper like BRAND Name"
-    after it for another paper than the usual one. Up to 0.3.7 the description was "BRAND Name" alone."""
+    """The film a print's description names, or None: "Enlarger, like BRAND Name", with " through a red filter" (or
+    " like wet collodion") after it for a filter and " on a paper like BRAND Name" for another paper than the usual
+    one. Up to 0.3.7 the description was "BRAND Name" alone."""
     d = " ".join(desc.split()).casefold().removeprefix("enlarger, like ")
     if not d:
         return None
     papers = [f"{p['brand']} {p['name']}".casefold() for p in darkroom.papers()]
     for f in film_list:
         name = f"{f['brand']} {f['name']}".casefold()
-        if d == name or d.startswith(name + " on a paper like ") or d in {f"{name} on {p}" for p in papers}:
+        if d == name or d.startswith(tuple(name + x for x in (" through a", " like wet collodion", " on a paper like "))) \
+                or d in {f"{name} on {p}" for p in papers}:
             return f["key"]
     return None
 
@@ -408,11 +425,12 @@ def print_dirs(d, film_list, own):
 
 def frame_print(versions, tag, name, any_film=False):
     """The newest print of the frame name as the film of tag, or None. any_film: when there is none, the one made
-    last as any film: a roll developed only as another film is developed all the same."""
+    last as any film: a roll developed only as another film is developed all the same (not one only through a filter:
+    through_filter)."""
     mine = [v for v in versions if v.tag == tag and name in v.names]
     if mine:
         return max(mine, key=lambda v: v.k).path / f"{name}.jpg"
-    rest = [v.path / f"{name}.jpg" for v in versions if name in v.names] if any_film else []
+    rest = [v.path / f"{name}.jpg" for v in versions if name in v.names and not through_filter(v.tag)] if any_film else []
 
     def when(p):
         try:
@@ -429,8 +447,8 @@ def main_version(versions, tag):
 
 def plan_prints(d, tag, versions, names, mode="skip", any_film=False):
     """Where the print of each frame of names goes: {name: folder}, without the frames not to be developed.
-      skip     a frame already developed as this film is left out (any_film: as any film); the others go to the
-               main version, or to a first one
+      skip     a frame already developed as this film is left out (any_film: as any film, but not through a filter);
+               the others go to the main version, or to a first one
       new      a new version for all of names when one of them is already developed as this film. The newest
                version is taken when it has none of them, so a stopped run, or corrections made one by one, make
                one version, not many; no print is ever written over
@@ -448,7 +466,7 @@ def plan_prints(d, tag, versions, names, mode="skip", any_film=False):
     out = {}
     for n in names:
         if has[n] is None:
-            if mode == "skip" and any_film and any(n in v.names for v in versions):
+            if mode == "skip" and any_film and any(n in v.names for v in versions if not through_filter(v.tag)):
                 continue
             out[n] = first
         elif mode == "replace":
@@ -646,7 +664,15 @@ def add_profile_args(ap):
                     help="the film's white balance in place of the camera's (a roll loaded by hand always has it)")
     ap.add_argument("--paper", metavar="KEY", help="print on this photographic paper (a key of core/data/papers.json, of "
                     "the film's kind) in place of the usual one; the prints get a folder of their own")
+    ap.add_argument("--filter", metavar="KEY", help="shot through this colour filter (its Wratten number, a key of "
+                    "core/data/filters.json; none), black-and-white film only; the prints get a folder of their own")
     ap.add_argument("--profile-name", metavar="NAME", help="the own profile's name, for the prints' folder and the contact sheet")
+
+
+def load_filters():
+    """The colour filters for black-and-white film (filters.json): {key: entry}, in its order; darkroom.filters(film)
+    says which of them a film takes. "none" is no key: a frame without a filter is developed as it was."""
+    return {f["key"]: f for f in json.loads((darkroom.DATA / "filters.json").read_text())["filters"]}
 
 
 def load_papers():
@@ -655,20 +681,86 @@ def load_papers():
     return {p["key"]: p for p in darkroom.papers()}
 
 
+@dataclass(frozen=True)
+class Look:
+    """What a frame is shot through and printed on: the filter, a key of filters.json, and the paper, a key of
+    papers.json; "" for no filter and for the film's usual paper. The film between them is the roll's."""
+    filter: str = ""
+    paper: str = ""
+
+    @classmethod
+    def of(cls, filter=None, paper=None):
+        """Of the keys as they are given (none and the usual paper by name too); ValueError for one there is not."""
+        filter, paper = filter or "", paper or ""
+        if filter == NO_FILTER:
+            filter = ""
+        if filter and filter not in load_filters():
+            raise ValueError(f"no filter {filter}: " + ", ".join([NO_FILTER, *load_filters()]))
+        if paper:
+            p = load_papers().get(paper)
+            if p is None:
+                raise ValueError(f"no paper {paper}: " + ", ".join(load_papers()))
+            if p.get("reference"):
+                paper = ""
+        return cls(filter, paper)
+
+    def adjust(self):
+        """As darkroom.Profile takes them; nothing for what there is not."""
+        return {k: v for k, v in (("filter", self.filter), ("paper", self.paper)) if v}
+
+    def not_for(self, film):
+        """Why the film cannot be shot or printed so, or ""."""
+        name = f"{film['brand']} {film['name']}"
+        if self.filter and self.filter not in {f["key"] for f in darkroom.filters(film)}:
+            return f"{name} cannot be shot through a colour filter"
+        p = load_papers()[self.paper] if self.paper else None
+        return f"{p['brand']} {p['name']} is not a paper for {name}" if p and p["kind"] != darkroom.paper_kind(film) else ""
+
+    def text(self, sep="  ·  "):
+        """For the contact sheet's line, after the film's name."""
+        out = ""
+        if self.filter:
+            f = load_filters()[self.filter]
+            out += sep + (f"through {article(f['name'])} {f['name']} filter" if self.filter.isdigit() else f"like {f['name']}")
+        if self.paper:
+            p = load_papers()[self.paper]
+            out += f"{sep}on a paper like {p['brand']} {p['name']}"
+        return out
+
+
+def article(word):
+    return "an" if word[:1] in "aeiou" else "a"
+
+
+def frame_looks(given, ap):
+    """--frame-look NAME=FILTER:PAPER, each frame's own filter and paper: {its name as IMG_nnnn: Look}. Nothing before
+    the colon, or none: no filter; nothing after it: the film's usual paper."""
+    out = {}
+    for x in given:
+        name, _, look = x.rpartition("=")           # a photo's own name can have a "=" too
+        filt, colon, paper = look.partition(":")
+        if not name.strip() or not colon:
+            ap.error(f"--frame-look {x}: give NAME=FILTER:PAPER, e.g. IMG_8893=25:kodak-ektalure")
+        try:
+            out[name.strip().replace("_MG_", "IMG_")] = Look.of(filt, paper)
+        except ValueError as e:
+            ap.error(f"--frame-look {x}: {e}")
+    return out
+
+
 def profile_adjust(a, ap=None):
-    """The profile's changes to the base film from the options (add_profile_args), as darkroom.Profile takes them;
-    checked against the core's ranges (darkroom.PROFILE_LIMITS): a value out of its range is ap.error."""
+    """The profile's changes to the base film from the options (add_profile_args), as darkroom.Profile takes them, with
+    the filter and the paper (Look); checked against the core's ranges (darkroom.PROFILE_LIMITS): a value out of its
+    range is ap.error."""
     adj = {key: getattr(a, key) for _, key, _ in PROFILE_NUMBERS if getattr(a, key, None) is not None}
     if getattr(a, "no_grain", False):
         adj["no_grain"] = True
     if getattr(a, "film_wb", False):
         adj["film_wb"] = True
-    if getattr(a, "paper", None):
-        paper = load_papers().get(a.paper)
-        if paper is None:
-            (ap.error if ap else sys.exit)(f"no paper {a.paper}: " + ", ".join(load_papers()))
-        if not paper.get("reference"):
-            adj["paper"] = a.paper
+    try:
+        adj.update(Look.of(getattr(a, "filter", None), getattr(a, "paper", None)).adjust())
+    except ValueError as e:
+        (ap.error if ap else sys.exit)(str(e))
     if getattr(a, "lut", None) and not getattr(a, "lut_input", None):
         (ap.error if ap else sys.exit)("--lut needs --lut-input")
     if adj:
@@ -694,8 +786,10 @@ def roll_profile(film, lut, adjust, by_hand=False):
 # ------------------------------------------------------------------ the contact sheet
 #
 # One JPEG with every print of the roll, small, numbered as the frames, with a line naming the roll, the film
-# and the day, beside the prints and named as their folder: NNN-YYYY-MM-DD-portra400-contact.jpg. Its name keeps it
-# apart from the prints, which are named as the camera named the RAWs (is_contact_sheet).
+# and the day, beside the prints and named as their folder: NNN-YYYY-MM-DD-portra400-contact.jpg. A roll whose frames
+# have filters or papers of their own has its prints in several folders and one sheet for them all, in the roll's
+# folder: NNN-YYYY-MM-DD-contact.jpg. Its name keeps it apart from the prints, which are named as the camera named the
+# RAWs (is_contact_sheet).
 
 CONTACT_COLS = 6                # a strip of 35 mm film is cut in sixes
 CONTACT_CELL = (400, 267)       # each print fits in 3:2, upright ones too
@@ -735,13 +829,14 @@ def _font(size):
         return ImageFont.load_default()
 
 
-def make_contact_sheet(roll, d, caption):
+def make_contact_sheet(roll, d, caption, prints=None):
     """The roll's contact sheet from its prints in d (the frames of its log whose JPEG is there), with
-    caption at the top. Returns its path, or None when there is no print."""
+    caption at the top. prints: each frame's print by its name, or None, when they are in several folders. Returns
+    its path, or None when there is no print."""
     from PIL import Image, ImageDraw
     d = Path(d)
-    prints = [(fr.no, d / (fr.path.stem + ".jpg")) for fr in roll.frames]
-    prints = [(no, p) for no, p in prints if p.exists()]
+    prints = [(fr.no, prints.get(fr.path.stem) if prints is not None else d / (fr.path.stem + ".jpg")) for fr in roll.frames]
+    prints = [(no, p) for no, p in prints if p and p.exists()]
     if not prints:
         return None
     cw, ch = CONTACT_CELL
@@ -901,6 +996,10 @@ def main(argv=None):
     ap.add_argument("--frame-ev", action="append", default=[], metavar="NAME=EV",
                     help="this frame's own correction in stops, added to --ev, e.g. IMG_8893=0.3 "
                          "(can be given more than once)")
+    ap.add_argument("--frame-look", action="append", default=[], metavar="NAME=FILTER:PAPER",
+                    help="this frame's own filter and paper in place of --filter and --paper, e.g. "
+                         "IMG_8893=25:kodak-ektalure; none or nothing is no filter, nothing after the colon the usual "
+                         "paper (can be given more than once)")
     ap.add_argument("--half", action="store_true", help="half size each way (2592 x 1728), as the camera's Large")
     ap.add_argument("--dust", action="store_true", help="dust and hairs on the film (off by default)")
     ap.add_argument("--border", action="store_true", help="the film's black edge round the frame, as a scan of the strip")
@@ -928,7 +1027,7 @@ def main(argv=None):
     # a frame's own correction, by its stem; _MG_ (Adobe RGB) and IMG_ name the same frame
     frame_ev = {}
     for x in a.frame_ev:
-        name, _, v = x.partition("=")
+        name, _, v = x.rpartition("=")
         try:
             if not name.strip():
                 raise ValueError
@@ -936,7 +1035,8 @@ def main(argv=None):
         except ValueError:
             ap.error(f"--frame-ev {x}: give NAME=EV, e.g. IMG_8893=0.3")
     adjust = profile_adjust(a, ap)
-    paper = load_papers()[adjust["paper"]] if "paper" in adjust else None
+    look = Look(adjust.pop("filter", ""), adjust.pop("paper", ""))      # every frame's without one of its own
+    looks = frame_looks(a.frame_look, ap)
 
     data, films = load_films()
     if a.list and not a.card and not find_cards():
@@ -962,11 +1062,14 @@ def main(argv=None):
     if a.film and a.film not in films:
         sys.exit(f"no film stock {a.film}; ./develop.sh --list shows them")
 
+    for name in sorted(looks.keys() - {fr.path.stem.replace("_MG_", "IMG_") for r in rolls for fr in r.frames}):
+        say(f"--frame-look {name}: no such frame in these rolls")
+
     on_card = is_card(card)
     keep = a.keep_raw and on_card               # read from the copies already: nothing to keep
     say(f"{'card' if on_card else 'kept RAWs in'} {card}, M-Film films {data.get('mfilm_version', '?')}, into {a.out}")
     work = []
-    sheets = []                                 # (roll, the prints' folder, the sheet's caption)
+    sheets = []                                 # (roll, the sheet's folder, its caption, what gives the prints or None)
     roll_film = {}                              # the roll's place in rolls -> (its film, loaded by hand)
     for k, r in enumerate(rolls):
         key = a.film or r.film
@@ -982,8 +1085,12 @@ def main(argv=None):
         if not film:
             say(f"  film stock {key} is not in this darkroom's films: skipped (try --film)")
             continue
-        if paper and paper["kind"] != darkroom.paper_kind(film):
-            say(f"  {paper['brand']} {paper['name']} is not a paper for {film['brand']} {film['name']}: skipped")
+        look_of = {fr.path.stem: looks.get(fr.path.stem.replace("_MG_", "IMG_"), look) for fr in r.frames}
+        here = set(look_of.values()) or {look}
+        by_frame = here != {look}
+        why = next((w for x in sorted(here, key=str) if (w := x.not_for(film))), "")
+        if why:
+            say(f"  {why}: skipped")
             continue
         roll_film[k] = (film, r.by_hand)
         d.mkdir(parents=True, exist_ok=True)
@@ -998,11 +1105,17 @@ def main(argv=None):
             if a.only and fr.path.stem not in a.only and fr.path.stem.replace("_MG_", "IMG_") not in a.only:
                 continue
             able.append((fr, local))
-        # each frame's folder (plan_prints). With no --film a roll developed as another film before is developed
-        tag = print_tag(key, a.profile_name, a.lut, adjust.get("paper", ""))
+        # each frame's folder (plan_prints), of its own look; a new version is each look's own. With no --film a roll
+        # developed as another film before is developed, but for a frame with a filter or another paper chosen
         had = print_dirs(d, data["films"], r.film)
-        where = plan_prints(d, tag, had, [fr.path.stem for fr, _ in able],
-                            "replace" if a.replace else "new" if a.force else "skip", any_film=not a.film and not a.paper)
+        tag_of = {x: print_tag(key, a.profile_name, a.lut, x.paper, x.filter) for x in here}
+        asked = a.film or (not looks and (a.paper or a.filter))
+        any_film = {x: not asked and x == Look() for x in here}
+        where = {}
+        for x, tag in tag_of.items():
+            names = [fr.path.stem for fr, _ in able if look_of[fr.path.stem] == x]
+            where.update(plan_prints(d, tag, had, names, "replace" if a.replace else "new" if a.force else "skip",
+                                     any_film=any_film[x]))
         for fr, local in able:
             if fr.path.stem not in where:
                 continue
@@ -1010,7 +1123,7 @@ def main(argv=None):
             jpg.parent.mkdir(parents=True, exist_ok=True)
             fe = frame_ev.get(fr.path.stem.replace("_MG_", "IMG_"), 0.0)
             ev = round(a.ev + fe, 4) if fe else a.ev      # the effective correction: the roll's and the frame's
-            work.append((r.number, fr.no, fr.path, jpg, film, fr.when, local, ev, k))
+            work.append((r.number, fr.no, fr.path, jpg, film, fr.when, local, ev, (k, look_of[fr.path.stem])))
         if keep and where:
             keep_logs(card, a.out, r)
         if a.contact_sheet:
@@ -1019,17 +1132,25 @@ def main(argv=None):
                 name = f"{a.profile_name} ({name})"
             elif a.lut:
                 name += f"  ·  LUT {Path(a.lut).stem}"
-            if paper:
-                name += f"  ·  on a paper like {paper['brand']} {paper['name']}"
+            # what all the frames have, when some have a look of their own
+            name += Look(*(next(iter(v)) if len(v) == 1 else "" for v in
+                           ({x.filter for x in here}, {x.paper for x in here}))).text()
             caption = f"{d.name[:3]}  ·  {name}  ·  {d.name[4:14]}"      # the day, without a -2
-            # one for each folder the prints go to; with nothing to develop, the main version's again
-            into = sorted(set(where.values())) or [v.path for v in [main_version(had, tag)] if v]
-            sheets += [(r, x, caption) for x in into]
+            if by_frame:
+                # one for the roll, of each frame's newest print of its own look, once they are made
+                def own(d=d, film=r.film, look_of=look_of, tag_of=tag_of, any_film=any_film):
+                    now = print_dirs(d, data["films"], film)
+                    return {n: frame_print(now, tag_of[x], n, any_film[x]) for n, x in look_of.items()}
+                sheets.append((r, d, caption, own))
+            else:
+                # one for each folder the prints go to; with nothing to develop, the main version's again
+                into = sorted(set(where.values())) or [v.path for v in [main_version(had, tag_of[look])] if v]
+                sheets += [(r, x, caption, None) for x in into]
     if a.list:
         return 0
 
     # the LUT, checked through and handed to the core before anything is developed, and what each roll is
-    # developed with (roll_profile)
+    # developed with (roll_profile), once for each look its frames have
     lut = None
     if a.lut and work:
         try:
@@ -1037,14 +1158,14 @@ def main(argv=None):
         except CubeError as e:
             say(f"LUT {a.lut}: {e}", event="error", code="lut_invalid", file=str(a.lut), **e.json())
             return 2
-    profiles = {k: roll_profile(film, lut, adjust, by_hand) for k, (film, by_hand) in roll_film.items()
-                if any(w[8] == k for w in work)}
+    profiles = {(k, x): roll_profile(roll_film[k][0], lut, {**adjust, **x.adjust()}, roll_film[k][1])
+                for k, x in {w[8] for w in work}}
 
     def contact_sheets():
         made = []
-        for r, d, caption in sheets:
+        for r, d, caption, own in sheets:
             try:
-                p = make_contact_sheet(r, d, caption)
+                p = make_contact_sheet(r, d, caption, **({"prints": own()} if own else {}))
             except Exception as e:                  # the prints are there: a sheet that fails is only said
                 say(f"roll {r.number:03d} contact sheet: FAILED: {e}", event="contact", roll=r.number, ok=False,
                     error=str(e))
@@ -1068,9 +1189,9 @@ def main(argv=None):
     say(f"developing {len(work)} frames, {jobs} at a time" + (f" ({a.speed})" if a.speed else ""), event="start",
         total=len(work), jobs=jobs, threads=threads, speed=a.speed,
         frames=[{"roll": rn, "no": no, "cr2": str(cr2), "jpg": str(jpg), "ev_offset": ev,
-                 **({"lut": str(a.lut)} if a.lut else {})}
-                for rn, no, cr2, jpg, _, _, _, ev, _ in work],
-        **({"profile": a.profile_name} if a.profile_name else {}), **({"paper": paper["key"]} if paper else {}))
+                 **({"lut": str(a.lut)} if a.lut else {}), **(x.adjust() if looks else {})}
+                for rn, no, cr2, jpg, _, _, _, ev, (_, x) in work],
+        **({"profile": a.profile_name} if a.profile_name else {}), **look.adjust())
     t0 = time.time()
     failed = i = 0
     queue = list(work)                          # the frames not in the tray yet

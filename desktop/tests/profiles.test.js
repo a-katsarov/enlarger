@@ -66,6 +66,21 @@ test('develop.py gets the base and what the profile changes', () => {
   assert.deepStrictEqual(prof.filmArgs('custom:' + ID, [bare], lutPath), ['--film', 'portra400', '--kelvin', '3200', '--no-grain', '--profile-name=-x']);
 });
 
+test('through a filter: after a ~, before the paper', () => {
+  assert.deepStrictEqual(prof.splitLook('hp5~25@kodak-azo'), { film: 'hp5', filter: '25', paper: 'kodak-azo' });
+  assert.deepStrictEqual(prof.splitLook('~collodion'), { film: '', filter: 'collodion', paper: '' });
+  assert.deepStrictEqual(prof.splitLook(null), { film: '', filter: '', paper: '' });
+  assert.deepStrictEqual(prof.filmArgs('hp5~25@kodak-azo', [KEPT], lutPath), ['--film', 'hp5', '--filter', '25', '--paper', 'kodak-azo']);
+  assert.deepStrictEqual(prof.filmArgs('~25', [KEPT], lutPath), ['--filter', '25']);
+  assert.strictEqual(prof.profileOf('custom:' + ID + '~25', [KEPT]), KEPT);
+  assert.strictEqual(prof.filmArgs('hp5~--out=/x', [KEPT], lutPath), null);
+  assert.deepStrictEqual(prof.previewArgs({ film: 'hp5~collodion' }, [KEPT], lutPath), ['--film', 'hp5', '--filter', 'collodion']);
+  // a frame's own, as develop.py --frame-look takes it
+  assert.strictEqual(prof.lookArg({ filter: '25', paper: 'kodak-azo' }), '25:kodak-azo');
+  assert.strictEqual(prof.lookArg({ filter: '', paper: '' }), ':');
+  assert.strictEqual(prof.lookArg({ filter: '25', paper: '--x y' }), null);
+});
+
 test('the preview: a film, a profile kept, one being made, a roll loaded by hand', () => {
   assert.deepStrictEqual(prof.previewArgs({ film: 'hp5' }, [KEPT], lutPath), ['--film', 'hp5']);
   assert.deepStrictEqual(prof.previewArgs({ film: 'hp5', filmWb: true }, [KEPT], lutPath), ['--film', 'hp5', '--film-wb']);

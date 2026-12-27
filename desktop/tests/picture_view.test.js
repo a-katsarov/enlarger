@@ -21,10 +21,10 @@ async function at(name, number, fn, o) {
       await w.run(`(() => { const r = rolls().find((x) => x.number === ${no}); S.filter = 'all'; drawNav(); setCur(rid(r)); setFocus({ roll: rid(r), name: '${n}' }); })()`);
       await w.until(`!document.querySelector('${SHEET}.waiting') && document.querySelector('${SHEET} img').naturalWidth`);
     };
-    // another film or paper for the roll, as the pickers choose it
+    // another film or paper for the roll, as they are chosen
     w.choose = async (what, key) => {
-      await w.run(`(() => { const r = curRoll(); S.${what}[rid(r)] = '${key}'; afterDevAs(r); enlargerScreen(); })()`);
-      await w.until(`!document.querySelector('${SHEET}.waiting')`);
+      await w.run(what === 'film' ? `(() => { const r = curRoll(); S.filmOf[rid(r)] = '${key}'; afterDevAs(r); enlargerScreen(); })()` : `chooseLook(curRoll(), '${what}', '${key}')`);
+      await w.until(`!document.querySelector('${SHEET}.waiting') && !T.busy`);           // and the others in view on the strip
     };
     w.title = () => w.text('.view h2');
     w.zoom = () => w.run(`document.querySelector('${PIC}').style.transform`);
@@ -61,7 +61,7 @@ test('one click on a frame with a print opens the print; another program only by
 }));
 
 test('on another paper: the print made on it, and the preview while there is none', only, () => at('IMG_A', 20, async (w) => {
-  await w.choose('paperOf', 'kodak-supra-endura');
+  await w.choose('paper', 'kodak-supra-endura');
   await opensPreview(w, 'Preview · like Kodak Portra 400 on paper like Supra Endura', 'portra400@kodak-supra-endura');
   await w.key('Escape');
   await w.go('IMG_B', 20);
@@ -73,7 +73,7 @@ test('a print on another paper than the one chosen now is not taken for its own'
 }));
 
 test('as another film', only, () => at('IMG_A', 20, async (w) => {
-  await w.choose('filmOf', 'gold200');
+  await w.choose('film', 'gold200');
   await opensPreview(w, 'Preview · like Kodak Gold 200 on paper like Portra Endura', 'gold200');
 }));
 

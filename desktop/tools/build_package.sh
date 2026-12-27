@@ -98,6 +98,8 @@ SEP=":"; [ "$OS" = win ] && SEP=";"
     --add-data "$(nat "$CORE/data/films.json")${SEP}data" \
     --add-data "$(nat "$CORE/data/papers.json")${SEP}data" \
     --add-data "$(nat "$CORE/data/grain.json")${SEP}data" \
+    --add-data "$(nat "$CORE/data/filters.json")${SEP}data" \
+    --add-data "$(nat "$CORE/data/filters.bin")${SEP}data" \
     --add-data "$(nat "$CORE/data/tables")${SEP}data/tables" \
     --exclude-module tkinter \
     "$(nat "$HERE/tools/enlarger_backend.py")"

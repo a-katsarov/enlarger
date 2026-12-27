@@ -580,23 +580,8 @@ app.whenReady().then(() => {
     return last && last.event === 'done' ? last : { error: 'keep_failed', detail: r.err };
   });
 
-  // a roll taken off the computer: only its RAW copies (RAW/) or its whole folder, into the desktop's trash,
-  // never deleted outright; only a roll folder (NNN-YYYY-MM-DD) right inside the prints' folder. Of a roll with only
-  // its prints, one version: its folder in the roll's, or the prints right in the roll's ('prints')
-  ipcMain.handle('trash-roll', async (_e, { dir, out, what }) => {
-    if (job) return { error: 'busy' };
-    // only a roll's folder (NNN-YYYY-MM-DD, or -2 and on for a second roll of a number and day) right in out
-    const target = rollDirs.trashTarget(dir, out, what === 'prints' ? 'all' : what);
-    if (!target) return { error: 'bad_request' };
-    if (!fs.existsSync(target)) return { error: 'not_found' };
-    try {
-      const gone = what === 'prints' ? rollDirs.flatPrints(fs.readdirSync(target)).map((n) => path.join(target, n)) : [target];
-      for (const p of gone) await shell.trashItem(p);
-    } catch (e) { return { error: 'trash_failed', detail: String(e) }; }
-    // the roll's folder, when that was its last version (rmdir takes only an empty one)
-    if (path.dirname(target) !== path.resolve(String(out))) { try { fs.rmdirSync(path.dirname(target)); } catch { /* not empty */ } }
-    return { ok: true };
-  });
+  // a roll taken off the computer, into the desktop's trash (roll_dirs.js)
+  ipcMain.handle('trash-roll', (_e, q) => (job ? { error: 'busy' } : rollDirs.trashRoll(q || {}, (p) => shell.trashItem(p))));
 
   // rolls one after another, each a run of develop.py --json; its events go to the page as 'dev'
   ipcMain.handle('develop', async (_e, { card, out, jobs, settings }) => {
@@ -615,6 +600,8 @@ app.whenReady().then(() => {
       // on a new card), and a card's roll can have the number of one kept on the computer
       if (j.dir) args.push('--roll-dir', String(j.dir));
       for (const [n, ev] of Object.entries(j.frameEv || {})) if (+ev) args.push('--frame-ev', `${n}=${+ev}`);
+      // the frames with a filter or a paper of their own, all of the roll's: the contact sheet has them too
+      for (const [n, l] of Object.entries(j.frameLook || {})) { const a = prof.lookArg(l); if (a != null) args.push('--frame-look', `${n}=${a}`); }
       if (settings.half) args.push('--half');
       if (settings.dust) args.push('--dust');
       if (settings.border) args.push('--border');

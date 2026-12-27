@@ -54,7 +54,8 @@ function serve() {
 }
 
 // in the page, before its own scripts: the main process. window.T is the test's: what was opened outside, the previews
-// asked for (T.asked), and T.mode, how the large ones go: 'come', 'wait' (until T.go()) or 'fail'
+// asked for (T.asked), whether some are still to come (T.busy) and how long each takes (T.slow, in ms), and T.mode, how the
+// large ones go: 'come', 'wait' (until T.go()) or 'fail'
 function fakeMain(lang) {
   const H = {}, on = (k) => (fn) => { H[k] = fn; };
   const T = window.T = { opened: [], asked: [], mode: 'come', go: () => {} };
@@ -66,8 +67,8 @@ function fakeMain(lang) {
     const dir = `${OUT}/0${number}-2026-12-01`, versions = prints.map(([tag, ns]) => ({ tag, k: 1, dir: `${dir}/0${number}-2026-12-01-${tag}`, names: ns }));
     return { number, film: filmKey, known: true, exposures: 36, loaded: `2026-12-01 10:${number}:00`, rewound: true, broken: false, note: '', dir, bytes: 1e8, on_card: true, src: CARD, kept_roll: false,
       frames: names.map((name, i) => {
-        // as sources.shown_print: the print as the roll's own film, else as any
-        const v = versions.find((x) => x.tag === filmKey && x.names.includes(name)) || versions.find((x) => x.names.includes(name));
+        // as sources.shown_print: the print as the roll's own film, else as any but through a filter
+        const v = versions.find((x) => x.tag === filmKey && x.names.includes(name)) || versions.find((x) => !x.tag.includes('__') && x.names.includes(name));
         return { no: i + 1, name, cr2: `${CARD}/DCIM/100CANON/${name}.CR2`, card: '', when: '2026-12-01 10:00:00', fstop: '4', shutter: '1/60', iso: 400, state: 'ok',
           jpg: `${v ? v.dir : dir}/${name}.jpg`, developed: !!v, kept: false };
       }), prints: versions, ...more };
@@ -78,10 +79,14 @@ function fakeMain(lang) {
       fstop: '', state: 'ok', jpg: `${dir}/${name}.jpg`, developed: true, kept: false })) };
   };
   const DATA = { mfilm_version: '1', cards: [CARD], out: OUT, free: 1e11, card: CARD, card_name: 'CARD', source: 'card',
-    films: [film('portra400', 'Portra 400'), film('gold200', 'Gold 200'), film('hp5', 'HP5 Plus', { mono: 1, brand: 'ILFORD' }), film('velvia50', 'Velvia 50', { slide: 1, brand: 'FUJIFILM', process: 'E-6' })],
-    papers: [paper('kodak-portra-endura', 'Portra Endura', 'colour', true), paper('kodak-supra-endura', 'Supra Endura', 'colour')],
+    films: [film('portra400', 'Portra 400'), film('gold200', 'Gold 200'), film('hp5', 'HP5 Plus', { mono: 1, brand: 'ILFORD', process: 'B&W', filters: ['8', '25', 'collodion'] }), film('velvia50', 'Velvia 50', { slide: 1, brand: 'FUJIFILM', process: 'E-6' })],
+    papers: [paper('kodak-portra-endura', 'Portra Endura', 'colour', true), paper('kodak-supra-endura', 'Supra Endura', 'colour'),
+      paper('ilford-multigrade-iv-rc', 'Multigrade IV RC', 'bw', true), paper('kodak-ektalure', 'Ektalure', 'bw'), paper('kodak-azo', 'Azo', 'bw')],
+    filters: [{ key: '8', name: 'yellow', factor: 2 }, { key: '25', name: 'red', factor: 8 }, { key: 'collodion', name: 'wet collodion', factor: 1 }],
     rolls: [roll(20, 'portra400', ['IMG_A', 'IMG_B', 'UP_C', 'gone_D'], [['portra400', ['IMG_A', 'gone_D']], ['portra400_on_kodak_supra_endura', ['IMG_B']]]),
-      roll(19, 'velvia50', ['IMG_S']), roll(18, 'nofilm', ['IMG_U']), only(17, ['IMG_P', 'UP_P'])] };
+      roll(19, 'velvia50', ['IMG_S']), roll(18, 'nofilm', ['IMG_U']), only(17, ['IMG_P', 'UP_P']),
+      // black and white: frame 1 developed as it is, frame 2 through a red filter
+      roll(16, 'hp5', Array.from({ length: 13 }, (_, i) => `BW_${i + 1}`), [['hp5', ['BW_1']], ['hp5__f25', ['BW_2']]])] };
   const later = (f, ms = 5) => setTimeout(f, ms);
   let request = 0;
   window.dr = {
@@ -94,17 +99,19 @@ function fakeMain(lang) {
     // one after another, a newer request stops the one before (preview_server.js)
     preview: async (groups) => {
       const me = ++request;
+      T.busy = true;
       for (const g of groups) for (const f of g.files) {
         T.asked.push({ film: g.film, key: g.key, ev: g.ev, large: !!g.large, date: g.date, file: f.split('/').pop() });
-        await new Promise((ok) => (g.large && T.mode === 'wait' ? (T.go = ok) : later(ok, 20)));
+        await new Promise((ok) => (g.large && T.mode === 'wait' ? (T.go = ok) : later(ok, T.slow || 20)));
         if (me !== request) return false;
         const e = { cr2: f, ev: g.ev, film: g.key || g.film };
         H.preview(g.large && T.mode === 'fail' ? { ...e, error: 'Traceback\nreading IMG: no such file' } : { ...e, preview: `${f}${g.large ? '#large' : ''}` });
       }
+      T.busy = false;
       return true;
     },
     prefetch: async () => {}, speedInfo: async () => ({ light: 1, medium: 2, fast: 3, cores: 4, memory: 1e10 }),
-    openPath: async (p) => { T.opened.push(p); return ''; }, showItem: async () => {}, develop: async () => { T.developed = true; return {}; },
+    openPath: async (p) => { T.opened.push(p); return ''; }, showItem: async () => {}, develop: async (q) => { T.developed = q; return {}; },
   };
 }
 
@@ -153,7 +160,7 @@ async function openWindow({ width = 1400, height = 900, lang = 'en' } = {}) {
     async click(p, times = 1) { for (let i = 1; i <= times; i++) { await w.down(p, { clickCount: i }); await w.up(p, { clickCount: i }); } },
     wheel: ([x, y], deltaY) => mouse('mouseWheel', x, y, { deltaX: 0, deltaY }),
     async key(key, o = {}) {
-      const code = { Escape: 27, Enter: 13, ' ': 32, Tab: 9 }[key], text = { Enter: '\r', ' ': ' ' }[key];
+      const code = { Escape: 27, Enter: 13, ' ': 32, Tab: 9, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key], text = { Enter: '\r', ' ': ' ' }[key];
       const e = { key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: code, ...o };
       await send('Input.dispatchKeyEvent', { type: 'keyDown', ...(text ? { text } : {}), ...e });
       if (!o.autoRepeat) await send('Input.dispatchKeyEvent', { type: 'keyUp', ...e });

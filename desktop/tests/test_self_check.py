@@ -43,11 +43,25 @@ def test_every_film_develops(data, capsys, monkeypatch):
     assert run(capsys, monkeypatch) == (0, {"films": n, "error": ""})
 
 
-@pytest.mark.parametrize("name", ["grain.json", "papers.json", "tables/LOOK05.LUT"])
+@pytest.mark.parametrize("name", ["grain.json", "papers.json", "filters.json", "filters.bin", "tables/LOOK05.LUT"])
 def test_a_forgotten_file_is_noticed(data, capsys, monkeypatch, name):
     (data / name).unlink()
     code, got = run(capsys, monkeypatch)
     assert code == 1 and name in got["error"]
+
+
+@pytest.mark.parametrize("how", ["missing", "cut short", "another shape"])
+def test_without_the_filters_the_rest_goes_on(data, tmp_path, capsys, monkeypatch, how):
+    """The rolls are read and developed without filters; only the check says what is wrong."""
+    f = data / "filters.json"
+    text = f.read_text()
+    f.unlink()
+    if how != "missing":
+        f.write_text(text[:300] if how == "cut short" else "[]")
+    res = gui_api.scan(None, tmp_path / "out")
+    assert res["filters"] == [] and len(res["films"]) > 50 and all(x["filters"] == [] for x in res["films"])
+    code, got = run(capsys, monkeypatch)
+    assert code == 1 and got["error"]
 
 
 @pytest.mark.parametrize("script", ["build_appimage.sh", "build_package.sh"])

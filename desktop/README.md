@@ -21,12 +21,14 @@ the RAW files** (5184 × 3456 on an 18 MP Canon). The camera reaches 2592 × 172
 ./develop.sh --film portra400 --lut my.cube --lut-input logc3  # an own LUT in place of the film's colours
 ./develop.sh --film portra400 --grain-size 1.5 --halation 0.5  # an own profile: the film's grain and halation changed
 ./develop.sh --paper kodak-ektalure  # on another photographic paper than the usual one (core/data/papers.json)
+./develop.sh --filter 25        # black-and-white film shot through a red filter (its Wratten number, core/data/filters.json)
+./develop.sh --frame-look IMG_8893=25:kodak-ektalure  # that frame alone, with its own filter and paper
 ./develop.sh --help             # all the options
 ```
 
 - Each roll goes to its own folder: **the roll number from the card and the date it was loaded**, for example
-  `001-2026-12-05`. In it each film it is developed as has a folder, and the same film again a new one, so nothing
-  already developed is written over. The frames carry the names of the RAW files (`IMG_8893.jpg`).
+  `001-2026-12-05`. In it each film it is developed as has a folder, and so has each filter and paper; the same
+  again gets a new one, so nothing already developed is written over. The frames carry the names of the RAW files (`IMG_8893.jpg`).
 
   ```
   001-2026-12-05/
@@ -35,6 +37,8 @@ the RAW files** (5184 × 3456 on an 18 MP Canon). The camera reaches 2592 × 172
       001-2026-12-05-portra400-2/   the same film again (--force)
       001-2026-12-05-hp5/           another film
       001-2026-12-05-hp5_on_kodak_ektalure/   that film on another paper
+      001-2026-12-05-hp5__f25/      that film through a filter (the two _ are in no profile's name)
+      001-2026-12-05-hp5__f25_on_kodak_ektalure/   through a filter, on another paper
   ```
 
   An own profile's folder has its film and its name (`001-2026-12-05-portra400_my_warm`). Frames of a stopped run, or
@@ -42,12 +46,13 @@ the RAW files** (5184 × 3456 on an 18 MP Canon). The camera reaches 2592 × 172
   folder, from Enlarger 0.3.7 and older, stay where they are and count as developed as the film in their EXIF.
 - The film is read from `DCIM/*/ROLL_nnn.TXT`, the log the camera writes for every roll.
 - A frame that is already developed is not made again (except with `--force` or `--replace`), so the script can be run
-  again after new rolls. Without `--film`, a roll developed only as another film counts as developed.
+  again after new rolls. Without `--film`, a roll developed only as another film counts as developed; one
+  developed only through a filter does not.
 - The command line only reads the card; nothing is written to it. The window can rewind a roll in the camera and
   delete rewound or damaged rolls, but only when asked to and after a confirmation (see below).
 - EXIF: the camera, the lens, the exposure, the date and the GPS are taken from the RAW file, and the
-  description says what the print is like: `Enlarger, like ILFORD HP5 Plus`, then ` on a paper like KODAK Ektalure`. The
-  descriptions of 0.3.7 and older are still read.
+  description says what the print is like: `Enlarger, like ILFORD HP5 Plus`, then ` through a red filter` and ` on a paper like
+  KODAK Ektalure`. The descriptions of 0.3.7 and older are still read.
 - 3 frames at a time, about 12 s per frame and about 1.5 GB of memory for each. `--jobs` changes this, and
   `--speed light | medium | fast` works it out from the CPUs and the free memory instead (light: one frame, the
   computer stays free for other work; fast: all of it).
@@ -84,7 +89,7 @@ stay.
 
 **The enlarger.** The frame on the easel shows its print as the film will make it. The timer works as in a darkroom:
 the roll is exposed for 16 s, and a brighter print (+, a stop brighter) takes half the time, a darker one (−) twice
-as long; the keys `+`, `−` and `0` (back to the roll's exposure) do the same. *Whole roll* sets an EV for all of the
+as long; the keys `+`, `−` and `0` (back to the roll's exposure) do the same. *Roll exposure* sets an EV for all of the
 roll, added to each frame's own. A roll can be developed as another film than it was shot on (*Develop as another
 film…*, with a warning: the camera shot it with the loaded film's white balance, ISO and exposure).
 
@@ -105,20 +110,34 @@ tray at once. *Stop after this frame* finishes the frames already in the tray an
 roll (develop.py reads `finish` on its stdin, `--stdin-control`); pressed again, *Stop now* ends at once. With
 *Contact sheet* (under the extras) ticked, each roll gets one more JPEG beside its prints,
 `NNN-YYYY-MM-DD-FILM-contact.jpg`: every print, numbered, with the film and the day (a roll stopped half-way gets it
-the next time it is finished).
+the next time it is finished). A roll whose frames have filters or papers of their own has its prints in several
+folders and one sheet for them all, in the roll's folder: `NNN-YYYY-MM-DD-contact.jpg`.
 
 **Developing again.** *Developed* on a frame means as the film chosen for the roll: with another film chosen the roll
 is a new one to develop, and its prints go to that film's folder. When frames that this film already has are ticked, a
 choice comes above the button: *New version* (`--force`), which keeps the old photos and is there again after each run,
 or *Replace the old* (`--replace`).
 
-**The photographic paper.** Under the timer is the paper the roll is printed on, as its box with the frame on the easel
-in its window. A click opens *On which paper?*: the papers for the film's kind (nine for black and white, five for
-colour negatives), each box with the frame printed on that paper, and the one picked large, with its contrast, the depth
-of its black, its tone and a test strip. The choice is the roll's, as the film's is, and holds while the source is open;
-on another paper than the usual one the roll is a new one to develop, into a folder of its own. A slide has no paper.
-The box is a package of our own, the same for all papers, in the colours of each one's maker (`box` in `papers.json`).
-How a paper is simulated is in [core/README.md](../core/README.md#photographic-papers).
+**The filter, the film and the paper.** Under the timer they stand one under another, in the order they work: the
+colour filter before the lens, the film, the photographic paper. Three things that do not depend on one another. A switch
+over them says whom the filter and the paper are for: the *whole roll*, or *frame by frame*, where a frame follows the
+roll but in what it has of its own, as with the exposure (`gui/looks.js`). *Apply to the whole roll* gives the frame's
+choice to all of them, and can be undone; back to the *whole roll* the frames' choices are kept, unused. The film is always
+the roll's. A colour film has no filter, a slide no paper either.
+
+The filter and the paper drop a list under their row (`gui/looks_ui.js`): what the pointer is over shows on the easel at
+once, without being chosen, and a click chooses it. By the keys: `F` and `P` drop the lists, `↑` and `↓` choose, `←` and
+`→` go to the next frame with the list still down, `Enter` puts it away and `Esc` returns the frame it is on. Frame by
+frame, `Shift` or `Ctrl` with a click, or `Shift` with `←` and `→`, chooses several frames to change together. A list
+that is down has its previews made ahead, one after another, the nearest line first; the next request finishes the one
+under way when it asks for it too (`gui_api.py serve`). The choices are kept when the window closes, by the roll's
+folder name and the time it was loaded, for the last 200 rolls changed (the page's `localStorage`); opened again, the
+roll has the same frames ticked as when it was chosen.
+
+Through another filter or on another paper a frame is a new one to develop, into a folder of its own. The filter's sleeve
+and the paper's box are packages of our own; the papers' are in the colours of each one's maker (`box` in `papers.json`).
+Which filters there are, and for which films, is `core/data/filters.json`; their colours are in `looks_ui.js` and their
+Bulgarian names in `i18n.js`. How a paper is simulated is in [core/README.md](../core/README.md#photographic-papers).
 
 **The names.** Every film and paper is a profile of Enlarger's own, similar to the product it names, not that product. So
 “similar to” stands over the name on the boxes and in the titles (`LIKE()` in `app.js`), and in a sentence it is “like
@@ -476,8 +495,9 @@ node --test tests/*.test.js                  # the new version (offline) and the
 phone share. `tests/test_develop.py` (the roll's EV, the film, the contact sheet, the speed, own LUTs and profiles,
 stopping after the frames in the tray), `tests/test_print_dirs.py` (the prints' folders) and `tests/test_sources.py` (cards, the photos folder, cameras, rolls loaded by hand) work on fake cards
 in a temporary folder with a stand-in for the core that writes small JPEGs; no real RAW is read and no card is
-touched. `tests/picture_view.test.js` clicks through the window's page itself in Google Chrome or Chromium without a window
-(`tests/fake_window.js`; `$CHROME` names another one), and is skipped where there is none.
+touched. `tests/picture_view.test.js` (the picture over the whole window) and `tests/look_rows.test.js` (the filter and the
+paper) click through the window's page itself in Google Chrome or Chromium without a window (`tests/fake_window.js`;
+`$CHROME` names another one), and are skipped where there is none.
 `.venv` has no pytest of its own: `pip install --target DIR pytest` and `PYTHONPATH=DIR` keep it out of the
 project.
 

@@ -97,6 +97,21 @@ def tables_source():
     return out
 
 
+def film_filters(film):
+    """The filters a film can be shot through (their keys); none when their data cannot be read (filter_list)."""
+    try:
+        return [f["key"] for f in darkroom.filters(film)]
+    except RuntimeError:
+        return []
+
+
+def _film_list():
+    """films.json, and its films for the window: each with where its table comes from and its filters."""
+    data, _ = develop.load_films()
+    src = tables_source()
+    return data, [{**f, "table": src.get(f["key"], ""), "filters": film_filters(f)} for f in data["films"]]
+
+
 def free_bytes(path):
     p = Path(path)
     while not p.exists() and p != p.parent:
@@ -177,12 +192,12 @@ def shots_exif(paths, cache=None):
 
 
 def scan(card, out, cache=None):
-    data, films = develop.load_films()
-    src = tables_source()
-    film_list = [{**f, "table": src.get(f["key"], "")} for f in data["films"]]
+    data, film_list = _film_list()
+    films = {f["key"] for f in film_list}
     cards = [str(c) for c in develop.find_cards()]
     res = {"mfilm_version": data.get("mfilm_version", "?"), "films": film_list, "cards": cards,
-           "out": str(out), "free": free_bytes(out), "card": None, "rolls": [], "papers": paper_list()}
+           "out": str(out), "free": free_bytes(out), "card": None, "rolls": [], "papers": paper_list(),
+           "filters": filter_list()}
     if not card:
         if len(cards) != 1:
             return res
@@ -239,20 +254,26 @@ def scan(card, out, cache=None):
     return res
 
 
+def filter_list():
+    """The colour filters for the window's choice, in their order: [{"key", "name", "factor"}] (filters.json). None
+    when it is not there or cannot be read: rolls are read and developed without them all the same, and self_check
+    says what is wrong."""
+    try:
+        return [{k: f.get(k) for k in ("key", "name", "factor")} for f in develop.load_filters().values()]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
 @functools.lru_cache(maxsize=1)
 def paper_list():
-    """The photographic papers for the window's choice (papers.json without its curves), each with strip, a test strip
-    on it as the core prints it (ten greys, or black, eight colours and white), and white, its bare paper."""
+    """The photographic papers for the window's choice (papers.json without its curves), each with paperWhite, its bare
+    paper as the core prints it."""
     _, films = develop.load_films()
-    greys = [(g, g, g) for g in (8, 13, 28, 55, 85, 119, 157, 190, 230, 243)]
-    colours = [(16, 15, 17), (178, 44, 52), (222, 120, 48), (232, 186, 62), (96, 140, 62), (38, 134, 150), (44, 84, 160),
-               (150, 70, 130), (214, 172, 144), (236, 236, 236)]
     tones = {**darkroom.paper_tones(films["hp5"]), **darkroom.paper_tones(films["portra400"])}
 
     def on(key, rgb):
         return "#" + "".join(f"{min(max(round(tones[key][c][v]), 0), 255):02x}" for c, v in enumerate(rgb))
     return [{**{k: v for k, v in p.items() if k not in ("curves", "source", "tint")},
-             "strip": [on(p["key"], v) for v in (greys if p["kind"] == "bw" else colours)],
              "paperWhite": on(p["key"], (243,) * 3 if p["kind"] == "bw" else (238,) * 3)} for p in darkroom.papers()]
 
 
@@ -603,7 +624,8 @@ def preview_lines(files, a, ap, cache, say, small=None, cancel=None):
 #       each frame's preview, as gui_api.py preview gives it ({"cr2", "ev", "preview" | "error", "lut_error"?}),
 #       with "film": K (the window's name for the group's film); then {"event": "done", "id": N}. A newer request
 #       stops it: the frame being developed is cancelled in the core (darkroom.Cancel), a frame being read is read to
-#       the end (it is kept), and no more is said of it.
+#       the end (it is kept), and no more is said of it. But a preview the newer one asks for as well (the same frame
+#       and options) is finished: one goes down a list of filters while the next are being made.
 #   {"cmd": "prefetch", "files": [...], "focus": PATH, "args": [--film and the profile's options]}
 #       the roll's frames read small in the background, the focused one first, then its neighbours outwards, in
 #       place of the roll before (its reads under way are cancelled); "files": [] stops it (while developing).
@@ -877,6 +899,7 @@ class PreviewServer:
                                            preview_cache_bytes(develop.available_memory()))
         self.cv = threading.Condition()
         self.req = None
+        self.now = None                     # the preview being made: (file, options), and what stops it
         self.closed = False
         threading.Thread(target=self._work, daemon=True).start()
 
@@ -885,7 +908,10 @@ class PreviewServer:
         with self.cv:
             self.closed = True
             if self.req is not None:
+                self.req["stop"] = True
                 self.req["cancel"].cancel()
+            if self.now is not None:
+                self.now[1].cancel()
             self.cv.notify_all()
         self.reads.close()
 
@@ -905,14 +931,21 @@ class PreviewServer:
         if cmd == "preview":
             with self.cv:
                 if self.req is not None:
-                    self.req["cancel"].cancel()      # its frame being developed stops at the core's next look
-                self.req = {**msg, "cancel": darkroom.Cancel(), "taken": False}
+                    self.req["stop"] = True
+                # begun for the request before or for an earlier one: it stops at the core's next look
+                if self.now is not None and self.now[0] not in self._asked(msg):
+                    self.now[1].cancel()
+                self.req = {**msg, "cancel": darkroom.Cancel(), "stop": False, "taken": False}
                 self.cv.notify_all()
         elif cmd == "prefetch":
             self.prefetch(msg)
         elif cmd == "size":
             files = [str(f) for f in msg.get("files") or []]
             threading.Thread(target=self._sizes, args=(files,), daemon=True).start()
+
+    @staticmethod
+    def _asked(msg):
+        return {(str(f), tuple(map(str, g.get("args") or []))) for g in msg.get("groups") or [] for f in g.get("files") or []}
 
     def _sizes(self, files):
         for p in files:
@@ -942,7 +975,7 @@ class PreviewServer:
                 req["taken"] = True
             cancel = req["cancel"]
             for g in req.get("groups") or []:
-                if cancel.cancelled:
+                if req["stop"]:
                     break
                 files, film = [str(f) for f in g.get("files") or []], g.get("film")
                 say = (lambda o, film=film: self.say({**o, **({"film": film} if film is not None else {})}))
@@ -952,8 +985,15 @@ class PreviewServer:
                     for p in files:
                         say({"cr2": p, "ev": g.get("ev", 0), "error": str(e)})
                     continue
-                preview_lines(files, a, ap, self.cache, say, self.reads.get, cancel)
-            self.say({"event": "done", "id": req.get("id"), **({"cancelled": True} if cancel.cancelled else {})})
+                for p in files:
+                    with self.cv:
+                        if req["stop"]:
+                            break
+                        self.now = (p, tuple(map(str, g.get("args") or []))), cancel
+                    preview_lines([p], argparse.Namespace(**vars(a)), ap, self.cache, say, self.reads.get, cancel)
+                    with self.cv:
+                        self.now = None
+            self.say({"event": "done", "id": req.get("id"), **({"cancelled": True} if req["stop"] else {})})
 
 
 def serve(cache, stdin=None, stdout=None):
@@ -1046,15 +1086,17 @@ def profile_check(film, lut=None, lut_input=None, adjust=None):
 
 def self_check():
     """Whether the program has all it develops with: the papers, and each film developed on a small grey picture, which
-    opens its table and, for a film with the grain of its layers, grain.json. {"films": how many, "error": "" or what
-    went wrong with the first that failed}."""
+    opens its table and, for a film with the grain of its layers, grain.json; and through each filter it takes.
+    {"films": how many, "error": "" or what went wrong with the first that failed}."""
     import numpy as np
     grey, done = np.full((16, 24, 3), 0.18, np.float32), 0
     try:
         paper_list()
+        develop.load_filters()
         for f in develop.load_films()[0]["films"]:
-            darkroom.develop("self-check", darkroom.Film.of(f), darkroom.load_table(darkroom.table_path(f)),
-                             linear_image=(grey, {"clip": 1.0}))
+            table = darkroom.load_table(darkroom.table_path(f))
+            for t in [table, *(darkroom.Profile(table, filter=x["key"]) for x in darkroom.filters(f))]:
+                darkroom.develop("self-check", darkroom.Film.of(f), t, linear_image=(grey, {"clip": 1.0}))
             done += 1
     except Exception as e:
         return {"films": done, "error": str(e) or type(e).__name__}
@@ -1290,12 +1332,6 @@ import sources  # noqa: E402
 SOURCE_COMMANDS = ("sources", "scan-computer", "scan-camera", "camera-diag", "load-roll", "unload-roll")
 
 
-def _film_list():
-    data, _ = develop.load_films()
-    src = tables_source()
-    return data, [{**f, "table": src.get(f["key"], "")} for f in data["films"]]
-
-
 def _with_exif(rolls, cache):
     frames = [fr for r in rolls for fr in r["frames"] if fr["state"] == "ok" and "shutter" not in fr]
     ex = shots_exif([fr["cr2"] for fr in frames], cache)
@@ -1349,7 +1385,8 @@ def scan_camera(cam_id, out, cache=None, rolls=None, camera_cache=None, progress
     cam, err, detail = sources.open_camera(cam_id, camera_cache, progress)
     if err or cam is None or not cam.mounted:
         data, film_list = _film_list()
-        return {"mfilm_version": data.get("mfilm_version", "?"), "films": film_list, "papers": paper_list(), "out": str(out),
+        return {"mfilm_version": data.get("mfilm_version", "?"), "films": film_list, "papers": paper_list(),
+                "filters": filter_list(), "out": str(out),
                 "free": free_bytes(out), "card": None, "rolls": [], "unrolled": [], "source": "camera",
                 "readonly": True, "camera": cam.face() if cam else None, "error": err or "not_open", "detail": detail}
     res = scan_source(cam.root, out, cache, rolls)

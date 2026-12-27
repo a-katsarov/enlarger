@@ -15,6 +15,7 @@ from PIL import Image
 from fake_core import fake_darkroom, import_develop, make_card, real_darkroom
 
 develop = import_develop()
+needs_core = pytest.mark.skipif(real_darkroom() is None, reason="the core is not built (core/tools/build_host.sh)")
 
 GB = 2**30
 
@@ -129,6 +130,140 @@ def test_an_unknown_paper_stops(core, card, tmp_path, capsys):
     assert core.calls == []
 
 
+# ------------------------------------------------------------------ the filter, and frames with a look of their own
+
+@pytest.fixture
+def bw(tmp_path):
+    return make_card(tmp_path / "bw", film="hp5")
+
+
+def folders(out):
+    """The prints under out: the end of each folder's name after the roll's -> its prints."""
+    got = {}
+    for p in sorted(Path(out).rglob("IMG_*.jpg")):
+        got.setdefault(p.parent.name.removeprefix("001-2026-12-05"), []).append(p.stem[-1])
+    return got
+
+
+@needs_core
+def test_through_a_filter(core, bw, tmp_path, capsys):
+    out = tmp_path / "out"
+    run(capsys, "--card", bw, "--out", out, "--only", "IMG_0001")
+    core.calls.clear()
+    code, ev = run(capsys, "--card", bw, "--out", out, "--filter", "25", "--paper", "kodak-ektalure", "--contact-sheet")
+    assert code == 0 and {json.dumps(c["lut"].options()) for c in core.calls} == {'{"filter": "25", "paper": "kodak-ektalure"}'}
+    assert folders(out) == {"-hp5": ["1"], "-hp5__f25_on_kodak_ektalure": ["1", "2", "3", "4"]}
+    assert (of(ev, "start")[0]["filter"], of(ev, "start")[0]["paper"]) == ("25", "kodak-ektalure")
+    assert Path(of(ev, "contact")[0]["path"]).name == "001-2026-12-05-hp5__f25_on_kodak_ektalure-contact.jpg"
+
+
+@needs_core
+def test_no_filter_is_as_before(core, bw, tmp_path, capsys):
+    run(capsys, "--card", bw, "--out", tmp_path / "out", "--filter", "none")
+    assert len(core.calls) == 4 and all("lut" not in c for c in core.calls)
+    assert folders(tmp_path / "out") == {"-hp5": ["1", "2", "3", "4"]}
+
+
+@needs_core
+def test_three_looks_on_a_roll(core, bw, tmp_path, capsys):
+    """Each goes to its folder; a second run does nothing; another look for one frame develops it alone; one contact
+    sheet for the roll, in its folder."""
+    out, roll = tmp_path / "out", tmp_path / "out" / "001-2026-12-05"
+    looks = ["--frame-look", "IMG_0002=8:", "--frame-look", "_MG_0003=collodion:kodak-azo", "--contact-sheet"]
+    code, ev = run(capsys, "--card", bw, "--out", out, *looks)
+    assert code == 0 and folders(out) == {"-hp5": ["1", "4"], "-hp5__f8": ["2"], "-hp5__collodion_on_kodak_azo": ["3"]}
+    assert {c["raw"][7]: c["lut"].options() for c in core.calls if "lut" in c} == {
+        "2": {"filter": "8"}, "3": {"filter": "collodion", "paper": "kodak-azo"}}
+    assert [(f.get("filter"), f.get("paper")) for f in of(ev, "start")[0]["frames"]] == [
+        (None, None), ("8", None), ("collodion", "kodak-azo"), (None, None)]
+    assert "filter" not in of(ev, "start")[0]
+    sheet = roll / "001-2026-12-05-contact.jpg"
+    assert [e["path"] for e in of(ev, "contact")] == [str(sheet)] and [str(p) for p in out.rglob("*-contact.jpg")] == [str(sheet)]
+    assert prints_on(sheet) == [True] * 4
+    core.calls.clear()
+    run(capsys, "--card", bw, "--out", out, *looks)
+    assert core.calls == []
+    run(capsys, "--card", bw, "--out", out, "--frame-look", "IMG_0002=8:", "--frame-look", "IMG_0003=8:")
+    assert [c["raw"] for c in core.calls] == ["IMG_0003.CR2"]
+    assert folders(out)["-hp5__f8"] == ["2", "3"] and folders(out)["-hp5__collodion_on_kodak_azo"] == ["3"]
+
+
+@needs_core
+def test_a_new_version_of_each_look_apart_and_in_place(core, bw, tmp_path, capsys):
+    out, looks = tmp_path / "out", ["--frame-look", "IMG_0002=25:", "--frame-look", "IMG_0003=25:"]
+    run(capsys, "--card", bw, "--out", out, *looks)
+    run(capsys, "--card", bw, "--out", out, *looks, "--force", "--only", "IMG_0002", "--only", "IMG_0004")
+    assert folders(out) == {"-hp5": ["1", "4"], "-hp5-2": ["4"], "-hp5__f25": ["2", "3"], "-hp5__f25-2": ["2"]}
+    core.calls.clear()
+    run(capsys, "--card", bw, "--out", out, *looks, "--replace", "--only", "IMG_0002", "--only", "IMG_0003")
+    assert [Path(c["jpg"]).parent.name[14:] + c["jpg"][-5] for c in core.calls] == ["-hp5__f25-22", "-hp5__f253"]
+
+
+@needs_core
+def test_the_contact_sheet_has_the_frames_not_developed_now(core, bw, tmp_path, capsys):
+    out, looks = tmp_path / "out", ["--frame-look", "IMG_0002=25:", "--frame-look", "IMG_0003=8:"]
+    run(capsys, "--card", bw, "--out", out, *looks, "--only", "IMG_0001", "--only", "IMG_0002")
+    code, ev = run(capsys, "--card", bw, "--out", out, *looks, "--only", "IMG_0004", "--contact-sheet")
+    assert prints_on(of(ev, "contact")[0]["path"]) == [True, True, True, False]       # 1, 2 and 4; 3 has none yet
+
+
+@needs_core
+def test_developed_as_another_film_but_not_through_the_filter(core, bw, tmp_path, capsys):
+    out = tmp_path / "out"
+    run(capsys, "--card", bw, "--out", out, "--film", "trix400")
+    core.calls.clear()
+    run(capsys, "--card", bw, "--out", out, "--frame-look", "IMG_0002=25:")
+    assert [c["raw"] for c in core.calls] == ["IMG_0002.CR2"]
+
+
+@needs_core
+def test_a_name_with_an_equals_sign_and_one_that_is_not_there(core, bw, tmp_path, capsys):
+    log = bw / "DCIM/100CANON/ROLL_001.TXT"
+    log.write_text(log.read_text().replace("IMG_0002.CR2", "a=b.CR2"))
+    (bw / "DCIM/100CANON/IMG_0002.CR2").rename(bw / "DCIM/100CANON/a=b.CR2")
+    code, ev = run(capsys, "--card", bw, "--out", tmp_path / "out", "--frame-look", "a=b=25:", "--frame-ev", "a=b=0.5",
+                   "--frame-look", "IMG_0009=8:")
+    got = {c["raw"]: (c["ev"], c["lut"].options() if "lut" in c else None) for c in core.calls}
+    assert code == 0 and got["a=b.CR2"] == (0.5, {"filter": "25"}) and got["IMG_0001.CR2"] == (0.0, None) and len(got) == 4
+    said = [e["text"] for e in ev if "--frame-look" in e["text"]]
+    assert said == ["--frame-look IMG_0009: no such frame in these rolls"]
+
+
+@needs_core
+@pytest.mark.parametrize("args, why", [
+    (["--filter", "99"], "no filter 99: none, 8,"), (["--frame-look", "IMG_0001=99:"], "no filter 99"),
+    (["--frame-look", "IMG_0001=8:no-such"], "no paper no-such"), (["--frame-look", "IMG_0001=8"], "give NAME=FILTER:PAPER"),
+    (["--frame-look", "=8:"], "give NAME=FILTER:PAPER")])
+def test_a_look_that_cannot_be(core, bw, tmp_path, capsys, args, why):
+    with pytest.raises(SystemExit):
+        run(capsys, "--card", bw, "--out", tmp_path / "out", *args)
+    assert why in capsys.readouterr().err and core.calls == []
+
+
+@needs_core
+@pytest.mark.parametrize("args", [["--filter", "25"], ["--frame-look", "IMG_0001=25:"]])
+def test_a_colour_film_has_no_filter(core, card, tmp_path, capsys, args):
+    code, ev = run(capsys, "--card", card, "--out", tmp_path / "out", *args)
+    assert code == 0 and core.calls == [] and any("cannot be shot through a colour filter" in e["text"] for e in ev)
+
+
+def prints_on(sheet):
+    """Whether each of the sheet's first four places has a print (they are orange, the sheet dark)."""
+    cw, ch = develop.CONTACT_CELL
+    x0, y0 = develop.CONTACT_MARGIN + cw // 2, develop.CONTACT_MARGIN + develop.CONTACT_CAPTION + ch // 2
+    with Image.open(sheet) as im:
+        im = im.convert("RGB")
+        return [im.getpixel((x0 + i * (cw + develop.CONTACT_GAP), y0))[0] > 100 for i in range(4)]
+
+
+@needs_core
+@pytest.mark.parametrize("look, text", [
+    (("", ""), ""), (("25", ""), "  ·  through a red filter"), (("21", ""), "  ·  through an orange filter"),
+    (("collodion", "kodak-ektalure"), "  ·  like wet collodion  ·  on a paper like KODAK Ektalure")])
+def test_the_look_on_the_contact_sheet(look, text):
+    assert develop.Look(*look).text() == text
+
+
 # ------------------------------------------------------------------ the contact sheet
 
 def test_contact_sheet(core, card, tmp_path, capsys):
@@ -239,9 +374,6 @@ def test_jobs_without_speed(core, card, tmp_path, capsys):
 # ------------------------------------------------------------------ own LUTs
 #
 # The .cube is read and checked by the core (darkroom.lut_check, load_lut): these tests need it built.
-
-needs_core = pytest.mark.skipif(real_darkroom() is None, reason="the core is not built (core/tools/build_host.sh)")
-
 
 def cube(path, size=2, title="Test", body=None, head=""):
     lines = [f'TITLE "{title}"', "# a comment", head, f"LUT_3D_SIZE {size}", ""]

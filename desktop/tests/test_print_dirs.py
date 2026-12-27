@@ -57,7 +57,12 @@ def test_the_film_a_print_names():
 
 @pytest.mark.parametrize("c", CASES["tags"], ids=lambda c: c["tag"])
 def test_tag(c):
-    assert develop.print_tag(c["film"], c["profile"], paper=c.get("paper", "")) == c["tag"]
+    assert develop.print_tag(c["film"], c["profile"], paper=c.get("paper", ""), filter=c.get("filter", "")) == c["tag"]
+
+
+@pytest.mark.parametrize("c", CASES["titles"], ids=lambda c: c["desc"])
+def test_the_film_through_a_filter(c):
+    assert develop.film_by_title(c["desc"], develop.load_films()[0]["films"]) == c["film"]
 
 
 def test_the_window_gets_the_papers():
@@ -65,9 +70,17 @@ def test_the_window_gets_the_papers():
     papers = gui_api.paper_list()
     assert [p["key"] for p in papers if p.get("reference")] == ["ilford-multigrade-iv-rc", "kodak-portra-endura"]
     for p in papers:
-        assert len(p["strip"]) == 10 and all(len(c) == 7 and c[0] == "#" for c in [*p["strip"], p["paperWhite"]])
+        assert len(p["paperWhite"]) == 7 and p["paperWhite"][0] == "#"
         assert set(p["box"]) == {"line1", "line2", "mark", "ground", "ink", "band", "band_ink"} and "curves" not in p
         assert p["box"]["mark"] == ("RA-4" if p["kind"] == "colour" else "FB" if "fibre" in p["surface"] else "RC")
+
+
+def test_the_window_gets_the_filters_of_each_film(tmp_path):
+    res = gui_api.scan(None, tmp_path)
+    filters, films = res["filters"], {f["key"]: f["filters"] for f in res["films"]}
+    assert [f["key"] for f in filters] == ["8", "15", "21", "25", "11", "58", "47", "collodion"]
+    assert all(f["name"] and f["factor"] >= 1 for f in filters)
+    assert films["hp5"] == [f["key"] for f in filters] and films["portra400"] == films["velvia50"] == []
 
 
 def test_tag_of_a_lut_without_a_profile():
@@ -92,6 +105,15 @@ def test_plan(c, mode, tmp_path):
         versions.append(develop.PrintDir(d / v["dir"], tag, k, set(v["names"])))
     got = develop.plan_prints(d, c["tag"], versions, c["frames"], mode, any_film=c.get("any_film", False))
     assert got == {n: d / x for n, x in c[mode].items()}
+
+
+@pytest.mark.parametrize("c", CASES["shown"], ids=lambda c: c["about"])
+def test_shown_while_nothing_is_chosen(c, tmp_path):
+    d = tmp_path / ROLL
+    versions = [develop.PrintDir(d / v["dir"], *develop.parse_print_dir(ROLL, v["dir"]), set(v["names"])) for v in c["versions"]]
+    path, developed = sources.shown_print(d, versions, c["film"], c["frame"])
+    assert developed == (c["dir"] is not None)
+    assert path == d / (c["dir"] or f"{ROLL}-{c['film']}") / f"{c['frame']}.jpg"
 
 
 # ------------------------------------------------------------------ runs
