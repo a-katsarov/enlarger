@@ -48,12 +48,14 @@ fi
     --add-binary "$CORE/build/host/libmfdev.so:." \
     --add-data "$CORE/data/films.json:data" \
     --add-data "$CORE/data/papers.json:data" \
+    --add-data "$CORE/data/grain.json:data" \
     --add-data "$CORE/data/tables:data/tables" \
     --exclude-module tkinter \
     "$HERE/tools/enlarger_backend.py"
 BACKEND="$BUILD/backend/enlarger-backend/enlarger-backend"
-# a quick check that it runs at all and finds its films
+# a quick check that it runs at all and finds its films, and that it develops with each (every file of core/data it needs)
 "$BACKEND" api scan --out "$BUILD" | grep -q '"films": \[{' || { echo "the frozen backend does not work"; exit 1; }
+"$BACKEND" api self-check || { echo "the frozen backend does not develop every film (a file of core/data missing above?)"; exit 1; }
 echo "backend: $BACKEND ($(du -sh "$BUILD/backend/enlarger-backend" | cut -f1))"
 
 # the licence texts that go along (electron-builder's extraResources)

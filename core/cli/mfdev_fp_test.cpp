@@ -33,8 +33,11 @@ std::string film_line(const std::string& data, const std::string& key) {
   return "";
 }
 
-// the entry without its own grain_fp and grain_tone_gain
+// the entry without its own grain_fp and grain_tone_gain, and without the grain of its layers (it would win)
 std::string without_fp(std::string s) {
+  const std::string table = ", \"grain_table\": \"";
+  const size_t t = s.find(table);
+  if (t != std::string::npos) s.erase(t, s.find('"', t + table.size()) + 1 - t);
   for (const char* k : {", \"grain_fp\": ", ", \"grain_tone_curve\": ", ", \"grain_tone_gain\": "}) {
     size_t a = s.find(k);
     if (a == std::string::npos) continue;

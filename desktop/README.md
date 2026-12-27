@@ -246,7 +246,8 @@ steps on top (3a–3c), and the grain and the halation are made for the full siz
    the card), that is, a grain of 1/720 of the frame's width (about 7 pixels here); here the grains are soft clumps
    of two sizes with the same share of the frame (`grain_size` changes it: 1 is the camera's size), and the
    strength is such that the picture, reduced to 720 wide, has the same noise as the camera's print. In colour
-   film the three layers have partly their own grain, the blue the coarsest.
+   film the three layers have partly their own grain, the blue the coarsest. A film with a table of its layers in
+   `core/data/grain.json` (Portra 400) has the grain of the film's own layers instead (`core/README.md`, *The grain of the layers*).
 7. **Extras**, only if asked for: `--dust` (specks and hairs: white on negative, black on slide), `--border` (the
    black edge of the film around the frame), `--date` (the date in the corner, as below).
 8. **JPEG:** quality 95, 4:4:4 colour.
@@ -324,7 +325,8 @@ Two workflows in `.github/workflows/` build Enlarger on GitHub's own machines, f
 - **`checks.yml`**, on every pull request and every push to `master`: on Linux the core's checks
   (`core/tools/test_host.sh`), the desktop's tests (`pytest`, `node --test`) and the phone's (`flutter analyze`,
   `flutter test`); on macOS (arm64 and Intel) and Windows x64 the core is built and checked through Python
-  (`test_host.sh`), and the frozen backend is built and started (`tools/build_package.sh --backend-only`).
+  (`test_host.sh`), and the frozen backend is built, started and made to develop a small picture as every film
+  (`tools/build_package.sh --backend-only`).
 - **`release.yml`**, on a tag `vX.Y.Z`: every package, in a **draft** release with `SHA256SUMS`. A draft is seen
   by nobody, the window included (it asks GitHub for the latest *published* release), until the owner signs and
   publishes it.

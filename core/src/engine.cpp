@@ -17,6 +17,7 @@
 #include "../include/mfdev.h"
 #include "exif.h"
 #include "fileio.h"
+#include "grain.h"
 #include "jpeg.h"
 #include "libraw/libraw.h"
 #include "lut.h"
@@ -111,6 +112,8 @@ std::string develop_frame(const std::string& raw, const std::string& out_jpg, co
   PaperTones paper;
   std::string paper_title;
   const bool other_paper = paper_for(o.data_dir, o.profile.paper, film, lut, paper, &paper_title);
+  GrainTable grain;
+  const bool own_layers = grain_table_for(o.data_dir, film, grain, o.lut.empty() ? nullptr : &lut);
   LinearInfo li;
   auto sub = [&](double a, double b) -> Progress {
     return [&progress, a, b](double f, const char* st) { return !progress || progress(a + (b - a) * f, st); };
@@ -123,6 +126,7 @@ std::string develop_frame(const std::string& raw, const std::string& out_jpg, co
   dp.dust = o.dust;
   dp.border = o.border;
   if (other_paper) dp.paper = &paper;
+  if (own_layers) dp.grain = &grain;
   if (o.date) {
     dp.when = o.when;
     if (dp.when.empty()) dp.when = frame_date(raw, tags);
@@ -248,6 +252,8 @@ std::vector<uint8_t> preview_jpeg(const std::string& raw, const std::string& fil
   apply_profile(film, profile);
   PaperTones paper;
   const bool other_paper = paper_for(data_dir, profile.paper, film, lut, paper);
+  GrainTable grain;
+  const bool own_layers = grain_table_for(data_dir, film, grain, lut_file.empty() ? nullptr : &lut);
   RGBf lin;
   LinearInfo info;
   pv_small(raw, long_edge, kelvin, &lin, info, [&](double f) { return !progress || progress(0.6 * f, "raw"); });
@@ -258,6 +264,7 @@ std::vector<uint8_t> preview_jpeg(const std::string& raw, const std::string& fil
     dp.date_colour = date_colour(data_dir, film, lut_file, lut);
   }
   if (other_paper) dp.paper = &paper;
+  if (own_layers) dp.grain = &grain;
   DevelopResult res;
   RGB8 rgb = develop(raw, lin, info, film, lut, dp, res, [&](double f, const char* st) {
     return !progress || progress(0.6 + 0.35 * f, st);
@@ -445,6 +452,8 @@ int32_t mfdev_develop_linear(mfdev_job* job, const char* frame, const float* lin
     mf::PaperTones paper;
     mf::DevelopParams dp;
     if (mf::paper_for(o.string("data_dir", data_dir()), profile.paper, film, lut, paper)) dp.paper = &paper;
+    mf::GrainTable grain;
+    if (mf::grain_table_for(o.string("data_dir", data_dir()), film, grain, o.string("lut", "").empty() ? nullptr : &lut)) dp.grain = &grain;
     dp.ev_offset = o.number("ev", 0);
     dp.dust = o.boolean("dust", false);
     dp.border = o.boolean("border", false);

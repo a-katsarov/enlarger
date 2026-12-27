@@ -49,6 +49,10 @@ struct Film {
   };
   bool has_fp = false;
   Fp fp;
+  // grain_table: the film's entry of data/grain.json, the grain of its layers (grain.h), in place of all the
+  // grain above (grain > 0 still says that there is any); an own profile's grain_size and grain_amount for it
+  std::string grain_table;
+  double table_size = 1, table_amount = 1;
 
   std::string title() const { return brand + " " + name; }
   static Film of(const Json& d);  // darkroom.Film.of

@@ -40,6 +40,7 @@ Profile profile_from_json(const Json& j) {
 void apply_profile(Film& f, const Profile& p) {
   if (p.grain_size != 1) f.grain_size *= p.grain_size, f.fp.size *= p.grain_size;   // fp: the fingerprint's grain
   if (p.grain_amount != 1) f.grain *= p.grain_amount;
+  f.table_size *= p.grain_size, f.table_amount *= p.grain_amount;                   // the grain of its layers
   if (p.halation != 1) f.halation *= p.halation;
   if (p.softness != 1) f.soft *= p.softness;
   if (p.no_grain) f.grain = 0;

@@ -148,6 +148,7 @@ Film Film::of(const Json& d) {
   }
   f.grain_power = d.number("grain_power", 1.0);
   f.has_fp = fp_of(d, f.fp);
+  f.grain_table = d.string("grain_table", "");
   return f;
 }
 

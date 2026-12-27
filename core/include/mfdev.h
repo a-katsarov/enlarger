@@ -95,7 +95,8 @@ MFDEV_API void mfdev_set_raw_threads(int32_t n);
 /* darkroom.develop(frame_path, Film.of(film), load_table(table_path), linear_image=(lin, info)):
  * lin is h x w x 3 float32 and is not changed; info_json as mfdev_job_info gave it; film_json one
  * entry of films.json. frame_path names the frame: its grain comes from it, unless options give
- * a "seed" (or "frame_name", the RAW's own name when frame_path is a copy). options: JSON object
+ * a "seed" (or "frame_name", the RAW's own name when frame_path is a copy). A film with "grain_table" has
+ * its grain from grain.json in the option "data_dir", else mfdev_init's (core/src/grain.h). options: JSON object
  *   {"ev": 0, "seed": null, "frame_name": "", "dust": false, "border": false, "when": "",
  *    "lut": "", "lut_input": "",
  *    "knobs": {"GRAIN_SHARED": 0.97, "GRAIN_SCALES": [[0.25, 0.9], [0.45, 0.35]],

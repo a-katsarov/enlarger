@@ -5,7 +5,7 @@
 <h1 align="center">Enlarger</h1>
 
 <p align="center">Develops M-Film rolls at the full resolution of the RAW files, on the computer and on the phone,<br>
-  to look like the film you chose, with grain measured from scans of the real film.</p>
+  to look like the film you chose, with grain measured from scans of the real film or worked out from its data sheet.</p>
 
 <p align="center">
   <a href="https://github.com/a-katsarov/enlarger/actions/workflows/checks.yml"><img src="https://github.com/a-katsarov/enlarger/actions/workflows/checks.yml/badge.svg?branch=master" alt="Checks"></a>
@@ -33,8 +33,8 @@ is a copy of it, and the makers have no part in Enlarger.
 
 ## Film grain
 
-The colours of a film are only half of its look; the other half is its grain. Enlarger simulates the grain of each
-film from a fingerprint measured on scans of that film:
+The colours of a film are only half of its look; the other half is its grain. Enlarger simulates the grain of most
+films from a fingerprint measured on scans of that film:
 
 - **How big the grain is.** How much of it there is at each size, in 16 narrow bands from the finest to clumps
   about 40 pixels across.
@@ -47,7 +47,13 @@ film from a fingerprint measured on scans of that film:
 The core builds the grain of a frame from that fingerprint, at the frame's real size, so a print of the whole RAW
 has grain of the right size and not a texture stretched over it. Each fingerprint is checked against its scans on
 21 measures (strength, size, softness, clumps, specks, colour and more), and a film only gets one when it measures
-closer to the scans than before. 41 of the 68 films have one so far; the rest keep their earlier grain.
+closer to the scans than before. 40 of the 68 films get their grain this way so far, and 27 keep their earlier grain.
+
+**The film like Kodak Portra 400 gets its grain in a new way**, from the film itself: a model of the dye clouds in its
+three layers, worked out from the curves and the Print Grain Index in Kodak's data sheet. Each layer has its own grain, as
+strong as the negative is dense at that place. How strong it is as a whole, its colour, and how much stronger a scan shows
+it in the dark still come from scans, of Portra 400 and Portra 160; these few numbers are meant for every colour negative
+([how it works](core/README.md#the-grain-of-the-layers)).
 
 **[See the grain of each film on the website](https://a-katsarov.github.io/enlarger/films/)**: a real scan and Enlarger
 side by side, how closely they match, and which films still need scans.
@@ -57,9 +63,9 @@ says how to send them, and [docs/film-scans/status.md](docs/film-scans/status.md
 
 ## Features
 
-- **Film grain from real scans.** Besides each film's colours, Enlarger simulates its grain, and the grain is
+- **Film grain from the real film.** Besides each film's colours, Enlarger simulates its grain, and the grain is
   measured, not guessed: from good scans of the real film, per tone, in the shadows, the midtones and the
-  highlights (see [Film grain](#film-grain) above).
+  highlights, or from the maker's data sheet (see [Film grain](#film-grain) above).
 - Each frame is developed from its RAW file at the RAW's full resolution: 5184 × 3456 on an 18 MP Canon, where the
   camera reaches 2592 × 1728 at most. A roll is developed with the film it was shot on, read from the roll log the
   camera writes.
@@ -174,7 +180,7 @@ carried over.
 
 ## Help measure real film grain
 
-The grain of each film is tuned against scans of real film, and many films still lack samples in the dark, mid or
+The grain of most films is tuned against scans of real film, and many films still lack samples in the dark, mid or
 light tones. If you have good scans of these films, see [docs/film-scans/README.md](docs/film-scans/README.md): what
 a useful scan is, how to send it, and what we do with it. [docs/film-scans/status.md](docs/film-scans/status.md)
 ranks the films by how much they need new scans. [The website](https://a-katsarov.github.io/enlarger/help.html) says the same in

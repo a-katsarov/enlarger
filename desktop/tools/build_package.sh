@@ -97,12 +97,14 @@ SEP=":"; [ "$OS" = win ] && SEP=";"
     --add-binary "$(nat "$LIB")${SEP}." \
     --add-data "$(nat "$CORE/data/films.json")${SEP}data" \
     --add-data "$(nat "$CORE/data/papers.json")${SEP}data" \
+    --add-data "$(nat "$CORE/data/grain.json")${SEP}data" \
     --add-data "$(nat "$CORE/data/tables")${SEP}data/tables" \
     --exclude-module tkinter \
     "$(nat "$HERE/tools/enlarger_backend.py")"
 BACKEND="$BUILD/backend/enlarger-backend/enlarger-backend"
 [ "$OS" = win ] && BACKEND="$BACKEND.exe"
 "$BACKEND" api scan --out "$(nat "$BUILD")" | grep -q '"films": \[{' || { echo "the frozen backend does not work"; exit 1; }
+"$BACKEND" api self-check || { echo "the frozen backend does not develop every film (a file of core/data missing above?)"; exit 1; }
 if [ "$OS" = mac ]; then
     # no file of the backend may ask for a newer macOS than MACOSX_DEPLOYMENT_TARGET (otool's minos, or
     # LC_VERSION_MIN_MACOSX's version in older files)

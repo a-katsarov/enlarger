@@ -3,13 +3,13 @@
 # Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
 #
 # The core's own checks that need no RAW, on the host build: cli/mfdev_test.cpp (the .cube reader,
-# the input encodings, the table made from a .cube, the other makes' TIFF tags, the C interface)
-# and tools/test_lut.py (the same through python/darkroom.py).
+# the input encodings, the table made from a .cube, the other makes' TIFF tags, the grain of the layers, the C
+# interface), tools/test_lut.py (the same through python/darkroom.py) and tools/test_grain_table.py (the tool's parts).
 #   core/tools/test_host.sh
 # PYTHON=... picks the Python with numpy (default: the desktop app's .venv, else python3).
 # mfdev_test runs on Linux only: its memory-cap check reads /proc and relies on RLIMIT_AS (macOS does not
 # enforce it), and it is not built on Windows (fork). On macOS and Windows (MSYS2) test_lut.py checks the
-# library through Python.
+# library through Python, the grain against a sample made on Linux too.
 set -euo pipefail
 CORE="$(cd "$(dirname "$0")/.." && pwd)"
 B="${MFDEV_BUILD:-$CORE/build/host}"
@@ -37,3 +37,7 @@ if [ -z "$PY" ]; then
   [ -x "$CORE/../desktop/.venv/bin/python" ] && PY="$CORE/../desktop/.venv/bin/python"
 fi
 MFDEV_LIB="$(native "$LIB")" "$PY" "$(native "$CORE/tools/test_lut.py")" "$(native "$T")"
+if [ "$(uname -s)" = Linux ]; then
+    "$PY" "$CORE/tools/test_grain_table.py" "$T" >"$T/table.log" 2>&1 || { cat "$T/table.log"; exit 1; }
+    tail -1 "$T/table.log"
+fi

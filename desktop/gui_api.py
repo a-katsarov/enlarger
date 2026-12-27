@@ -35,6 +35,9 @@
                                              whether an own profile can be made on the film with these options
                                              (and its LUT, if it has one, read)
 
+    gui_api.py self-check                    whether everything developing opens is there: each film on a small grey
+                                             picture (the builds run it on the frozen backend); exit 1 if not
+
     gui_api.py keep --card DIR --out DIR --roll N [--roll N ...]
                                              copy the rolls' RAWs and logs to their folders (NNN-YYYY-MM-DD/RAW/)
                                              without developing; one JSON line a frame
@@ -1041,6 +1044,23 @@ def profile_check(film, lut=None, lut_input=None, adjust=None):
         return e.json()
 
 
+def self_check():
+    """Whether the program has all it develops with: the papers, and each film developed on a small grey picture, which
+    opens its table and, for a film with the grain of its layers, grain.json. {"films": how many, "error": "" or what
+    went wrong with the first that failed}."""
+    import numpy as np
+    grey, done = np.full((16, 24, 3), 0.18, np.float32), 0
+    try:
+        paper_list()
+        for f in develop.load_films()[0]["films"]:
+            darkroom.develop("self-check", darkroom.Film.of(f), darkroom.load_table(darkroom.table_path(f)),
+                             linear_image=(grey, {"clip": 1.0}))
+            done += 1
+    except Exception as e:
+        return {"films": done, "error": str(e) or type(e).__name__}
+    return {"films": done, "error": ""}
+
+
 def keep(card, out, numbers):
     """The RAWs (and logs) of rolls already developed, copied to the computer as develop.py --keep-raw
     copies them while developing."""
@@ -1434,6 +1454,7 @@ def main():
     pc = sub.add_parser("profile-check")
     pc.add_argument("--film", required=True)
     develop.add_profile_args(pc)
+    sub.add_parser("self-check")
     k = sub.add_parser("keep")
     k.add_argument("--card", type=Path, required=True)
     k.add_argument("--out", type=Path, default=develop.DEFAULT_OUT)
@@ -1480,6 +1501,10 @@ def main():
     if a.cmd == "lut-check":
         print(json.dumps(lut_check(a.file, a.film, a.input)))
         return 0
+    if a.cmd == "self-check":
+        r = self_check()
+        print(json.dumps(r))
+        return 1 if r["error"] else 0
     if a.cmd == "keep":
         keep(a.card, a.out, a.roll)
         return 0

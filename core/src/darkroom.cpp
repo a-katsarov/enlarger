@@ -13,6 +13,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <memory>
 
 #include "fileio.h"
 #include "nprandom.h"
@@ -1327,11 +1328,12 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
     if (dump && dump->plane) dump->plane("glow", glow);
   }
   std::vector<float> vx(W), vy(H);
-  for (int x = 0; x < W; x++) {
+  // (a frame one pixel wide or high is all middle)
+  for (int x = 0; x < W && FW > 1; x++) {
     float t = 2.0f * (float)(x + opt.crop_x) / (float)(FW - 1) - 1.0f;
     vx[x] = P::VIGNETTE * (t * t);
   }
-  for (int y = 0; y < H; y++) {
+  for (int y = 0; y < H && FH > 1; y++) {
     float t = 2.0f * (float)(y + opt.crop_y) / (float)(FH - 1) - 1.0f;
     vy[y] = P::VIGNETTE * (t * t);
   }
@@ -1342,8 +1344,12 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
   // the fingerprint's tone map, kept for its strength per tone (grain_tone_gain) in the print loop
   std::vector<uint8_t> fptone;
   std::vector<float> fpgain;
-  if (film.grain > 0 && !film.has_fp) grains = grain_fields(film, H, W, rng, opt.knobs, opt.frame_w);
-  if (film.grain > 0 && film.has_fp) {   // the fingerprint: the tone of every pixel first (the table's grey axis)
+  // the grain of the film's layers is made row by row on the print, below
+  std::unique_ptr<LayerGrain> layers;
+  if (film.grain > 0 && opt.grain)
+    layers.reset(new LayerGrain(*opt.grain, std::max(FW, FH) / P::FRAME_MM, film.table_size, film.table_amount, rng.integers_2_32()));
+  if (film.grain > 0 && !layers && !film.has_fp) grains = grain_fields(film, H, W, rng, opt.knobs, opt.frame_w);
+  if (film.grain > 0 && !layers && film.has_fp) {   // the fingerprint: the tone of every pixel first (the table's grey axis)
     std::vector<float> gy(P::GRID);
     for (int i = 0; i < P::GRID; i++) {
       float q[3] = {(float)i, (float)i, (float)i}, o[3];
@@ -1423,6 +1429,9 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
   const float pmax = (float)(P::GRID - 1);
   const PaperTones* paper = opt.paper;
   parallel_for(H, [&](int y0, int y1) {
+    std::unique_ptr<LayerGrain::Rows> rows;
+    std::vector<float> bare;                                     // a row of the print before the grain of the layers
+    if (layers) rows.reset(new LayerGrain::Rows(*layers, opt.crop_x, W)), bare.resize((size_t)W * 3);
     for (int y = y0; y < y1; y++) {
       const float* src = lin.row(y);
       uint8_t* o = out.row(y);
@@ -1451,6 +1460,10 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
         for (int c = 0; c < 3; c++) pos[c] = std::min(std::max(pos[c], 0.0f), pmax);
         float rgb[3];
         lut_apply1(L, pos, rgb);
+        if (layers) {
+          for (int c = 0; c < 3; c++) bare[(size_t)x * 3 + c] = rgb[c];
+          continue;
+        }
         double post[3] = {gs_post, gs_post, gs_post};
         if (paper)                                               // step 9: another paper, and its slope for the grain still to come
           for (int c = 0; c < 3; c++) {
@@ -1463,6 +1476,12 @@ RGB8 develop(const std::string& path, RGBf& lin, const LinearInfo& info, const F
           float v = std::floor(rgb[c] + 0.5f);
           o[x * 3 + c] = (uint8_t)std::min(std::max(v, 0.0f), 255.0f);
         }
+      }
+      if (!layers) continue;
+      rows->add(y + opt.crop_y, bare.data());                    // on the negative, so before another paper
+      for (int x = 0; x < W * 3; x++) {
+        const float t = paper ? paper->at(x % 3, bare[x]) : bare[x];
+        o[x] = (uint8_t)std::min(std::max(std::floor(t + 0.5f), 0.0f), 255.0f);
       }
     }
   });

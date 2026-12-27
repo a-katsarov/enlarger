@@ -102,6 +102,15 @@ constexpr int MID_HALF = 3;                 // s[i-3 : i+4]
 constexpr double FP_SIDE = 3068.0;
 constexpr double FP_SIGMA_MAX = 64.0;
 constexpr double FP_P_GAP = 1e-6;
+// the grain of a film's layers (data/grain.json, grain.h)
+constexpr double FRAME_MM = 36.0;           // the frame's long side on the film
+constexpr int GRAIN_STEPS = 1024;           // the tables by density: so many steps from end to end
+constexpr int GRAIN_REACH = 64;             // the filter of the noise at most this far, pixels ...
+constexpr double GRAIN_REACH_MIN = 1e-4;    // ... and no farther than it is this share of its middle
+constexpr int GRAIN_RUN = 256;              // pixels of a row from one generator
+constexpr double GRAIN_RISE = 1e-6;         // what grain.json must rise by from one row to the next,
+constexpr double GRAIN_SPAN = 0.1;          // ... a layer's tones from end to end (density),
+constexpr double GRAIN_DET_MIN = 0.01;      // ... and the determinant of the layers' mix (about 1) be at least
 
 // ---- another photographic paper (paper.h) ----------------------------------------------
 constexpr double PAPER_GREY_D = 0.745;      // the density of the 18 % grey, the same on every paper

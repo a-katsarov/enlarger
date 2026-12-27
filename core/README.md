@@ -9,12 +9,13 @@ phone comes out of the same code, and a change to the filters is made and tested
 |---|---|
 | `src/` | the steps: `raw.cpp` (RAW to linear sRGB), `darkroom.cpp` (exposure, noise, softness, halation, grain, table), `lut.cpp` (own LUTs: a .cube in place of a film's table), `engine.cpp` (a whole frame to JPEG with EXIF, the preview and the C interface) |
 | `src/paper.h` | the print on another photographic paper (`data/papers.json`) |
+| `src/grain.h` | the grain of a film's layers (`data/grain.json`) |
 | `src/params.h` | the darkroom's constants in one place |
 | `include/mfdev.h` | the C interface used by both apps |
 | `python/darkroom.py` | the Python binding: `linear()`, `preview_linear()`, `develop()`, `develop_frame()`, `lut_check()`, `load_lut()` and the parts that `filmcheck` measures |
-| `data/` | `films.json`, the colour tables (`tables/`) and the photographic papers (`papers.json`), shared by both apps; the mobile app takes them through the link `mobile/assets/data` |
+| `data/` | `films.json`, the colour tables (`tables/`), the photographic papers (`papers.json`) and the grain of the layers (`grain.json`), shared by both apps; the mobile app takes them through the link `mobile/assets/data` |
 | `cli/` | the build for the computer: `libmfdev.so`, the `mfdev` tool and `mfdev_stress` |
-| `tools/` | building, stress tests, updating the films from M-Film |
+| `tools/` | building, stress tests, updating the films from M-Film, a film's table of the grain of its layers |
 | `third_party/` | LibRaw 0.22.2 and libjpeg-turbo, unchanged |
 
 ## Building
@@ -62,7 +63,8 @@ them the values from `params.h` apply, that is, the ones the apps develop with.
 A `.cube` file (Adobe Cube LUT 1.0, 1D or 3D, up to 256 points a side on a computer, see below for a phone) can
 take the place of a film's colour
 table: the rest of the film (exposure, softness, edge effect, halation, grain, dust, border) stays.
-`src/lut.h` turns the .cube into a table of the darkroom's own kind, so the grain still works before the table.
+`src/lut.h` turns the .cube into a table of the darkroom's own kind, so the grain still works before the table (the
+grain of the layers works after it: below).
 The .cube's input is one of `logc3` (ARRI LogC3 EI 800, ALEXA Wide Gamut 3), `slog3` (Sony S-Log3,
 S-Gamut3.Cine), `slog3sg3` (Sony S-Log3, S-Gamut3), `cineon`, `rec709`, `srgb`, `linear`; its output is taken as the print's sRGB. In the C
 interface: `mfdev_lut_check`, `mfdev_lut_inputs`, `mfdev_preview_lut` and the options `"lut"`, `"lut_input"`
@@ -114,6 +116,47 @@ picture, taken as a print on the usual paper.
 `mfdev_papers` gives the apps the tones of every paper of a film's kind, so a finished picture on the usual paper can be
 shown on the others without developing it again; in Python `darkroom.papers()`, `paper_tones()` and `Profile(base,
 paper=KEY)`; on the command line `mfdev develop ... --paper KEY`.
+
+## The grain of the layers
+
+A film whose `films.json` entry has `"grain_table"` (now KODAK Portra 400) has the grain of its layers (`src/grain.h`) in
+place of a fingerprint of scans of that film. How the grain changes with the density of each layer is worked out from the
+maker's data sheet; a few numbers that all films of a kind share are measured on scans. Every other film has the grain it
+had, bit for bit. The grain is the negative's: each of the three layers has its own, as strong as the density that layer
+has at the pixel, and it goes through the paper with the picture (and through another photographic paper after it, if
+one is chosen). It moves no tone: the mean of every grey and colour stays within half a level.
+
+`data/grain.json` holds two things. **The kinds**: what is the same for all films of a kind (colour negative now), once,
+each with its source: how strong the layers are, the reader, and how much stronger a scan shows the grain in the dark, by
+each colour's own level there (all three from scans, of Portra 400 and Portra 160), how the layers' densities mix on the negative and the spread of the
+grain (from documents). **The films**: a table for each, made from its sheet by
+
+```bash
+core/tools/grain_table.py KNOWLEDGE portra400   # about 5 minutes; KNOWLEDGE: the particle model and the sheets' curves
+```
+
+The tool keeps its finished parts under a fingerprint of all that they are made from, so a stopped run goes on and a
+corrected curve starts anew. The core refuses a file with a number missing, not finite or out of reason, or with layers
+that cannot be told apart, with an error that says which; it opens the file only for a film that has such grain switched on.
+
+A new film of a known kind is data alone: its curves in the model's folder, a line in the tool's `SHEETS`, the tool, and
+`"grain_table": KEY` in its `films.json` entry. A table with one layer is a black-and-white film's (their kind is still
+to be measured).
+
+The size is fixed in micrometres on the film, at any size of the picture: the core makes the filter of the noise and
+works out how much weaker the grain is in larger pixels, so one table serves the preview (36 pixels a mm) and the whole
+RAW (152 and more). The noise depends only on the seed and on the pixel's place in the frame, so a crop has the grain of
+its frame, whatever the threads. It is made row by row and takes no memory of the picture's size. An own profile's
+`grain_size` and `grain_amount` work on it too; the constants for trying things out above do not.
+
+This grain is made on the finished print, so an own LUT does not work on it by itself. Its colour goes with the LUT's:
+the core compares how far the colours of the LUT and of the film's own table are from grey, and leaves the grain that
+share of its colour, its brightness untouched. A black-and-white LUT, toned or not, gets one grain in the three colours,
+as strong as the brightness of the film's; one with as much colour as the film's table, or more, the film's own grain.
+
+The sums are the same on every system (no fused multiply-add), but `exp`, `log`, `erfc` and `cos` come from the system's
+own library and may differ in the last bit, on ARM as elsewhere: a value on the edge between two levels may then print one
+level away, about one in a hundred thousand. `tools/test_lut.py` holds every system to a small sample made on Linux.
 
 ## Other makes
 

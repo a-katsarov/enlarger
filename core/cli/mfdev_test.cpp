@@ -19,6 +19,7 @@
 #include <chrono>
 
 #include <cmath>
+#include <filesystem>
 #include <functional>
 #include <thread>
 #include <cstdio>
@@ -29,6 +30,7 @@
 #include "darkroom.h"
 #include "engine.h"
 #include "exif.h"
+#include "grain.h"
 #include "lut.h"
 #include "mfdev.h"
 #include "nprandom.h"
@@ -61,6 +63,12 @@ static std::string json_str(const std::string& v) {
     o += c;
   }
   return o + "\"";
+}
+
+static void write_file(const std::string& path, const std::string& bytes) {
+  FILE* f = std::fopen(path.c_str(), "wb");
+  std::fwrite(bytes.data(), 1, bytes.size(), f);
+  std::fclose(f);
 }
 
 static bool near(double a, double b, double tol) { return std::fabs(a - b) <= tol; }
@@ -612,6 +620,7 @@ static void test_profile(const std::string& data) {
   CHECK(f.grain == base.grain && f.grain_size == base.grain_size && f.halation == base.halation && f.soft == base.soft, "absent");
   apply_profile(f, profile_from_json(Json::parse("{\"grain_size\": 2, \"grain_amount\": 0.5, \"halation\": 0, \"softness\": 1.5}")));
   CHECK(f.grain_size == base.grain_size * 2 && f.grain == base.grain * 0.5 && f.halation == 0 && f.soft == base.soft * 1.5, "scaled");
+  CHECK(f.table_size == 2 && f.table_amount == 0.5, "the grain of its layers: %g %g", f.table_size, f.table_amount);
   f = base;
   apply_profile(f, profile_from_json(Json::parse("{\"no_grain\": true}")));
   CHECK(f.grain == 0 && f.halation == base.halation, "no grain");
@@ -727,6 +736,394 @@ static void test_papers(const std::string& data) {
   CHECK(papers_json(data, slide, bw) == "{\"kind\": \"\", \"papers\": {}}", "a slide");
 }
 
+// ------------------------------------------------------------------ the grain of a film's layers
+
+// a patch of one colour with the grain on it, n x n x 3, from the frame's column x0 and row y0
+static std::vector<float> grain_patch(const LayerGrain& g, const float colour[3], int n, int x0 = 0, int y0 = 0) {
+  LayerGrain::Rows rows(g, x0, n);
+  std::vector<float> a((size_t)n * n * 3);
+  for (size_t i = 0; i < a.size(); i++) a[i] = colour[i % 3];
+  for (int y = 0; y < n; y++) rows.add(y0 + y, a.data() + (size_t)y * n * 3);
+  return a;
+}
+
+struct GrainStats {
+  double mean[3] = {}, sd[3] = {}, corr[3] = {}, skew[3] = {};   // corr: red-green, red-blue, green-blue
+  double near = 0;                                               // how alike two neighbours are, green
+};
+
+static GrainStats grain_stats(const std::vector<float>& a, int n) {
+  GrainStats s;
+  const size_t N = (size_t)n * n;
+  for (size_t i = 0; i < N * 3; i++) s.mean[i % 3] += a[i] / N;
+  auto e = [&](size_t i, int c) { return a[i * 3 + c] - s.mean[c]; };
+  double cov[3] = {}, third[3] = {}, side = 0;
+  for (size_t i = 0; i < N; i++) {
+    for (int c = 0; c < 3; c++) s.sd[c] += e(i, c) * e(i, c) / N, third[c] += std::pow(e(i, c), 3) / N;
+    cov[0] += e(i, 0) * e(i, 1) / N, cov[1] += e(i, 0) * e(i, 2) / N, cov[2] += e(i, 1) * e(i, 2) / N;
+    if (i % n) side += e(i, 1) * e(i - 1, 1) / (N - n);
+  }
+  s.near = side / s.sd[1];
+  for (int c = 0; c < 3; c++) s.sd[c] = std::sqrt(s.sd[c]), s.skew[c] = third[c] / std::pow(s.sd[c], 3);
+  s.corr[0] = cov[0] / s.sd[0] / s.sd[1], s.corr[1] = cov[1] / s.sd[0] / s.sd[2], s.corr[2] = cov[2] / s.sd[1] / s.sd[2];
+  return s;
+}
+
+static std::vector<float> averaged(const std::vector<float>& a, int n, int by) {
+  const int m = n / by;
+  std::vector<float> o((size_t)m * m * 3, 0.0f);
+  for (int y = 0; y < m * by; y++)
+    for (int x = 0; x < m * by; x++)
+      for (int c = 0; c < 3; c++) o[((size_t)(y / by) * m + x / by) * 3 + c] += a[((size_t)y * n + x) * 3 + c] / (by * by);
+  return o;
+}
+
+static void test_layer_grain(const std::string& data) {
+  GrainTable t, u;
+  const Film portra = load_film(data, "portra400");
+  CHECK(grain_table_for(data, portra, t) && t.n == 3 && t.layer[2].tones.size() == 18, "Portra 400: %d layers", t.n);
+  if (t.n != 3) return;
+  // every film that names a table has one that makes grain and moves no tone; the others have none
+  const Json films = Json::parse(read_file(data + "/films.json"));
+  for (const Json& e : films["films"].arr) {
+    const Film f = Film::of(e);
+    CHECK(grain_table_for(data, f, u) == !f.grain_table.empty(), "%s", f.key.c_str());
+    if (f.grain_table.empty()) continue;
+    const float mid[3] = {107, 107, 107};
+    const GrainStats s = grain_stats(grain_patch(LayerGrain(u, 152, 1, 1, 7), mid, 300), 300);
+    for (int c = 0; c < 3; c++)
+      CHECK(s.sd[c] > 0.5 && s.sd[c] < 30 && std::fabs(s.mean[c] - mid[c]) < 0.3, "%s, colour %d: sd %g, mean %g", f.key.c_str(), c, s.sd[c], s.mean[c]);
+  }
+  Film other = portra;
+  other.grain_table = "nofilm";
+  std::string err;
+  try {
+    grain_table_for(data, other, u);
+  } catch (const std::exception& e) {
+    err = e.what();
+  }
+  CHECK(err == "grain.json: no film nofilm", "%s", err.c_str());
+
+  // Even patches at 152 pixels a mm against the model the look was approved on, a slower one made in another way
+  // (every layer's density drawn from the distribution of its pixels, then blurred): the deviation of each colour in
+  // levels, the likeness of the colours, of the neighbours, the skewness. From patches of 1000 x 1000 pixels
+  static const struct { const char* name; float colour[3]; double sd[3], corr[3], near, skew[3]; } LIKE[] = {
+      {"black", {0, 0, 0}, {0.37, 0.33, 0.42}, {0.31, 0.03, 0.36}, 0.759, {0.57, 0.64, 0.66}},
+      {"grey 14", {14, 14, 14}, {1.57, 1.34, 1.74}, {0.32, 0.04, 0.35}, 0.761, {0.52, 0.38, 0.72}},
+      {"grey 24", {24, 24, 24}, {5.33, 4.13, 6.38}, {0.32, 0.05, 0.34}, 0.762, {0.63, 0.43, 0.88}},
+      {"grey 48", {48, 48, 48}, {6.32, 4.80, 8.00}, {0.33, 0.04, 0.35}, 0.763, {0.33, 0.22, 0.49}},
+      {"grey 107", {107, 107, 107}, {7.52, 6.10, 10.57}, {0.33, 0.04, 0.37}, 0.762, {-0.02, -0.02, -0.02}},
+      {"grey 170", {170, 170, 170}, {5.46, 4.80, 8.20}, {0.32, 0.04, 0.40}, 0.762, {-0.21, -0.21, -0.33}},
+      {"grey 214", {214, 214, 214}, {1.96, 1.89, 3.20}, {0.31, 0.04, 0.38}, 0.760, {-0.38, -0.39, -0.60}},
+      {"white", {243, 243, 243}, {0.06, 0.07, 0.11}, {0.31, 0.04, 0.34}, 0.760, {0.12, 0.20, -0.14}},
+      {"skin", {212.4f, 196.2f, 192.4f}, {2.15, 3.59, 6.28}, {0.32, 0.04, 0.40}, 0.762, {-0.41, -0.20, -0.32}},
+      // (navy blue: the model multiplied by the grey of the pixel, 8.79; the colour's own level 51 gives 8.32)
+      {"navy", {41.5f, 39.5f, 51.4f}, {5.88, 4.37, 8.32}, {0.33, 0.05, 0.33}, 0.762, {0.30, 0.13, 0.47}},
+      {"red", {220.4f, 95.6f, 97.5f}, {1.41, 6.46, 10.54}, {0.31, 0.04, 0.35}, 0.763, {-0.34, -0.05, -0.01}},
+      {"foliage", {144.2f, 154.0f, 103.7f}, {6.86, 5.49, 10.59}, {0.33, 0.04, 0.39}, 0.763, {-0.13, -0.16, -0.02}},
+      {"blue", {85.3f, 130.9f, 200.9f}, {7.67, 6.19, 5.46}, {0.33, 0.04, 0.39}, 0.763, {-0.01, -0.07, -0.45}},
+  };
+  // (the constants that model had: the kind's in grain.json have been fitted to more scans since)
+  GrainTable then = t;
+  then.strength = 1.19, then.own[0] = 1.2888, then.own[2] = 0.7962, then.reader = 0.0526;
+  then.tone = {{23, 1.842}, {25, 1.71}, {27, 1.584}, {29, 1.468}, {31, 1.366}, {34, 1.247}, {37, 1.182},
+               {42, 1.137}, {47, 1.109}, {52.5, 1.083}, {57.5, 1.056}, {62.5, 1.029}, {67.5, 1.008}, {72.5, 1}};
+  const int n = 600;
+  const LayerGrain like(then, 152, 1, 1, 7), full(t, 152, 1, 1, 7);
+  for (const auto& k : LIKE) {
+    const std::vector<float> a = grain_patch(like, k.colour, n);
+    const GrainStats s = grain_stats(a, n);
+    const bool faint = k.sd[1] < 0.5;       // the ends: next to none, and no more than the model's
+    for (int c = 0; c < 3; c++) {
+      CHECK(std::fabs(s.sd[c] - k.sd[c]) < std::max(0.025 * k.sd[c], 0.03), "%s, colour %d: sd %g, not %g", k.name, c, s.sd[c], k.sd[c]);
+      CHECK(std::fabs(s.corr[c] - k.corr[c]) < 0.03, "%s, pair %d: %g, not %g", k.name, c, s.corr[c], k.corr[c]);
+      CHECK(std::fabs(s.mean[c] - k.colour[c]) < 0.15, "%s, colour %d: the mean moved by %g", k.name, c, s.mean[c] - k.colour[c]);
+      CHECK(std::fabs(s.skew[c] - k.skew[c]) < (faint ? 0.3 : 0.1), "%s, colour %d: skewness %g, not %g", k.name, c, s.skew[c], k.skew[c]);
+    }
+    CHECK(std::fabs(s.near - k.near) < 0.015, "%s: neighbours %g, not %g", k.name, s.near, k.near);
+    // one size on the film: a picture of half and of a quarter of the pixels has the grain of this one averaged
+    if (!faint)
+      for (int by : {2, 4}) {
+        const GrainStats small = grain_stats(grain_patch(LayerGrain(then, 152.0 / by, 1, 1, 8), k.colour, n), n),
+                         mean = grain_stats(averaged(a, n, by), n / by);
+        for (int c = 0; c < 3; c++)
+          CHECK(std::fabs(small.sd[c] / mean.sd[c] - 1) < 0.04, "%s 1/%d, colour %d: sd %g, averaged %g", k.name, by, c, small.sd[c], mean.sd[c]);
+        CHECK(std::fabs(small.near - mean.near) < 0.03, "%s 1/%d: neighbours %g, averaged %g", k.name, by, small.near, mean.near);
+      }
+  }
+
+  // a scan stretches every channel by that channel's own level: each colour's grain is as much stronger than the
+  // paper's as the kind's "tone" says at the colour's OWN level, not at the grey of the pixel
+  auto shown = [&](double v) {
+    for (size_t i = 1; i < t.tone.size(); i++)
+      if (v <= t.tone[i][0])
+        return t.tone[i - 1][1] + std::max(0.0, v - t.tone[i - 1][0]) / (t.tone[i][0] - t.tone[i - 1][0]) * (t.tone[i][1] - t.tone[i - 1][1]);
+    return t.tone.back()[1];
+  };
+  GrainTable paper = t;
+  paper.tone = {{0, 1}, {255, 1}};
+  const LayerGrain plain(paper, 152, 1, 1, 7);
+  static const float DARK[][3] = {{16, 24, 30}, {30, 18, 17}, {20, 45, 22}, {85, 131, 201}, {15, 15, 15}};
+  for (const auto& colour : DARK) {
+    const GrainStats scan = grain_stats(grain_patch(full, colour, 300), 300), flat = grain_stats(grain_patch(plain, colour, 300), 300);
+    for (int c = 0; c < 3; c++) {
+      CHECK(near(scan.sd[c] / flat.sd[c], shown(colour[c]), 0.01), "%g %g %g, colour %d: x%g, not x%g", colour[0], colour[1], colour[2], c,
+            scan.sd[c] / flat.sd[c], shown(colour[c]));
+      CHECK(std::fabs(scan.mean[c] - colour[c]) < 0.5, "%g %g %g, colour %d: the mean moved by %g", colour[0], colour[1], colour[2], c, scan.mean[c] - colour[c]);
+    }
+  }
+  // towards black the scan shows more and more of it (the paper's own curve has next to none there)
+  CHECK(shown(17) > shown(20) && shown(20) > shown(23), "the dark: x%g x%g x%g", shown(17), shown(20), shown(23));
+
+  // the same pixels from any corner of the frame; another seed is another grain
+  const float grey[3] = {90, 90, 90};
+  const std::vector<float> whole = grain_patch(full, grey, n), part = grain_patch(full, grey, 200, 310, 170);
+  bool same = true;
+  for (int y = 0; y < 200; y++)
+    same = same && std::memcmp(&part[(size_t)y * 600], &whole[((size_t)(170 + y) * n + 310) * 3], 600 * sizeof(float)) == 0;
+  CHECK(same, "a crop has the grain of its frame");
+  // (nor that of the seed before, a row lower)
+  const LayerGrain next(t, 152, 1, 1, 8);
+  CHECK(grain_patch(next, grey, 200) != grain_patch(full, grey, 200) && grain_patch(next, grey, 200) != grain_patch(full, grey, 200, 0, 1), "the seed");
+  // an own profile's strength and size
+  const GrainStats one = grain_stats(whole, n), half = grain_stats(grain_patch(LayerGrain(t, 152, 1, 0.5, 7), grey, n), n),
+                   big = grain_stats(grain_patch(LayerGrain(t, 152, 2, 1, 7), grey, n), n);
+  CHECK(near(half.sd[1] / one.sd[1], 0.5, 0.02), "half the strength: %g", half.sd[1] / one.sd[1]);
+  CHECK(big.near > 0.9 && near(big.sd[1] / one.sd[1], 1, 0.06), "twice the size: %g, sd x%g", big.near, big.sd[1] / one.sd[1]);
+
+  // a black-and-white film's table: one layer, the same grain in the three colours
+  GrainTable bw;
+  bw.n = 1, bw.mix[0][0] = 1, bw.spread_um = 6, bw.px_per_mm = 152;
+  bw.tone = {{0, 1}, {255, 1}};
+  bw.print = {{10, 0.3}, {240, 1.8}};
+  bw.layer[0].tones = {{0.1, 0.05, 0.2}, {2, 0.05, 0.2}};
+  const std::vector<float> m = grain_patch(LayerGrain(bw, 152, 1, 1, 7), grey, 300);
+  same = true;
+  for (size_t i = 0; i < m.size(); i += 3) same = same && m[i] == m[i + 1] && m[i] == m[i + 2];
+  CHECK(same && near(grain_stats(m, 300).sd[1], 0.05 * 230 / 1.5 * 0.308, 0.1), "one layer: sd %g", grain_stats(m, 300).sd[1]);
+
+  // in the darkroom: over the print's tones, with 1 and with 4 threads
+  const int W = 480, H = 320;
+  RGBf img(W, H);
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++)
+      for (int c = 0; c < 3; c++) img.d[(size_t)(y * W + x) * 3 + c] = (float)std::pow(2.0, -9 + 10.0 * x / (W - 1));
+  const Table lut = load_table(table_path(data, portra));
+  LinearInfo li;
+  DevelopResult r;
+  auto print = [&](const GrainTable* table, double grain, int threads) {
+    Film f = portra;
+    f.grain *= grain;
+    DevelopParams o;
+    o.has_seed = true, o.seed = 5, o.grain = table, o.frame_w = 5472, o.frame_h = 3648;
+    RGBf a = img;
+    set_num_threads(threads);
+    RGB8 out = develop("frame", a, li, f, lut, o, r);
+    set_num_threads(0);
+    return out;
+  };
+  const RGB8 bare = print(&t, 0, 2), a1 = print(&t, 1, 1), a4 = print(&t, 1, 4), before = print(nullptr, 1, 2);
+  CHECK(a1.d == a4.d, "the same with 1 and 4 threads");
+  CHECK(a1.d != before.d && a1.d != bare.d, "the grain of the layers, not the other");
+  double off[8][3] = {}, all[8] = {};
+  for (size_t i = 0; i < bare.d.size(); i++) {
+    const int tone = bare.d[i / 3 * 3 + 1] / 32;
+    off[tone][i % 3] += (double)a1.d[i] - bare.d[i];
+    all[tone] += 1.0 / 3;
+  }
+  for (int tone = 0; tone < 8; tone++)
+    for (int c = 0; c < 3; c++)
+      CHECK(all[tone] < 2000 || std::fabs(off[tone][c] / all[tone]) < 1, "tones from %d, colour %d: the mean moved by %g", tone * 32, c, off[tone][c] / all[tone]);
+  // the C interface takes the table by the film's entry
+  for (const char* from : {"\"portra400\"", "\"nofilm\""}) {
+    std::string film = "{\"index\": 0, \"key\": \"portra400\", \"ev\": 0.3, \"grain\": 0.1, \"grain_table\": " + std::string(from) + "}";
+    mfdev_job* job = mfdev_job_new();
+    const int32_t got = mfdev_develop_linear(job, "frame", img.d.data(), W, H, "{}", film.c_str(), table_path(data, portra).c_str(),
+                                             ("{\"seed\": 5, \"data_dir\": " + json_str(data) + "}").c_str());
+    if (from[1] == 'p') CHECK(got == 0, "%s", mfdev_job_error(job));
+    else CHECK(got == -1 && std::string(mfdev_job_error(job)) == "grain.json: no film nofilm", "%d %s", got, mfdev_job_error(job));
+    mfdev_job_free(job);
+  }
+}
+
+// text with the value of "key" replaced, the first one from the place `after` on ("": the key taken out)
+static std::string with_value(std::string text, const std::string& after, const std::string& key, const std::string& value) {
+  const std::string name = "\"" + key + "\": ";
+  const size_t a = text.find(name, text.find(after));
+  if (a == std::string::npos) return "";
+  size_t b = a + name.size();
+  for (int depth = 0; depth > 0 || (text[b] != ',' && text[b] != '\n' && text[b] != '}'); b++) depth += text[b] == '[' ? 1 : text[b] == ']' ? -1 : 0;
+  return value.empty() ? text.erase(a, b - a + (text[b] == ',')) : text.replace(a + name.size(), b - a - name.size(), value);
+}
+
+// a damaged grain.json is refused with a plain error; it never gets as far as a crash or a black picture
+static void test_grain_file(const std::string& data, const std::string& tmp) {
+  const std::string text = read_file(data + "/grain.json"), dir = tmp + "/grain_file", kind = "\"c41\"", film = "\"portra400\"";
+  std::filesystem::create_directory(dir);
+  Film portra = load_film(data, "portra400");
+  auto refused = [&](const std::string& s) -> std::string {
+    if (s.empty()) return "(the test's own replacement failed)";
+    write_file(dir + "/grain.json", s);
+    GrainTable t;
+    try {
+      grain_table_for(dir, portra, t);
+    } catch (const std::exception& e) {
+      return e.what();
+    }
+    return "";
+  };
+  CHECK(refused(text).empty() && refused(with_value(text, kind, "strength", "1.5")).empty(), "%s", refused(text).c_str());
+  const std::string film_print = "[[10, 0, 0, 0], [240, 1, 1, 1]]";
+  CHECK(refused(with_value(text, film, "print", film_print)).empty(), "%s", refused(with_value(text, film, "print", film_print)).c_str());
+  static const struct { const char *in, *key, *value, *error; } BAD[] = {
+      // layers that cannot be told apart in the negative: two rows alike (also almost), nothing, no numbers
+      {"\"c41\"", "mix", "[[1, 0.1, 0], [1, 0.1, 0], [0, 0, 1]]", "the kind's mix cannot be undone"},
+      {"\"c41\"", "mix", "[[1, 0.1, 0], [1, 0.1000001, 0], [0, 0, 1]]", "the kind's mix cannot be undone"},
+      {"\"c41\"", "mix", "[[0, 0, 0], [0, 0, 0], [0, 0, 0]]", "the kind's mix cannot be undone"},
+      {"\"c41\"", "mix", "[[1, 0, 0], [0, 1e999, 0], [0, 0, 1]]", "the kind's mix"},
+      {"\"c41\"", "mix", "[[1, 0, 0], [0, 1e200, 0], [0, 0, 1]]", "the kind's mix"},
+      {"\"c41\"", "mix", "[[1, 0, 0], [0, 1, 0]]", "the kind's mix"},
+      {"\"c41\"", "layers", "[1, null, 1]", "the kind's layers"},
+      {"\"c41\"", "strength", "", "the kind's strength"},
+      {"\"c41\"", "strength", "\"1.19\"", "the kind's strength"},
+      {"\"c41\"", "strength", "true", "the kind's strength"},
+      {"\"c41\"", "strength", "1e999", "the kind's strength"},
+      {"\"c41\"", "strength", "-1", "the kind's strength"},
+      {"\"c41\"", "strength", "1000", "the kind's strength"},
+      {"\"c41\"", "reader", "", "the kind's reader"},
+      {"\"c41\"", "reader", "1e999", "the kind's reader"},
+      {"\"c41\"", "reader", "-0.5", "the kind's reader"},
+      {"\"c41\"", "spread_um", "1e999", "the kind's spread_um"},
+      {"\"c41\"", "spread_um", "", "the kind's spread_um"},
+      {"\"c41\"", "px_per_mm", "0", "the kind's px_per_mm"},
+      {"\"c41\"", "px_per_mm", "1e999", "the kind's px_per_mm"},
+      {"\"c41\"", "tone", "[[23, 1], [23, 2]]", "the kind's tone not rising"},
+      {"\"c41\"", "tone", "[[23, 1], [30, -1e999]]", "the kind's tone"},
+      {"\"portra400\"", "base", "[0.1, 0.5]", "portra400: base"},
+      {"\"portra400\"", "print", "[[10, 0, 0, 0], [240, 1, 0, 1]]", "portra400: print not rising"},
+      {"\"portra400\"", "print", "[[10, 0, 0, 0], [240, 1, 1e999, 1]]", "portra400: print"},
+      {"\"portra400\"", "neighbour", "", "portra400: neighbour"},
+      {"\"portra400\"", "tones", "[[0.1, 0.04, 0], [1, 1e999, 0]]", "portra400: tones"},
+      {"\"portra400\"", "tones", "[[0.1, 0.04, 0], [1, 0.04, -1e999]]", "portra400: tones"},
+      {"\"portra400\"", "tones", "[[0.1, 0.04, 0], [0.1000000001, 0.04, 0]]", "portra400: tones not rising"},
+      {"\"portra400\"", "tones", "[[0.1, 0.04, 0], [0.10001, 0.04, 0]]", "portra400: tones too close"},
+  };
+  for (const auto& b : BAD) {
+    const std::string e = refused(with_value(text, b.in, b.key, b.value));
+    CHECK(e == std::string("grain.json: ") + b.error, "%s %s: \"%s\"", b.key, b.value, e.c_str());
+  }
+  // through the C interface: an error and no crash; and with the grain switched off the file is not asked for
+  std::vector<float> grey(40 * 30 * 3, 0.18f);
+  const std::string table = table_path(data, portra), def = "{\"index\": 0, \"key\": \"portra400\", \"grain\": 0.1, \"grain_table\": \"portra400\"}";
+  auto run = [&](const char* settings) {
+    mfdev_job* job = mfdev_job_new();
+    mfdev_develop_linear(job, "frame", grey.data(), 40, 30, "{}", def.c_str(), table.c_str(), ("{\"data_dir\": " + json_str(dir) + settings + "}").c_str());
+    const std::string e = mfdev_job_error(job);
+    mfdev_job_free(job);
+    return e;
+  };
+  refused(with_value(text, kind, "mix", "[[1, 0.1, 0], [1, 0.1, 0], [0, 0, 1]]"));
+  CHECK(run("") == "grain.json: the kind's mix cannot be undone", "%s", run("").c_str());
+  std::remove((dir + "/grain.json").c_str());
+  CHECK(run("").find("cannot open") == 0, "%s", run("").c_str());
+  CHECK(run(", \"no_grain\": true").empty() && run(", \"grain_amount\": 0").empty(), "no grain: %s", run(", \"no_grain\": true").c_str());
+  std::filesystem::remove_all(dir);
+}
+
+// an own LUT with less colour than the film's table: the grain keeps its brightness and loses as much of its colour
+static void test_grain_lut(const std::string& data) {
+  const Film portra = load_film(data, "portra400");
+  const Table own = load_table(table_path(data, portra));
+  // the film's table with a share of its colour, then toned: a warm light, a cool dark
+  auto made = [&](double colour, double toned) {
+    Table t = own;
+    for (size_t i = 0; i < t.v.size(); i += 3) {
+      const float y = own.v[i] * P::LUMA[0] + own.v[i + 1] * P::LUMA[1] + own.v[i + 2] * P::LUMA[2];
+      for (int c = 0; c < 3; c++) t.v[i + c] = (float)(y + colour * (own.v[i + c] - y) + toned * (1 - c) * (y / 128 - 1) * 12);
+    }
+    return t;
+  };
+  const Table grey = made(0, 0), sepia = made(0, 1), half = made(0.5, 0), same = made(1, 0), strong = made(1.4, 0);
+  auto left = [&](const Table* lut) {
+    GrainTable t;
+    grain_table_for(data, portra, t, lut);
+    return t.colour;
+  };
+  CHECK(left(nullptr) == 1 && left(&own) == 1 && left(&strong) == 1 && near(left(&same), 1, 1e-6), "the film's colour: %.9g", left(&same));
+  CHECK(left(&grey) < 1e-9 && left(&sepia) < 0.02 && near(left(&half), 0.5, 1e-3), "%g %g %g", left(&grey), left(&sepia), left(&half));
+
+  // grain on an even picture of mid grey, over the print without it
+  const int n = 300;
+  GrainTable t;
+  auto grain_with = [&](const Table& lut, const Table* given, std::vector<float>* print) {
+    grain_table_for(data, portra, t, given);
+    std::vector<float> d((size_t)n * n * 3);
+    RGB8 out[2];
+    for (int on = 0; on < 2; on++) {
+      RGBf img(n, n);
+      std::fill(img.d.begin(), img.d.end(), 0.18f);
+      Film f = portra;
+      f.grain *= on;
+      DevelopParams o;
+      o.has_seed = true, o.seed = 4, o.grain = &t, o.frame_w = 5472, o.frame_h = 3648, o.crop_x = 2500, o.crop_y = 1700;
+      DevelopResult r;
+      out[on] = develop("frame", img, LinearInfo(), f, lut, o, r);
+    }
+    for (size_t i = 0; i < d.size(); i++) d[i] = (float)out[1].d[i] - out[0].d[i];
+    if (print) print->assign(out[1].d.begin(), out[1].d.end());
+    return d;
+  };
+  // the deviation of the brightness and of red less green
+  auto measured = [&](const std::vector<float>& d, double& y, double& rg) {
+    std::vector<float> v(d.size());
+    for (size_t i = 0; i < d.size(); i += 3)
+      v[i] = d[i] * P::LUMA[0] + d[i + 1] * P::LUMA[1] + d[i + 2] * P::LUMA[2], v[i + 1] = d[i] - d[i + 1], v[i + 2] = 0;
+    const GrainStats s = grain_stats(v, n);
+    y = s.sd[0], rg = s.sd[1];
+  };
+  double y0, rg0, y, rg;
+  std::vector<float> print;
+  measured(grain_with(own, nullptr, nullptr), y0, rg0);
+  CHECK(near(y0, 5.8, 0.3) && near(rg0, 8.9, 0.5), "the film's own: brightness %g, red-green %g", y0, rg0);
+  measured(grain_with(grey, &grey, &print), y, rg);
+  bool neutral = true;
+  for (size_t i = 0; i < print.size(); i += 3) neutral = neutral && print[i] == print[i + 1] && print[i] == print[i + 2];
+  CHECK(neutral && rg == 0 && near(y / y0, 1, 0.02), "a black-and-white LUT: brightness %g, red-green %g", y, rg);
+  measured(grain_with(sepia, &sepia, nullptr), y, rg);
+  CHECK(rg < 0.8 && near(y / y0, 1, 0.03), "a toned one: brightness %g, red-green %g", y, rg);   // (rounded to levels)
+  measured(grain_with(half, &half, nullptr), y, rg);
+  CHECK(near(rg / rg0, 0.5, 0.02) && near(y / y0, 1, 0.02), "half the colour: brightness %g, red-green %g", y, rg);
+}
+
+// a picture one pixel wide or high: the middle of the lens' field, not a division by nothing
+static void test_thin(const std::string& data) {
+  for (const char* key : {"portra400", "hp5", "velvia50"}) {
+    const Film film = load_film(data, key);
+    const Table lut = load_table(table_path(data, film));
+    GrainTable grain;
+    DevelopParams o;
+    o.has_seed = true, o.seed = 3, o.dust = o.border = true, o.when = "2026-12-05 10:00:00";
+    if (grain_table_for(data, film, grain)) o.grain = &grain;
+    for (const auto& size : {std::array<int, 2>{1, 1}, {1, 2}, {2, 1}, {1, 90}, {90, 1}, {3, 3}}) {
+      RGBf img(size[0], size[1]);
+      std::fill(img.d.begin(), img.d.end(), 0.18f);
+      RGBf bare = img;
+      DevelopResult r;
+      const RGB8 out = develop("frame", img, LinearInfo(), film, lut, o, r);
+      const int b = border_width(size[0] / P::FULL_W);
+      CHECK(out.w == size[0] + 2 * b && out.h == size[1] + 2 * b, "%s %d x %d: %d x %d", key, size[0], size[1], out.w, out.h);
+      Film plain = film;                     // the middle of a small even picture is the same whatever its shape
+      plain.grain = 0;
+      const RGB8 q = develop("frame", bare, LinearInfo(), plain, lut, DevelopParams(), r);
+      static int mid[3];
+      const uint8_t* m = q.row(size[1] / 2) + (size[0] / 2) * 3;
+      if (size[0] * size[1] == 1) for (int c = 0; c < 3; c++) mid[c] = m[c];
+      if (size[0] % 2 && size[1] % 2)
+        CHECK(std::abs(m[0] - mid[0]) <= 1 && std::abs(m[1] - mid[1]) <= 1 && std::abs(m[2] - mid[2]) <= 1, "%s %d x %d: %d, not %d", key, size[0], size[1], m[1], mid[1]);
+    }
+  }
+}
+
 // ------------------------------------------------------------------ the preview's half-size read
 
 // A small DNG as a camera writes one: uncompressed 16-bit photosites behind an RGGB colour filter
@@ -818,12 +1215,6 @@ static std::string make_dng(int W, int H, const int active[4], const int crop[4]
   }
   ifd += le(0, 4);
   return b + ifd + extra + pix;
-}
-
-static void write_file(const std::string& path, const std::string& bytes) {
-  FILE* f = std::fopen(path.c_str(), "wb");
-  std::fwrite(bytes.data(), 1, bytes.size(), f);
-  std::fclose(f);
 }
 
 // the centre of the picture's bright part (green above half its range), in pixels
@@ -1021,6 +1412,8 @@ static void test_prefetch(const std::string& data, const std::string& tmp) {
   apply_profile(film, prof);
   DevelopParams dp;
   dp.ev_offset = 0.5;
+  GrainTable grain;
+  if (grain_table_for(data, film, grain)) dp.grain = &grain;
   DevelopResult res;
   RGB8 fresh = develop(path, lin, li, film, film_or_lut_table(table_path(data, film), "", "", CUBE_MAX_3D), dp, res);
   CHECK(fresh.w == w && fresh.h == h && fresh.d == kept, "preview from the kept frame");
@@ -1484,6 +1877,10 @@ int main(int argc, char** argv) {
   test_film_wb();
   test_profile(data);
   test_papers(data);
+  test_layer_grain(data);
+  test_grain_file(data, tmp);
+  test_grain_lut(data);
+  test_thin(data);
   test_prefetch(data, tmp);
   test_half_read(tmp);
   std::printf("mfdev_test: %d passed, %d failed\n", g_pass, g_fail);

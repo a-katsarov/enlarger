@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Anton Katsarov <anton@katsarov.org>
-"""Own LUTs through python/darkroom.py (tools/test_host.sh runs it): lut_check(), load_lut() and a
-develop() with a .cube in place of the film's table.
+"""Own LUTs through python/darkroom.py (tools/test_host.sh runs it, on every system): lut_check(), load_lut() and a
+develop() with a .cube in place of the film's table; own profiles, papers, and the grain of a film's layers.
 
     MFDEV_LIB=core/build/host/libmfdev.so python core/tools/test_lut.py TMP_DIR
 """
+import base64
 import json
 import sys
 from pathlib import Path
@@ -83,6 +84,23 @@ def slog3_to_srgb_cube(n):
     return _cube(_srgb(lin @ SG3C_TO_709.T))
 
 
+# grain_sample() as it is on Linux x86-64 (after a change to the grain, or to a step before it, --grain-sample prints it)
+GRAIN_SAMPLE = """
+EBQPEg8PCxEXFRkiIS0zQkVPRW52b4iJiaG5lLTBo8PUvs7Ww87X0djY0tbX1tnZDQ4SExMdFhcbEh8YKi45NktORF5uYn6GgaC4obXDq8fHusfTwdLS0NXTz9bV1djXDwwNDg0REA8QFBgkICovSEtFV2FpfIWDkJ2jo7O8sLjKusjPys7Zz9fYztjYz9jZDQsRDxAQHBgoGR4VLCwmSkZDTWRzgoiSipCiprLDuLm8wMbK1NTX0tXZ09jZ2NjXDxENEhENEg4VFBUYOTUoS0piZF1VfoeJlZekqq2qvsC4xMbMyc7U1NbX1tnY19raDA0RFBQQDxMQKBsTPDAoWVA+ZmBOeXyBrJ2eqq6ovbzDxMPE0NDU0tTX2NbY2NnZDg4ZFBEVFhkSIRUVOSclUUBAdlpfgnp1n5CbtrCqxMfIzMrG0dDF1dTT2NTW19jZFBEQDxAMFQ8QHBoXMCorVkBEWGhnjYFtnJ2Ot7Cew726z8zM1NDI2dPS2NfR2dfXEQ8NDxMhHRYXLhwXPSocYUQ2e1NYf3hxq5+Wt6yWxb2y0ci919LL2tbR2tbU2dbXFA4ODQ4VGBELGhcYOSkZYD8we2FDgXppq5qNtqaNx8Cv1MO618241tHK2tfK2NbVDg4LFQ4WHBUXJhUOQCwibkMueWlUmndosZOFup+Yzren0sO52dLL2dPL2NXJ2tbKDQ4SEA8OHg0LJhoSSDUiU0gtgFtClndfs5qGvqaOz76n1r+528671tLB2tTM2tfR
+"""
+
+
+def grain_sample(film, table):
+    """A 16 x 12 sample of a small print with the grain of Portra 400's layers: every tenth pixel of a crop of a
+    20 MP frame, dark to light across, warm above and cool below. Plain arithmetic makes the picture, the same on
+    every system."""
+    y, x = np.mgrid[0:120, 0:160].astype(np.float32)
+    grey = 0.004 + (x / 160) * (x / 160) * (x / 160)
+    lin = np.stack([grey * (0.7 + y / 200), grey, grey * (1.3 - y / 200)], -1).astype(np.float32)
+    a, _ = darkroom.develop("frame", film, table, seed=11, linear_image=(lin, {"clip": 1.0}), frame=(5472, 3648, 2500, 1700))
+    return a[5::10, 5::10]
+
+
 def main(tmp):
     tmp = Path(tmp)
     check(darkroom.LUT_INPUTS == ("logc3", "slog3", "slog3sg3", "cineon", "rec709", "srgb", "linear"),
@@ -151,6 +169,25 @@ def main(tmp):
         print(f"{name} .cube undone into sRGB vs the sRGB identity: mean {dd.mean():.3f} levels, max {dd.max()}")
     # own profiles: nothing given is the base film exactly; no grain is grain_amount 0
     table = darkroom.load_table(darkroom.table_path(d))
+    # the grain of the layers is the same on every system. The arithmetic is (no fused multiply-add, core/CMakeLists.txt),
+    # but exp, log, erfc and cos are each system's own and may differ in the last bit, on ARM too: a value on the edge
+    # between two levels may then fall to the other side, one level away
+    was = np.frombuffer(base64.b64decode(GRAIN_SAMPLE), np.uint8).reshape(12, 16, 3).astype(int)
+    now = grain_sample(film, table).astype(int)
+    diff = np.abs(now - was)
+    check(diff.max() <= 1 and (diff > 0).mean() < 0.01, f"the grain is not as on Linux x86-64: max {diff.max()}, share {(diff > 0).mean():.4f}")
+    # a black-and-white .cube on a colour film: the grain is neutral too, and as strong in brightness
+    luma = np.array([0.2126, 0.7152, 0.0722])
+    grey = np.repeat((np.frombuffer(Path(darkroom.table_path(d)).read_bytes()[8:], np.uint8).reshape(-1, 3) / 255.0 @ luma)[:, None], 3, 1)
+    bw = darkroom.load_lut(write(tmp / "bw.cube", _cube(grey)), "cineon")
+    even, crop = np.full((200, 200, 3), 0.18, np.float32), (5472, 3648, 2500, 1700)
+    sd = {}
+    for name, t in (("film", table), ("bw", bw)):
+        m, n = (darkroom.develop("frame", film, darkroom.Profile(t, no_grain=off), seed=4, linear_image=(even, info), frame=crop)[0].astype(int)
+                for off in (False, True))
+        sd[name] = ((m - n) @ luma).std(), (m[..., 0] - m[..., 1]).std(), (m[..., 2] - m[..., 1]).std()
+    check(sd["film"][1] > 6 and sd["bw"][1] == sd["bw"][2] == 0 and abs(sd["bw"][0] / sd["film"][0] - 1) < 0.03,
+          f"a black-and-white LUT (brightness, red-green, blue-green): {np.round(sd['bw'], 2)}, the film {np.round(sd['film'], 2)}")
     p0, _ = darkroom.develop("frame", film, darkroom.Profile(table), seed=4, linear_image=(lin, info))
     check(np.array_equal(p0, a), "an empty profile is the film")
     g0, _ = darkroom.develop("frame", film, darkroom.Profile(table, grain_amount=0), seed=4, linear_image=(lin, info))
@@ -188,5 +225,13 @@ def main(tmp):
     return 1 if failed else 0
 
 
+def print_grain_sample():
+    d = next(f for f in json.loads((darkroom.DATA / "films.json").read_text())["films"] if f["key"] == "portra400")
+    a = grain_sample(darkroom.Film.of(d), darkroom.load_table(darkroom.table_path(d)))
+    print(base64.encodebytes(a.tobytes()).decode().replace("\n", "").strip())
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--grain-sample"]:
+        sys.exit(print_grain_sample())
     sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "/tmp"))
