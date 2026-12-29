@@ -22,14 +22,30 @@ groups file (knowledge/jpeg-and-grain.md). A tone counts with 3 photographers. A
   - in one tone, when ours is farther from the median than the farthest photographer is from the others, and by more than allowed;
   - over all tones, when the mean of ln(ours / film) is more than allowed: a third of the spread between the photographers, and not
     less than the number in WHAT.
-In the table ~ is inside the spread but farther than the typical photographer, ! is a failure. "form" (fine against coarse) and the
-size of the coloured patches are shown and decide nothing.
+In the table ~ is inside the spread but farther than the typical photographer, ! is a failure. "form" (fine against coarse), the
+old size ("size", up to 39 cycles a mm at 85.2 px/mm), "size-60" and the size of the coloured patches are shown and decide nothing.
+
+THE SIZE OF THE GRAIN IS NOTED, NEVER JUDGED: size-60 did not pass the test that was written before it was made (point 0 below), so
+the check says how far ours is and PASS says nothing of the size. Look at the picture beside the scans. How size-60 is read
+(runs/2026-12-29-size-measure): half a wave at the frequency that halves the power up to 60 cycles a mm, read at the FILE'S OWN
+pixels, so only files of at least 128 px/mm count; the noise of a true black is taken off the film; ours is stored as that file and
+read at the same pixels. A vote only for a device known to be sharp (film
+scanner, camera, minilab, drum: knowledge/scanner-mtf/scanners.json); none for a flatbed, a device that is not stated (their
+softness can not be told from the film's grain) or a sharpened file (the dip in its autocorrelation). Each photographer compares
+his own (file, tone) cells with ours stored the same way (mean of ln(ours / film)); the number is the MEDIAN of the photographers and
+needs 3 of them, not 3 in one tone. SIZE_ALLOWED, one for all films, is the spread between the photographers themselves.
 
 WHAT THE QUICK CHECK DOES NOT SEE. For these look at the picture, run "full", or use another tool:
+  0. A small step of the size: the photographers differ by too much. SIZE_ALLOWED is about 1.2 um of the blur of our grain either
+     way, so 5 and 6 um are not told apart for sure. And size-60 did NOT pass its own test: of 11 real photographers, left out one
+     by one, only 4 to 6 pass against the others (2/3 were asked), so it decides nothing (runs/2026-12-29-size-measure).
+     Nothing above 60 cycles a mm; no file under 128 px/mm, no flatbed, no unknown device; a film with under 3 photographers of
+     sharp files (Portra 400 on 29.12.2026) has no number. A file enlarged before it was uploaded looks softer than the film and is
+     not found; mild sharpening is not found either (the dip catches only a strong one) and makes the film look finer.
   1. How the picture looks: the places are even grey patches. Not faces, sky, edges, coloured surfaces, nor what happens where grain
      meets detail.
   2. The shape of single grains: clumps, bright against dark specks, worms, patterns that repeat or run in one direction. Only the
-     strength, the mean size and the colour noise decide.
+     strength and the colour noise decide.
   3. The size of the coloured patches (only "full" shows it; it depends on the scanner).
   4. A tilt over the tones (darks a little too weak, lights a little too strong) that stays inside the spread of the photographers in
      every tone: the table shows it, the verdict does not.
@@ -74,26 +90,34 @@ if __name__ == "__main__" and "--lib" in sys.argv[:-1]:         # before common 
 
 import numpy as np                                              # noqa: E402
 from PIL import Image, JpegImagePlugin                          # noqa: E402
-from scipy.ndimage import gaussian_filter as gf                 # noqa: E402
+from scipy.ndimage import gaussian_filter as gf, uniform_filter # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import LUMA, REPO, SIDE, WALL, _as_rgb, darkroom, wall          # noqa: E402
 from spectrum import AREA, EDGES, MID, power                    # noqa: E402
 
+SCANNERS = REPO.parent / "knowledge" / "scanner-mtf" / "scanners.json"      # the device of every clean file
+
 PROFILES = REPO / "desktop" / "filmcheck" / "runs" / "profiles"
 WORK = Path(os.environ.get("MF_GRAIN_QUICK", Path.home() / ".cache" / "enlarger-work" / "quick"))
 PPM = SIDE / 36.0
-MEASURE = 2                                                     # another number when the measuring changes: the references are made again
+MEASURE = 3                                                     # another number when the measuring changes: the references are made again
 # the tones of the analyses of Portra 160 and 400 of 27.12.2026 (portra400/model-trial: BINS), their two darkest together
 ZONES = (("near black", 12, 45), ("shadow", 45, 85), ("mid", 85, 140), ("light", 140, 195), ("near white", 195, 240))
 RAW_ZONES = (15, 50, 90, 130, 170, 210, 245)                    # the tones of the groups files, in the scan's own levels
 # a number: what the scan must be good for, the least that is allowed over all tones (ln), and whether it decides.
 # The allowed: strength and size as in the HP5 Plus rule of 27.12.2026 (form does not decide there either), the others a third of
 # the spread in runs/profiles/jpeg-rule
-WHAT = {"strength": ("strength", .08, True), "size": ("strength", .06, True), "form": ("form", .06, False), "colour": ("colour", .157, True),
+WHAT = {"strength": ("strength", .08, True), "size": ("strength", .06, False), "form": ("form", .06, False), "colour": ("colour", .157, True),
         "red-green": ("colour", .20, True), "blue-yellow": ("colour", .226, True),
         "red-green size": ("rg", .08, False), "blue-yellow size": ("by", .145, False)}
 LEAST_PEOPLE = 3
+FINE_TO, FINE_PPM = 60, 128                                     # size-60: cycles a mm, and the px/mm a file needs to reach them
+PIECE = .75                                                     # its window, mm: the places are about 1.1 mm
+SIZE_ALLOWED = .164                                             # ln (x0.85-1.18): the spread between the photographers,
+                                                                # runs/2026-12-29-size-measure/spread.json
+DIP = .077                                                      # deeper: sharpened (1.5 x the deepest of 20 files known not to be,
+                                                                # runs/2026-12-29-grain-softness/known.json)
 CROP, CUT, SMALL = 800, 60, 240                                 # our patch, its border left out, the patch the exposure is found on
 SEEDS = 2                                                       # one patch errs by 0.5 % in strength and size, 1.5 % in form (measured with
                                                                 # 10): the second one is there to print our own error every time
@@ -126,9 +150,9 @@ def grain_of(total, bare):
     return np.r_[total[:1], np.maximum(total[1:n] - bare[1:n], 1e-3 * total[1:n]), np.maximum(total[n:] - bare[n:], 2e-2 * total[n:])]
 
 
-def size_um(P):
-    """half a wave, in micrometres of film, at the frequency that halves the power up to 39 cycles a mm"""
-    k = MID < 39
+def size_um(P, hi=39):
+    """half a wave, in micrometres of film, at the frequency that halves the power up to hi cycles a mm"""
+    k = MID < hi
     p = (P * AREA)[k]
     return float(500 / np.interp(.5, np.r_[0, np.cumsum(p) / p.sum()], EDGES[:k.sum() + 1])) if np.isfinite(p).all() else np.nan
 
@@ -169,13 +193,34 @@ def groups_of(film, places):
     return G
 
 
+def device_class(model):
+    if "drum" in model:
+        return "drum"
+    if any(k in model for k in ("Coolscan", "Plustek", "Minolta", "Flextight", "FS4000")):
+        return "film scanner"
+    if model.startswith("camera"):
+        return "camera"
+    if any(k in model for k in ("Noritsu", "Frontier", "Pakon", "minilab")):
+        return "minilab"
+    return "flat" if "Epson" in model or "CanoScan" in model else "not stated"
+
+
+def devices(film):
+    """{file name: model} of the film's clean files"""
+    if not SCANNERS.exists():
+        raise SystemExit(f"{SCANNERS} is missing: without the devices of the files the size can not be judged")
+    return {r["file"]: r["model"] for r in json.loads(SCANNERS.read_text())["clean_files"] if r["film"] == film}
+
+
 def inputs(film):
     """(places, groups, their hash)"""
     p = PROFILES / film / "places.json"
     if not p.exists():
         raise SystemExit(f"{p} is missing: the accepted even places of this film (their form is in the head of quick.py)")
     P = json.loads(p.read_text())
-    G = groups_of(film, P)
+    G, D = groups_of(film, P), devices(film)
+    for g in G.values():
+        g["device"] = D.get(g["file"], "not stated")
     return P, G, hashlib.sha256(json.dumps([MEASURE, ZONES, P["side"], P["print"], P["files"], P["places"], G], sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -198,9 +243,92 @@ def at85(path, mm):
     return np.stack([scaled(np.asarray(im.getchannel(c)), side) for c in range(3)], -1)
 
 
+def black_noise(Y, ppm):
+    """(the spectrum of the noise where the file is truly black, its black level); no spectrum without such a part
+    (runs/2026-12-29-grain-size/second/code/real.py)"""
+    n = 48
+    t = uniform_filter(Y, 40)
+    at = t[20::10, 20::10]
+    lo = np.percentile(at, .1)
+    if (at < lo + 2.5).mean() <= .005:
+        return None, float(lo)
+    f = np.hypot(*np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n))) * ppm
+    w = np.outer(np.hanning(n), np.hanning(n))
+    bins = [(f >= a) & (f < b) if b <= .47 * ppm else None for a, b in zip(EDGES, EDGES[1:])]
+    hp = Y - gf(Y, 0.14 * ppm)
+    P = []
+    for y in range(0, Y.shape[0] - n + 1, n // 2):
+        for x in range(0, Y.shape[1] - n + 1, n // 2):
+            raw = Y[y:y + n, x:x + n]
+            if t[y:y + n, x:x + n].max() > lo + 2.5 or not .15 <= raw.std() <= 8:
+                continue
+            q = hp[y:y + n, x:x + n]
+            F = np.abs(np.fft.fft2((q - q.mean()) * w)) ** 2 / (w ** 2).sum() / ppm ** 2
+            P.append([F[m].mean() if m is not None and m.any() else np.nan for m in bins])
+    return (np.nanmedian(np.array(P), 0) if len(P) >= 4 else None), float(lo)
+
+
+def denoised(P, noise, black_at):
+    """the film's spectrum without the noise of the file's true black: only where the black is true and the noise a lesser part"""
+    if noise is None or black_at > 15:
+        return P
+    nz = np.nan_to_num(noise)
+    share = lambda q: float(np.nansum((q * AREA)[(MID < 39) & (MID > 5)]))
+    return np.maximum(P - nz, .05 * P) if share(nz) < .35 * share(P) else P
+
+
+def dip(patches):
+    """how far the autocorrelation of the patches falls below a later value: the halo of sharpening
+    (knowledge/scanner-comparisons/code/measure.py)"""
+    side = patches[0].shape[0]
+    P = sum(np.abs(np.fft.fft2((q - gf(q, 6)) - (q - gf(q, 6)).mean(), s=(2 * side, 2 * side))) ** 2 for q in patches)
+    R = np.fft.fftshift(np.fft.ifft2(P).real)
+    d = np.hypot(*np.meshgrid(np.arange(2 * side) - side, np.arange(2 * side) - side))
+    ac = np.array([R[(d >= r - .5) & (d < r + .5)].mean() for r in range(11)])
+    ac = ac / ac[0]
+    return float(max(float(ac[r + 1:].max() - ac[r]) for r in range(1, 10)))
+
+
+def fine_of(path, f, a85, places, side, black, white):
+    """size-60 of one file: (why it has no vote or None, [{zone, tone, size, places}])"""
+    kind = device_class(f["device"])
+    if f["ppm"] < FINE_PPM:
+        return f"under {FINE_PPM} px/mm", []
+    if kind in ("flat", "not stated"):
+        return f"device: {kind}", []
+    use, got = f["use"]["strength"], {}
+    for _, x, y in places:
+        t = a85[y:y + side, x:x + side]
+        t = t @ LUMA if t.ndim == 3 else t
+        raw = float(t.mean())
+        tone, zone = black + (raw - f["black"]) * f["z"], int(np.searchsorted(RAW_ZONES, raw, "right")) - 1
+        if black + ENDS[0] <= tone <= white - ENDS[1] and zone_of(tone) and zone in use:
+            got.setdefault(zone_of(tone), []).append((x, y, tone, t * f["z"]))
+    if not got:
+        return "no even place for the size", []
+    deep = dip([q[3] for z in got.values() for q in z])
+    if deep > DIP:
+        return f"sharpened (dip {deep:.2f})", []
+    Y = np.asarray(_as_rgb(Image.open(path)), np.float32) @ LUMA
+    noise, black_at = black_noise(Y, f["ppm"])
+    k = f["ppm"] / PPM
+    n = int(round(side * k))
+
+    def cut(x, y):
+        y0, x0 = min(int(round(y * k)), Y.shape[0] - n), min(int(round(x * k)), Y.shape[1] - n)
+        return Y[y0:y0 + n, x0:x0 + n] * f["z"]
+    out = []
+    for z, q in got.items():
+        S = np.array([power(cut(x, y), f["ppm"], PIECE) for x, y, _, _ in q])
+        P = np.exp(np.median(np.log(np.maximum(S, 1e-12)), 0))
+        P = denoised(P, None if noise is None else noise * f["z"] ** 2, black + (black_at - f["black"]) * f["z"])
+        out.append(dict(zone=z, tone=round(float(np.median([v[2] for v in q])), 1), size=round(size_um(P, FINE_TO), 3), places=len(q)))
+    return None, out
+
+
 def _scan(job):
-    """[(place, tone, raw zone, signals)] of one file, and how it is stored"""
-    path, f, places, side, black, mono = job
+    """[(place, tone, raw zone, signals)] of one file, how it is stored, and its size-60"""
+    path, f, places, side, black, white, mono = job
     im = Image.open(path)
     jpeg = im.format == "JPEG"
     f = dict(f, ppm=max(im.size) / f["mm"], sub=max(JpegImagePlugin.get_sampling(im), 0) if jpeg else 0,
@@ -213,7 +341,8 @@ def _scan(job):
         raw = float((t if mono else t @ LUMA).mean())
         zone = int(np.searchsorted(RAW_ZONES, raw, "right")) - 1
         out.append((i, black + (raw - f["black"]) * f["z"], zone, signals((t * f["z"]).astype(np.float32), True)))
-    return f, out
+    f["no_size_vote"], fine = fine_of(path, f, a, places, side, black, white)
+    return f, out, fine
 
 
 def reference(film, force=False):
@@ -230,13 +359,14 @@ def reference(film, force=False):
         raise SystemExit(f"scans not on the disk: {', '.join(gone)}")
     mono = bool(entry_of(film)[0].get("mono"))
     black, white = P["print"]
-    jobs = [(str(disk[g["file"]]), dict(P["files"][i], **g), [(n, x, y) for n, (q, x, y) in enumerate(P["places"]) if q == i], P["side"], black, mono)
+    jobs = [(str(disk[g["file"]]), dict(P["files"][i], **g), [(n, x, y) for n, (q, x, y) in enumerate(P["places"]) if q == i], P["side"], black, white, mono)
             for i, g in G.items()]
     with get_context("fork").Pool(2, maxtasksperchild=4) as pool:
         got = pool.map(_scan, jobs, chunksize=1)
-    files, places = {}, []
-    for i, (f, rows) in zip(G, got):
+    files, places, fine = {}, [], []
+    for i, (f, rows, q) in zip(G, got):
         files[i] = f
+        fine += [dict(id=i, author=f["author"], **c) for c in q]
         for n, tone, zone, m in rows:
             if black + ENDS[0] <= tone <= white - ENDS[1] and zone_of(tone):
                 u = f["use"]
@@ -244,7 +374,7 @@ def reference(film, force=False):
                 places.append(dict(place=n, id=i, author=f["author"], tone=round(tone, 2), zone=zone_of(tone), good=good,
                                    numbers={k: round(v, 4) for k, v in numbers(m).items() if np.isfinite(v) and WHAT[k][0] in good}))
     places.sort(key=lambda p: p["place"])
-    R = dict(film=film, made=str(date.today()), hash=stamp, print=[black, white], mono=mono, files=files, places=places)
+    R = dict(film=film, made=str(date.today()), hash=stamp, print=[black, white], mono=mono, files=files, places=places, fine=fine)
     R["tones"] = {z: round(float(np.median([np.median([p["tone"] for p in places if p["zone"] == z and p["author"] == a]) for a in
                                              {p["author"] for p in places if p["zone"] == z}])), 1) for z, _, _ in ZONES if any(p["zone"] == z for p in places)}
     R["cells"] = {w: c for w in WHAT if (c := film_cells(places, w))}
@@ -417,9 +547,9 @@ def patch(grain, exposure, seed, spoil=None):
     return a
 
 
-def as_scan(a, f, black):
+def stored(a, f, black):
     """our patch as this scan's file keeps it: its black and contrast, its pixels a mm (never more than ours), its JPEG table, colour
-    at half size where the file has it so; read back as the scan is"""
+    at half size where the file has it so"""
     native = wall()[0].shape[1] / 36.0
     v = f["black"] + (a - black) / f["z"]
     if f["ppm"] < native:
@@ -429,9 +559,24 @@ def as_scan(a, f, black):
         b = io.BytesIO()
         im.save(b, "JPEG", qtables=f["tables"][:1] if a.ndim == 2 else f["tables"], **({} if a.ndim == 2 else dict(subsampling=f["sub"])))
         im = Image.open(b)
-    v = scaled(np.asarray(im.convert("L" if a.ndim == 2 else "RGB"), np.float32), round(max(a.shape) * PPM / native))
+    return np.asarray(im.convert("L" if a.ndim == 2 else "RGB"), np.float32)
+
+
+def as_scan(a, f, black, kept=None):
+    """stored(), read back as the scan is"""
+    native = wall()[0].shape[1] / 36.0
+    v = scaled(stored(a, f, black) if kept is None else kept, round(max(a.shape) * PPM / native))
     c = round(CUT * PPM / native)
     return (v[c:-c, c:-c] * f["z"]).astype(np.float32)
+
+
+def fine_power(v, f):
+    """the spectrum of the lightness of our stored patch at the file's own pixels"""
+    native = wall()[0].shape[1] / 36.0
+    ppm = min(f["ppm"], native)
+    c = round(CUT * ppm / native)
+    v = v @ LUMA if v.ndim == 3 else v
+    return power(v[c:-c, c:-c] * f["z"], ppm, PIECE)
 
 
 def _expose(job):
@@ -439,15 +584,20 @@ def _expose(job):
 
 
 def _patch(job):
-    """the signals of one patch stored as every file"""
-    grain, tone, exposure, seed, files, black, mono, spoil, sizes = job
+    """the signals of one patch stored as every file, and for the files of size-60 the spectrum at their own pixels"""
+    grain, tone, exposure, seed, files, black, mono, spoil, sizes, fine = job
     a = patch(grain, exposure, seed, spoil)
     a = a @ LUMA if mono else a
-    return {i: signals(as_scan(a, f, black), sizes) for i, f in files.items()}
+    out = {}
+    for i, f in files.items():
+        v = stored(a, f, black)
+        out[i] = signals(as_scan(a, f, black, v), sizes), fine_power(v, f) if i in fine else None
+    return out
 
 
-def ours(R, source, need, seeds, spoil=None, sizes=False):
-    """{(tone, file): {seed, or None for all together: the signals of our grain}}; need: {tone: files}"""
+def ours(R, source, need, seeds, spoil=None, sizes=False, fine=()):
+    """({(tone, file): {seed, or None for all together: the signals of our grain}}, {(tone, file): {the same: our size-60}});
+    need: {tone: files}; fine: the (tone, file) whose size-60 is wanted"""
     grain = entry_of(R["film"], source)
     use = darkroom.DATA
     darkroom.DATA = grain[1]
@@ -455,16 +605,21 @@ def ours(R, source, need, seeds, spoil=None, sizes=False):
     bare = bare_of(grain[0])
     with get_context("fork").Pool(2) as pool:
         ex = dict(zip(need, pool.map(_expose, [(bare, t) for t in need], chunksize=1)))
-        jobs = [(grain, t, ex[t], s, {i: R["files"][i] for i in files}, R["print"][0], R["mono"], spoil, sizes)
+        jobs = [(grain, t, ex[t], s, {i: R["files"][i] for i in files}, R["print"][0], R["mono"], spoil, sizes,
+                 {i for i in files if (t, i) in fine})
                 for t, files in need.items() for s in (None, *range(1, seeds + 1))]
         got = dict(zip([(j[1], j[3]) for j in jobs], pool.map(_patch, jobs, chunksize=1)))
     darkroom.DATA = use
-    out = {}
+    out, sized = {}, {}
     for t, files in need.items():
         for i in files:
-            one = {s: got[t, s][i] for s in range(1, seeds + 1)}
-            out[t, i] = {s: grain_of(m, got[t, None][i]) for s, m in {**one, None: np.mean(list(one.values()), 0)}.items()}
-    return out
+            one = {s: got[t, s][i][0] for s in range(1, seeds + 1)}
+            out[t, i] = {s: grain_of(m, got[t, None][i][0]) for s, m in {**one, None: np.mean(list(one.values()), 0)}.items()}
+            if (t, i) in fine:
+                one, bare_p = {s: got[t, s][i][1] for s in range(1, seeds + 1)}, got[t, None][i][1]
+                sized[t, i] = {s: size_um(np.maximum(m - bare_p, .02 * m), FINE_TO)
+                               for s, m in {**one, None: np.mean(list(one.values()), 0)}.items()}
+    return out, sized
 
 
 # ------------------------------------------------------------ the verdict
@@ -490,6 +645,43 @@ def judge(R, value, what):
     return out
 
 
+def size_votes(cells, value):
+    """{author: mean over his (file, tone) cells of ln(ours / film)}"""
+    by = {}
+    for c in cells:
+        by.setdefault(c["author"], []).append(np.log(value(c) / c["size"]))
+    return {a: float(np.mean(v)) for a, v in by.items()}
+
+
+def judge_size(R, value):
+    """the judgement of size-60; value(cell of R["fine"]) -> our size. Noted: neither a zone nor all together decides"""
+    res = {}
+    for z, _, _ in ZONES:
+        cells = [c for c in R["fine"] if c["zone"] == z]
+        if cells:
+            v = size_votes(cells, value)
+            r = float(np.median(list(v.values())))
+            res[z] = dict(film=float(np.median([c["size"] for c in cells])), ours=float(np.median([value(c) for c in cells])),
+                          ratio=float(np.exp(r)), people=len(v),
+                          where="few" if len(v) < LEAST_PEOPLE else "typical" if abs(r) <= SIZE_ALLOWED else "inside")
+    v = size_votes(R["fine"], value)
+    if len(v) >= LEAST_PEOPLE:
+        r = float(np.median(list(v.values())))
+        res["all"] = dict(ratio=float(np.exp(r)), tones=len(v), allowed=SIZE_ALLOWED, ok=bool(abs(r) <= SIZE_ALLOWED), by_author=v)
+    return res
+
+
+def size_note(R, J=None):
+    """what the check says of the size of the grain: a number to know, never a verdict"""
+    n = len({c["author"] for c in R["fine"]})
+    if n < LEAST_PEOPLE:
+        return f"no number, {n} photographer{'' if n == 1 else 's'} with sharp files of {FINE_PPM}+ px/mm, {LEAST_PEOPLE} needed"
+    if J is None:
+        return "noted against " + ", ".join(sorted({c["author"] for c in R["fine"]}))
+    q, t = J["size-60"]["all"], np.exp(SIZE_ALLOWED)
+    return f"ours x{q['ratio']:.2f} of the film, {'within' if q['ok'] else 'OUTSIDE'} the photographers' own spread x{1 / t:.2f}-{t:.2f} ({n} of them)"
+
+
 def failures(J, R):
     """what fails, in words; a number that no tone can judge is a failure too, not a silent PASS"""
     out = []
@@ -509,15 +701,18 @@ def show(R, results):
     """the table: a row of the film and two of every grain; ~ inside the spread but farther than the typical photographer, ! outside"""
     zones = [z for z, _, _ in ZONES if z in R["tones"]]
     print(f"{'':25s}" + "".join(f"{z + ' ' + format(R['tones'][z], '.0f'):>15s}" for z in zones) + f"{'all tones':>19s}")
-    for w in R["cells"]:
-        if not any("all" in J.get(w, {}) for _, J in results):
+    for w in [*R["cells"], "size-60"]:
+        if not any(J.get(w) if w == "size-60" else "all" in J.get(w, {}) for _, J in results):
             continue
+        noted = "" if w != "size-60" and WHAT[w][2] else "   (noted, decides nothing)"
         cell = lambda q, z, f: f(q[z]) if z in q and q[z]["where"] != "few" else f"({q[z]['people']} people)" if z in q else "-"
         film = lambda c: f"{c['film']:.2f}   "
-        mine = lambda c: f"{c['ours']:.2f} x{c['ratio']:.2f}{dict(typical=' ', inside='~', out='!')[c['where']]}"
-        print(f"{w:17s}{'film':>8s}" + "".join(f"{cell(results[0][1][w], z, film):>15s}" for z in zones) + ("" if WHAT[w][2] else "   (noted, decides nothing)"))
+        if w == "size-60":                                      # a zone is shown with any number of photographers
+            cell = lambda q, z, f: f(q[z]) if z in q else "-"
+        mine = lambda c: f"{c['ours']:.2f} x{c['ratio']:.2f}{dict(typical=' ', inside='~', out='!', few=' ')[c['where']]}"
+        print(f"{w:17s}{'film':>8s}" + "".join(f"{cell(results[0][1][w], z, film):>15s}" for z in zones) + noted)
         for name, J in results:
-            q = J[w]
+            q = J.get(w, {})
             every = f"{'x' + format(q['all']['ratio'], '.2f') + (' ' if q['all']['ok'] else '!'):>11s}+-{100 * q['all']['allowed']:.0f} %" if "all" in q else ""
             print(f"{name:>25.25s}" + "".join(f"{cell(q, z, mine):>15s}" for z in zones) + every)
 
@@ -529,12 +724,16 @@ def check(film, source=None, compare=None, spoil=None, seeds=SEEDS, quiet=False)
     R = known(film)
     need = {R["tones"][z]: sorted({p["id"] for p in R["places"] if p["zone"] == z and p["numbers"]}) for z in R["tones"]}
     out = []
+    fine = {(R["tones"][c["zone"]], c["id"]) for c in R["fine"]}
     for name, src, sp in ([("ours", source, spoil)] + ([(compare, compare, None)] if compare else [])):
-        M = {k: {s: numbers(m) for s, m in q.items()} for k, q in ours(R, src, need, seeds, sp).items()}
-        at = lambda seed: judge(R, lambda p, w: M[R["tones"][p["zone"]], p["id"]][seed][w], [w for w in WHAT if WHAT[w][0] not in ("rg", "by")])
+        got, sized = ours(R, src, need, seeds, sp, fine=fine)
+        M = {k: {s: numbers(m) for s, m in q.items()} for k, q in got.items()}
+        at = lambda seed: dict(judge(R, lambda p, w: M[R["tones"][p["zone"]], p["id"]][seed][w], [w for w in WHAT if WHAT[w][0] not in ("rg", "by")]),
+                               **{"size-60": judge_size(R, lambda c: sized[R["tones"][c["zone"]], c["id"]][seed])})
         J, S = at(None), [at(s) for s in range(1, seeds + 1)]
         sd = lambda f: float(np.std([np.log(f(j)) for j in S], ddof=1) / np.sqrt(seeds)) if seeds > 1 else np.nan
-        error = {w: (max(sd(lambda j: j[w][z]["ratio"]) for z, c in q.items() if z != "all" and c["where"] != "few"), sd(lambda j: j[w]["all"]["ratio"]))
+        error = {w: (max((sd(lambda j: j[w][z]["ratio"]) for z, c in q.items() if z != "all" and c["where"] != "few"), default=0.0),
+                     sd(lambda j: j[w]["all"]["ratio"]))
                  for w, q in J.items() if "all" in q}
         out.append((name, J, error))
     if not quiet:
@@ -558,17 +757,29 @@ def full(film, source=None, compare=None, spoil=None):
             need.setdefault(t, set()).add(p["id"])
     results = []
     for name, src, sp in ([("ours", source, spoil)] + ([(compare, compare, None)] if compare else [])):
-        M = ours(R, src, {t: sorted(need[t]) for t in sorted(need)}, SEEDS, sp, True)
+        M = ours(R, src, {t: sorted(need[t]) for t in sorted(need)}, SEEDS, sp, True)[0]
         N = {}
         for p in R["places"]:
             i, k = between(p["tone"])
             N[p["place"]] = numbers((1 - k) * M[T[i], p["id"]][None] + k * M[T[i + 1], p["id"]][None])
-        results.append((name, judge(R, lambda p, w: N[p["place"]][w], WHAT)))
+        J = judge(R, lambda p, w: N[p["place"]][w], WHAT)
+        at = {}
+        for c in R["fine"]:
+            at.setdefault(R["tones"][c["zone"]], set()).add(c["id"])
+        sized = ours(R, src, {t: sorted(q) for t, q in at.items()}, SEEDS, sp, fine={(t, i) for t, q in at.items() for i in q})[1] if at else {}
+        J["size-60"] = judge_size(R, lambda c: sized[R["tones"][c["zone"]], c["id"]][None])
+        results.append((name, J))
     show(R, results)
     for name, J in results:
         print(f"\n{name}: how sure, and who carries it")
         for w, res in J.items():
-            if "all" in res:
+            if "all" in res and w == "size-60":
+                v = res["all"]["by_author"]
+                rng = np.random.default_rng(5)
+                lo, hi = np.exp(np.percentile(np.median(rng.choice(list(v.values()), (2000, len(v))), 1), [2.5, 97.5]))
+                each = ", ".join(f"{a} x{np.exp(x):.2f}" for a, x in v.items())
+                print(f"  {w:17s} x{res['all']['ratio']:.2f}, 95 % x{lo:.2f}-{hi:.2f}; each photographer {each}")
+            elif "all" in res:
                 lo, hi = resampled(R, w, res)
                 print(f"  {w:17s} x{res['all']['ratio']:.2f}, 95 % x{lo:.2f}-{hi:.2f}; without one photographer {left_out(R, w, res)}")
     return R, results
@@ -643,6 +854,9 @@ def main():
         R, new = reference(o.film)
         print(f"{o.film}: {'measured' if new else 'unchanged'}, {len(R['places'])} places of {len({p['author'] for p in R['places']})} photographers, "
               f"{len(R['files'])} files; {time.time() - t0:.0f} s")
+        print("size-60: " + size_note(R))
+        for i, f in R["files"].items():
+            print(f"  {i:14s} {f['author'][:22]:22s} {f['ppm']:4.0f} px/mm  {f['device'][:30]:30s} {f['no_size_vote'] or 'counts'}")
         for w, cells in R["cells"].items():
             print(f"{w:17s} " + "  ".join(f"{z} {c['film']:.2f} ({len(c['by_author'])})" for z, c in cells.items())
                   + (f"  allowed +-{100 * R['allowed'][w]:.0f} %" if w in R["allowed"] else ""))
@@ -655,6 +869,7 @@ def main():
         if not o.spoil:
             pair(o.film, o.grain)
     bad = failures(out[0][1], R)
+    print(f"size, noted, decides nothing: {size_note(R, out[0][1])}")
     print(("FAIL: " + "; ".join(bad) if bad else "PASS") + f"   ({time.time() - t0:.0f} s)")
     return 1 if bad else 0
 

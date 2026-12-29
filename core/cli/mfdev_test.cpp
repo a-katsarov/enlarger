@@ -1140,22 +1140,23 @@ static void test_layer_grain(const std::string& data) {
 
   // Even patches at 152 pixels a mm against the model the look was approved on, a slower one made in another way
   // (every layer's density drawn from the distribution of its pixels, then blurred): the deviation of each colour in
-  // levels, the likeness of the colours, of the neighbours, the skewness. From patches of 1000 x 1000 pixels
+  // levels, the likeness of the colours, of the neighbours, the skewness. From patches of 1000 x 1000 pixels, with the
+  // spread of 5 um that grain.json has
   static const struct { const char* name; float colour[3]; double sd[3], corr[3], near, skew[3]; } LIKE[] = {
-      {"black", {0, 0, 0}, {0.37, 0.33, 0.42}, {0.31, 0.03, 0.36}, 0.759, {0.57, 0.64, 0.66}},
-      {"grey 14", {14, 14, 14}, {1.57, 1.34, 1.74}, {0.32, 0.04, 0.35}, 0.761, {0.52, 0.38, 0.72}},
-      {"grey 24", {24, 24, 24}, {5.33, 4.13, 6.38}, {0.32, 0.05, 0.34}, 0.762, {0.63, 0.43, 0.88}},
-      {"grey 48", {48, 48, 48}, {6.32, 4.80, 8.00}, {0.33, 0.04, 0.35}, 0.763, {0.33, 0.22, 0.49}},
-      {"grey 107", {107, 107, 107}, {7.52, 6.10, 10.57}, {0.33, 0.04, 0.37}, 0.762, {-0.02, -0.02, -0.02}},
-      {"grey 170", {170, 170, 170}, {5.46, 4.80, 8.20}, {0.32, 0.04, 0.40}, 0.762, {-0.21, -0.21, -0.33}},
-      {"grey 214", {214, 214, 214}, {1.96, 1.89, 3.20}, {0.31, 0.04, 0.38}, 0.760, {-0.38, -0.39, -0.60}},
-      {"white", {243, 243, 243}, {0.06, 0.07, 0.11}, {0.31, 0.04, 0.34}, 0.760, {0.12, 0.20, -0.14}},
-      {"skin", {212.4f, 196.2f, 192.4f}, {2.15, 3.59, 6.28}, {0.32, 0.04, 0.40}, 0.762, {-0.41, -0.20, -0.32}},
-      // (navy blue: the model multiplied by the grey of the pixel, 8.79; the colour's own level 51 gives 8.32)
-      {"navy", {41.5f, 39.5f, 51.4f}, {5.88, 4.37, 8.32}, {0.33, 0.05, 0.33}, 0.762, {0.30, 0.13, 0.47}},
-      {"red", {220.4f, 95.6f, 97.5f}, {1.41, 6.46, 10.54}, {0.31, 0.04, 0.35}, 0.763, {-0.34, -0.05, -0.01}},
-      {"foliage", {144.2f, 154.0f, 103.7f}, {6.86, 5.49, 10.59}, {0.33, 0.04, 0.39}, 0.763, {-0.13, -0.16, -0.02}},
-      {"blue", {85.3f, 130.9f, 200.9f}, {7.67, 6.19, 5.46}, {0.33, 0.04, 0.39}, 0.763, {-0.01, -0.07, -0.45}},
+      {"black", {0, 0, 0}, {0.44, 0.39, 0.50}, {0.31, 0.03, 0.36}, 0.673, {0.66, 0.75, 0.76}},
+      {"grey 14", {14, 14, 14}, {1.86, 1.58, 2.07}, {0.32, 0.04, 0.34}, 0.678, {0.63, 0.45, 0.88}},
+      {"grey 24", {24, 24, 24}, {6.33, 4.88, 7.60}, {0.32, 0.05, 0.34}, 0.679, {0.72, 0.49, 1.02}},
+      {"grey 48", {48, 48, 48}, {7.48, 5.68, 9.45}, {0.33, 0.04, 0.34}, 0.681, {0.37, 0.25, 0.57}},
+      {"grey 107", {107, 107, 107}, {8.87, 7.20, 12.40}, {0.33, 0.04, 0.37}, 0.680, {-0.03, -0.03, -0.03}},
+      {"grey 170", {170, 170, 170}, {6.44, 5.67, 9.66}, {0.32, 0.04, 0.40}, 0.680, {-0.25, -0.25, -0.38}},
+      {"grey 214", {214, 214, 214}, {2.33, 2.24, 3.81}, {0.31, 0.04, 0.38}, 0.677, {-0.46, -0.46, -0.71}},
+      {"white", {243, 243, 243}, {0.07, 0.08, 0.13}, {0.31, 0.04, 0.34}, 0.678, {0.06, 0.14, -0.48}},
+      {"skin", {212.4f, 196.2f, 192.4f}, {2.55, 4.23, 7.38}, {0.31, 0.04, 0.40}, 0.680, {-0.49, -0.25, -0.39}},
+      // (navy blue: the model multiplied by the grey of the pixel, 10.36; the colour's own level 51 gives 9.81)
+      {"navy", {41.5f, 39.5f, 51.4f}, {6.96, 5.16, 9.81}, {0.33, 0.05, 0.33}, 0.680, {0.36, 0.17, 0.54}},
+      {"red", {220.4f, 95.6f, 97.5f}, {1.66, 7.62, 12.36}, {0.31, 0.04, 0.35}, 0.681, {-0.40, -0.05, 0.00}},
+      {"foliage", {144.2f, 154.0f, 103.7f}, {8.07, 6.47, 12.42}, {0.33, 0.04, 0.39}, 0.681, {-0.15, -0.19, -0.02}},
+      {"blue", {85.3f, 130.9f, 200.9f}, {9.02, 7.29, 6.40}, {0.33, 0.04, 0.39}, 0.681, {0.00, -0.08, -0.52}},
   };
   // (the constants that model had: the kind's in grain.json have been fitted to more scans since)
   GrainTable then = t;
@@ -1292,10 +1293,11 @@ static void test_silver_grain(const std::string& data) {
 
   // Even greys at 152 pixels a mm against the prototype the look was approved on, made in another way (every pixel's
   // density from the distribution of the model's pixels, blurred, through the paper, then times the scan's strength and
-  // tone): the deviation in levels, the likeness of the neighbours, the skewness. From patches of 1500 x 1500 pixels
+  // tone): the deviation in levels, the likeness of the neighbours, the skewness. From patches of 1500 x 1500 pixels, with
+  // the spread of 5 um that grain.json has
   static const struct { float grey; double sd, near, skew; } LIKE[] = {
-      {14, 3.15, 0.751, 0.53}, {24, 5.35, 0.752, 0.43}, {36, 7.36, 0.753, 0.21}, {55, 6.88, 0.754, 0.00}, {85, 7.68, 0.753, 0.16},
-      {125, 9.06, 0.754, 0.06}, {165, 8.09, 0.754, 0.00}, {195, 8.42, 0.753, 0.09}, {221, 7.35, 0.750, -0.47}, {229, 5.43, 0.747, -0.73},
+      {14, 3.34, 0.660, 0.64}, {24, 5.67, 0.662, 0.50}, {36, 7.73, 0.664, 0.25}, {55, 7.24, 0.665, 0.02}, {85, 8.09, 0.665, 0.20},
+      {125, 9.50, 0.665, 0.07}, {165, 8.56, 0.666, -0.02}, {195, 8.87, 0.665, 0.09}, {221, 7.69, 0.660, -0.53}, {229, 5.80, 0.656, -0.82},
   };
   const int n = 600;
   const LayerGrain g(t, 152, 1, 1, 7);

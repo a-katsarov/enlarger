@@ -28,9 +28,10 @@ BODY = (MID > 8) & (MID < 25)                   # the sizes that make most of wh
 PIECE = 1.1265                                  # mm of film
 
 
-def power(Y, ppm):
-    """(cycles/mm)^-2 power of an even tile between every two EDGES; nan where its pixels do not reach"""
-    n = int(round(PIECE * ppm / 2)) * 2
+def power(Y, ppm, piece=None):
+    """(cycles/mm)^-2 power of an even tile between every two EDGES; nan where its pixels do not reach. piece: the side of the
+    windows it is averaged over, mm of film"""
+    n = int(round((piece or PIECE) * ppm / 2)) * 2
     f = np.hypot(*np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n))) * ppm
     w = np.outer(np.hanning(n), np.hanning(n))
     m = [(f >= a) & (f < b) if b <= 0.47 * ppm else None for a, b in zip(EDGES, EDGES[1:])]

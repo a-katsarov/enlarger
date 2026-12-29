@@ -155,7 +155,8 @@ one is chosen). It moves no tone: the mean of every grey and colour stays within
 
 `data/grain.json` holds three things, each with its source. **The scan**: how a scan shows the grain, one set of numbers for
 every kind of film: how strong it is as a whole and how much stronger in the dark, by each colour's own level there (from
-scans of Portra 400), and the spread of the grain (from a document). **The kinds**: what is the same for all films of a kind,
+scans of Portra 400), and the spread of the grain, 5 µm (chosen against clean scans of several films, made with film
+scanners, cameras and minilabs). **The kinds**: what is the same for all films of a kind,
 colour negative (`c41`) and black and white silver film (`silver`): how strong the layers are against each other and the
 reader (from scans of Portra 400 and Portra 160), and how the layers' densities mix on the negative (from documents). Silver
 film has one layer and nothing of this to set. **The films**: a table for each, made from its sheet by
